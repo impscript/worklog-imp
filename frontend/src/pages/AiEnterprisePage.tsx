@@ -2929,7 +2929,7 @@ export default function AiEnterprisePage() {
 
         {/* Tab 3: AI Intake Form (FM-PI-AI-001) */}
         {activeTab === 'request' && (
-          <div className="max-w-4xl mx-auto px-4 py-8 animate-fade-in space-y-5">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 animate-fade-in space-y-5">
             {/* Helper Banner to jump to Department Presets */}
             <div className="p-4 rounded-2xl bg-gradient-to-r from-amber-500/10 via-indigo-500/10 to-transparent border border-amber-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-start gap-2.5">
@@ -3024,7 +3024,7 @@ export default function AiEnterprisePage() {
                 </fieldset>
 
                 {/* Section 1: requester, request details, people who will use AI */}
-                <div id="req-sec-1" className="space-y-4 rounded-xl border border-theme-border/70 bg-theme-surface-secondary/30 p-5 scroll-mt-24">
+                <div id="req-sec-1" className="space-y-4 scroll-mt-24">
                   <div className="flex items-start gap-3">
                     <span className="w-7 h-7 rounded-full bg-indigo-600 text-white text-xs font-bold inline-flex items-center justify-center shrink-0">1</span>
                     <div>
@@ -3140,7 +3140,7 @@ export default function AiEnterprisePage() {
                 </div>
 
                 {/* Section 2: tasks (as-is + expected AI help per task) */}
-                <div id="req-sec-2" className="space-y-4 rounded-xl border border-theme-border/70 bg-theme-surface-secondary/30 p-5 scroll-mt-24">
+                <div id="req-sec-2" className="space-y-4 border-t border-theme-border/60 pt-7 scroll-mt-24">
                   <AiUseCaseEditor
                     tasks={effectiveTasks}
                     members={formTeamMembers}
@@ -3162,7 +3162,7 @@ export default function AiEnterprisePage() {
                 </div>
 
                 {/* Section 3: summary + checks */}
-                <div id="req-sec-3" className="space-y-4 rounded-xl border border-theme-border/70 bg-theme-surface-secondary/30 p-5 scroll-mt-24">
+                <div id="req-sec-3" className="space-y-4 border-t border-theme-border/60 pt-7 scroll-mt-24">
                   {/* Wide: heading + table label stacked on the left, value box spans both rows on the right.
                       Narrow: heading, value box, table label (so the label stays attached to the table). */}
                   <div className="@container grid grid-cols-1 @lg:grid-cols-[1fr_auto] gap-x-3 gap-y-2">
@@ -3199,7 +3199,7 @@ export default function AiEnterprisePage() {
                 </div>
 
                 {/* Section 4: Data Governance & PDPA Check */}
-                <div id="req-sec-4" className="space-y-4 rounded-xl border border-theme-border/70 bg-theme-surface-secondary/30 p-5 scroll-mt-24">
+                <div id="req-sec-4" className="space-y-4 border-t border-theme-border/60 pt-7 scroll-mt-24">
                   <div className="flex items-start gap-3">
                     <span className="w-7 h-7 rounded-full bg-indigo-600 text-white text-xs font-bold inline-flex items-center justify-center shrink-0">4</span>
                     <div>
@@ -3779,68 +3779,6 @@ export default function AiEnterprisePage() {
               {/* Lifecycle: request → CoE review → use → monthly report */}
               <AiLifecycleGuide isAdmin={isAdmin} onNavigate={setActiveTab} />
 
-              {/* Data Safety Rules Card */}
-              <div className="p-5 rounded-xl bg-theme-surface-secondary/50 border border-theme-border space-y-3">
-                <h4 className="text-xs font-bold text-theme-text flex items-center gap-1.5">
-                  <ShieldAlert size={15} className="text-amber-500" />
-                  <span>ประเภทข้อมูลที่ห้ามนำเข้าสู่ระบบ AI โดยเด็ดขาด (Prohibited Data)</span>
-                </h4>
-                <ul className="text-xs text-theme-text-secondary space-y-1.5 list-disc list-inside">
-                  <li>รหัสผ่าน, API Keys, Private Keys, Credentials ในระบบทุกประเภท</li>
-                  <li>ข้อมูลส่วนบุคคลตามกฎหมาย PDPA เช่น เลขบัตรประชาชน, ข้อมูลประวัติสุขภาพ, สแกนลายนิ้วมือ</li>
-                  <li>ความลับทางการค้าขั้นสูงสุด (Trade Secrets) เช่น ข้อมูลดีล M&A หรือตัวเลขการประมูลงานที่ยังไม่เปิดเผย</li>
-                </ul>
-              </div>
-
-              {/* Core Values: Transform Me & Transform Us 3Ts Framework */}
-              <div className="p-6 rounded-2xl bg-gradient-to-br from-indigo-500/10 via-purple-500/5 to-transparent border border-indigo-500/25 space-y-4">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-indigo-500">
-                      Corporate Philosophy & Best Practices
-                    </span>
-                    <h4 className="text-sm font-bold text-theme-text mt-0.5">
-                      กรอบขับเคลื่อนคุณค่าองค์กร: Transform Me • Transform Us • 3Ts
-                    </h4>
-                  </div>
-                  <span className="px-2.5 py-1 rounded-md text-[10px] font-bold bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30">
-                    SOP Best Practices
-                  </span>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2">
-                  <div className="p-4 rounded-xl bg-theme-surface/70 border border-theme-border/60 space-y-1.5">
-                    <div className="text-xs font-bold text-indigo-600 dark:text-indigo-400 flex items-center gap-1.5">
-                      <span>🌱 Transform Me</span>
-                    </div>
-                    <div className="text-[11px] font-semibold text-theme-text">ยกระดับศักยภาพตนเอง (Self-Empowerment)</div>
-                    <p className="text-[11px] text-theme-text-muted leading-relaxed">
-                      เปิดโอกาสให้พนักงานทุกคนฝึกใช้ AI ในการทำงานจริง เพิ่มขีดความสามารถเฉพาะทาง (Upskilling) และลดเวลาทำงานประจำซ้ำซ้อน
-                    </p>
-                  </div>
-
-                  <div className="p-4 rounded-xl bg-theme-surface/70 border border-theme-border/60 space-y-1.5">
-                    <div className="text-xs font-bold text-purple-600 dark:text-purple-400 flex items-center gap-1.5">
-                      <span>🤝 Transform Us</span>
-                    </div>
-                    <div className="text-[11px] font-semibold text-theme-text">แบ่งปันข้ามหน่วยธุรกิจ (BU Sharing & KM Days)</div>
-                    <p className="text-[11px] text-theme-text-muted leading-relaxed">
-                      การเรียนรู้ร่วมกันทั้งองค์กร แต่ละ BU นำ Use Case จริงมาถ่ายทอดข้ามแผนก เพื่อสร้างวัฒนธรรม Continuous Improvement & Self-Learning ที่ยั่งยืน
-                    </p>
-                  </div>
-
-                  <div className="p-4 rounded-xl bg-theme-surface/70 border border-theme-border/60 space-y-1.5">
-                    <div className="text-xs font-bold text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5">
-                      <span>🛡️ 3Ts Foundation</span>
-                    </div>
-                    <div className="text-[11px] font-semibold text-theme-text">Trust • Transparency • Transformation</div>
-                    <p className="text-[11px] text-theme-text-muted leading-relaxed">
-                      <strong>Trust:</strong> ปลอดภัย ไร้กังวลข้อมูลรั่วไหล • <strong>Transparency:</strong> ตรวจสอบสิทธิ์และเวลาที่ลดได้จริง • <strong>Transformation:</strong> ยกระดับกระบวนการทำงานทั้งองค์กร
-                    </p>
-                  </div>
-                </div>
-
-              </div>
             </div>
           </div>
         )}

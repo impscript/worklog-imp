@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Target, Clock, CheckCircle2, ArrowRight, Workflow, Bot, Zap, Check } from 'lucide-react';
+import { useState, type ReactNode } from 'react';
+import { Target, Clock, CheckCircle2, ArrowRight, Workflow, Bot, Zap, Check, ShieldAlert, ShieldCheck, Sprout, Handshake } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import type { AiHubTab } from './aiHubTabs';
 import { LIFECYCLE_STEPS, type LifecycleStepId } from './aiLifecycleSteps';
@@ -30,6 +30,58 @@ const FACTS: Partial<Record<LifecycleStepId, { label: string; value: string }[]>
     { label: 'การพิจารณา', value: 'ตรวจเป็นรายเดือน' },
     { label: 'ระงับสิทธิ์เมื่อ', value: 'เดือนที่ผ่านมาไม่ได้ใช้งานเลย แล้วโอนสิทธิ์ให้ Waiting List' },
   ],
+};
+
+/** Policy notes shown only on the step they apply to (not under every step). */
+const STEP_EXTRAS: Partial<Record<LifecycleStepId, ReactNode>> = {
+  intake: (
+    <div className="p-4 rounded-xl border border-amber-500/30 bg-amber-500/5 space-y-2.5">
+      <h5 className="text-xs font-bold text-theme-text flex items-center gap-1.5">
+        <ShieldAlert size={15} className="text-amber-500 shrink-0" />
+        <span>ข้อมูลที่ห้ามนำเข้าสู่ระบบ AI โดยเด็ดขาด</span>
+      </h5>
+      <ul className="text-xs text-theme-text-secondary space-y-1.5 list-disc list-inside leading-relaxed">
+        <li>รหัสผ่าน, API Keys, Private Keys, Credentials ในระบบทุกประเภท</li>
+        <li>ข้อมูลส่วนบุคคลตามกฎหมาย PDPA เช่น เลขบัตรประชาชน, ข้อมูลประวัติสุขภาพ, สแกนลายนิ้วมือ</li>
+        <li>ความลับทางการค้าขั้นสูงสุด (Trade Secrets) เช่น ข้อมูลดีล M&A หรือตัวเลขการประมูลงานที่ยังไม่เปิดเผย</li>
+      </ul>
+    </div>
+  ),
+  evaluation: (
+    <div className="p-4 rounded-xl border border-emerald-500/25 bg-emerald-500/5 space-y-1.5">
+      <h5 className="text-xs font-bold text-theme-text flex items-center gap-1.5">
+        <ShieldCheck size={15} className="text-emerald-500 shrink-0" />
+        <span>3Ts Foundation</span>
+      </h5>
+      <p className="text-xs font-semibold text-theme-text">Trust • Transparency • Transformation</p>
+      <p className="text-[11px] text-theme-text-muted leading-relaxed">
+        <strong>Trust:</strong> ปลอดภัย ไร้กังวลข้อมูลรั่วไหล · <strong>Transparency:</strong> ตรวจสอบสิทธิ์และเวลาที่ลดได้จริง ·{' '}
+        <strong>Transformation:</strong> ยกระดับกระบวนการทำงานทั้งองค์กร
+      </p>
+    </div>
+  ),
+  execution: (
+    <div className="p-4 rounded-xl border border-indigo-500/25 bg-indigo-500/5 space-y-1.5">
+      <h5 className="text-xs font-bold text-indigo-600 dark:text-indigo-400 flex items-center gap-1.5">
+        <Sprout size={15} className="shrink-0" />
+        <span>Transform Me · ยกระดับศักยภาพตนเอง</span>
+      </h5>
+      <p className="text-[11px] text-theme-text-muted leading-relaxed">
+        เปิดโอกาสให้พนักงานทุกคนฝึกใช้ AI ในการทำงานจริง เพิ่มขีดความสามารถเฉพาะทาง (Upskilling) และลดเวลาทำงานประจำซ้ำซ้อน
+      </p>
+    </div>
+  ),
+  review: (
+    <div className="p-4 rounded-xl border border-purple-500/25 bg-purple-500/5 space-y-1.5">
+      <h5 className="text-xs font-bold text-purple-600 dark:text-purple-400 flex items-center gap-1.5">
+        <Handshake size={15} className="shrink-0" />
+        <span>Transform Us · แบ่งปันข้ามหน่วยธุรกิจ</span>
+      </h5>
+      <p className="text-[11px] text-theme-text-muted leading-relaxed">
+        แต่ละ BU นำ Use Case จริงมาถ่ายทอดข้ามแผนก (BU Sharing &amp; KM Days) เพื่อสร้างวัฒนธรรม Continuous Improvement และ Self-Learning ที่ยั่งยืน
+      </p>
+    </div>
+  ),
 };
 
 const PLAN_ROUTE_ID = { team_standard: 'subscription_team', team_premium: 'subscription_premium' } as const;
@@ -262,6 +314,8 @@ export default function AiLifecycleGuide({ isAdmin, onNavigate }: AiLifecycleGui
               ))}
             </dl>
           )}
+
+          {STEP_EXTRAS[step.id]}
 
           {canJump && step.tabTarget && (
             <button

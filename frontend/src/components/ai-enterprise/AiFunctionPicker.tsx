@@ -69,7 +69,7 @@ export default function AiFunctionPicker({ idPrefix, options, selected, otherTex
   };
 
   return (
-    <div className="rounded-xl border border-theme-border/80 bg-theme-surface-secondary/30 p-3 space-y-3">
+    <div className="space-y-3">
       {/* What is chosen so far: always visible, so the answer is never lost while browsing */}
       <div aria-live="polite" className="min-h-[2rem]">
         {selected.length === 0 ? (
