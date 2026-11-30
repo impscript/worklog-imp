@@ -5,12 +5,26 @@ import {
   FileCheck2, Building2, Sliders, Search,
   RotateCcw, Check, ShieldAlert,
   ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Laptop, Layers, Compass, Bot,
-  User, Globe, Activity, Send, Calculator
+  User, Globe, Activity, Send, Calculator, FlaskConical, ClipboardCheck, LockKeyhole
 } from 'lucide-react';
 import AppLayout from '../components/layout/AppLayout';
 import AiHubNav from '../components/ai-enterprise/AiHubNav';
-import { AI_HUB_TABS, type AiHubTab } from '../components/ai-enterprise/aiHubTabs';
+import { AI_HUB_TABS, ADMIN_ONLY_TABS, type AiHubTab } from '../components/ai-enterprise/aiHubTabs';
 import AiHubHome from '../components/ai-enterprise/AiHubHome';
+import AiMyStatus from '../components/ai-enterprise/AiMyStatus';
+import AiDeptUsage, { type DeptUsageSaveInput } from '../components/ai-enterprise/AiDeptUsage';
+import AiAdminAccounts, { type IssueSeatsInput } from '../components/ai-enterprise/AiAdminAccounts';
+import { AI_PLANS, AI_PLAN_IDS, normalizePlan, type AiPlanId } from '../components/ai-enterprise/aiPlans';
+import {
+  awaitingAccountRequests,
+  findGhostSeats,
+  monthKey,
+  sameDepartment,
+  seatEndDate,
+  type AiDeptUsageReport,
+  type AiSeat,
+  type AiSeatStatus,
+} from '../components/ai-enterprise/aiSeats';
 import AiPackageCalculatorModal from '../components/ai-enterprise/AiPackageCalculatorModal';
 import AiRequestSelect from '../components/ai-enterprise/AiRequestSelect';
 import AiRequestHistory, { type HistoryStatusFilter } from '../components/ai-enterprise/AiRequestHistory';
@@ -48,7 +62,8 @@ export interface AiRequest {
   position?: string;
   email?: string;
   requested_seats: number;
-  tier?: 'virtual_employee' | 'general_web';
+  /** Claude Team seat type. Rows saved before the two-package decision hold 'virtual_employee'/'general_web'; normalizePlan() maps them. */
+  tier?: AiPlanId;
   ai_jd?: string;
   contract_months?: number;
   title: string;
@@ -149,15 +164,24 @@ export default function AiEnterprisePage() {
     }
   }, []);
 
-  const isAdminOrManager = useMemo(() => {
-    return sessionUser?.role === 'admin' || sessionUser?.workspaceRole === 'admin' || sessionUser?.workspaceRole === 'manager';
+  // Back-office rights (review requests, issue/suspend/revoke accounts) belong to admins only.
+  const isAdmin = useMemo(() => {
+    return sessionUser?.role === 'admin' || sessionUser?.workspaceRole === 'admin';
   }, [sessionUser]);
+  // Managers keep the department view and can report their department's usage, but cannot manage accounts.
+  const isManager = sessionUser?.workspaceRole === 'manager';
 
   // Data states
   const [loading, setLoading] = useState(true);
   const [requests, setRequests] = useState<AiRequest[]>([]);
   const [evaluations, setEvaluations] = useState<AiEvaluation[]>([]);
   const [reports, setReports] = useState<AiMonthlyReport[]>([]);
+  // Issued accounts and department usage reports. `*Available` is false when the table cannot be read (migration pending).
+  const [seats, setSeats] = useState<AiSeat[]>([]);
+  const [seatsAvailable, setSeatsAvailable] = useState(true);
+  const [deptUsage, setDeptUsage] = useState<AiDeptUsageReport[]>([]);
+  const [deptUsageAvailable, setDeptUsageAvailable] = useState(true);
+  const [now, setNow] = useState(() => new Date());
 
   // Tri-Persona Dashboard Perspective & Scoping
   const [dashboardPerspective, setDashboardPerspective] = useState<'auto' | 'my_impact' | 'department' | 'enterprise_coe'>('auto');
@@ -187,7 +211,7 @@ export default function AiEnterprisePage() {
         name: sessionUser.name || sessionUser.full_name || 'ตัวแทนผู้ยื่นคำขอ',
       })
     : '';
-  const [formTier, setFormTier] = useState<'virtual_employee' | 'general_web'>('virtual_employee');
+  const [formTier, setFormTier] = useState<AiPlanId>('team_standard');
   const [formDept, setFormDept] = useState(sessionUser?.department || '');
   const [formPosition, setFormPosition] = useState(sessionUser?.position || '');
   const [formSeats, setFormSeats] = useState(1);
@@ -233,7 +257,7 @@ export default function AiEnterprisePage() {
         allowPartial: formAllowPartialAllocation,
         tasks: effectiveTasks,
         consent: formDataSafetyCertified,
-        requireAiJd: formTier === 'virtual_employee',
+        requireAiJd: AI_PLANS[formTier].requiresAiJd,
         aiJd: formAiJd,
       }),
     [sessionUser, formSupervisor, formTeamMembers, formSeats, formAllowPartialAllocation, effectiveTasks, formDataSafetyCertified, formTier, formAiJd]
@@ -251,6 +275,7 @@ export default function AiEnterprisePage() {
         const pkg = JSON.parse(rawPkg);
         if (pkg?.prefillForm) {
           const pf = pkg.prefillForm;
+          if (pf.tier) setFormTier(normalizePlan(pf.tier));
           if (pf.department) setFormDept(pf.department);
           if (pf.recommendedSeats) setFormSeats(pf.recommendedSeats);
           if (pf.title || pf.asIsHours || pf.targetHoursSaved) {
@@ -332,6 +357,7 @@ export default function AiEnterprisePage() {
       // JSON columns can come back as text/null on older rows; normalise once so every screen can rely on arrays
       setRequests((reqData || []).map((r: AiRequest) => ({
         ...r,
+        tier: normalizePlan(r.tier),
         team_members: asArray<AiTeamMember>(r.team_members),
         use_cases: asArray<NonNullable<AiRequest['use_cases']>[number]>(r.use_cases),
       })));
@@ -354,6 +380,33 @@ export default function AiEnterprisePage() {
         .order('report_month', { ascending: false });
 
       if (!repErr) setReports(repData || []);
+
+      // 4. Issued accounts and department usage reports. These tables come from a newer migration, so a read
+      //    failure must not break the rest of the hub: the pages just say the feature is not ready yet.
+      const { data: seatData, error: seatErr } = await supabase
+        .from('tb_ai_enterprise_seats')
+        .select('*')
+        .order('activated_at', { ascending: false });
+      if (seatErr) {
+        setSeatsAvailable(false);
+        setSeats([]);
+      } else {
+        setSeatsAvailable(true);
+        setSeats((seatData || []).map((s: AiSeat) => ({ ...s, plan: normalizePlan(s.plan) })));
+      }
+
+      const { data: usageData, error: usageErr } = await supabase
+        .from('tb_ai_enterprise_dept_usage')
+        .select('*')
+        .order('report_month', { ascending: false });
+      if (usageErr) {
+        setDeptUsageAvailable(false);
+        setDeptUsage([]);
+      } else {
+        setDeptUsageAvailable(true);
+        setDeptUsage((usageData || []).map((u: AiDeptUsageReport) => ({ ...u, member_usage: asArray<AiDeptUsageReport['member_usage'][number]>(u.member_usage) })));
+      }
+      setNow(new Date());
 
     } catch (err: unknown) {
       console.warn('Backend tables not loaded or migration pending, falling back to local workspace data:', err);
@@ -412,7 +465,7 @@ export default function AiEnterprisePage() {
           position: 'Lead Solution Architect',
           email: 'akarapol.k@company.corp',
           requested_seats: 4,
-          title: 'GitHub Copilot Enterprise สำหรับทีมพัฒนาระบบ ERP Core',
+          title: 'Claude Team Premium สำหรับทีมพัฒนาระบบ ERP Core',
           as_is_process: 'เขียน boilerplate, unit test, และเอกสาร API ด้วยมือ ใช้เวลา 40% ของเวลา sprint',
           work_frequency: 'daily',
           as_is_hours_per_week: 25,
@@ -594,7 +647,7 @@ export default function AiEnterprisePage() {
       applicant_emp_id: r.user_id || undefined,
       status: r.status === 'approved_sandbox' ? 'approved' : r.status,
       requested_seats: r.requested_seats,
-      ai_tool: 'GitHub Copilot Enterprise',
+      ai_tool: AI_PLANS[normalizePlan(r.tier)].name,
       team_members: r.team_members,
       monthly_reports: reports
         .filter(rep => rep.request_id === r.id)
@@ -705,6 +758,195 @@ export default function AiEnterprisePage() {
       return !rep || rep.active_days === 0;
     });
   }, [requests, reports]);
+
+  // ---- Accounts (seats) and department usage -------------------------------------------------
+  const isMySeat = useCallback((s: AiSeat) => {
+    if (!sessionUser) return false;
+    const myEmail = (sessionUser.email || '').trim().toLowerCase();
+    if (sessionEmpId && s.emp_id === sessionEmpId) return true;
+    if (sessionUser.id && s.user_id && s.user_id === sessionUser.id) return true;
+    return !!myEmail && !!s.email && s.email.trim().toLowerCase() === myEmail;
+  }, [sessionUser, sessionEmpId]);
+
+  const mySeatsAll = useMemo(() => seats.filter(isMySeat), [seats, isMySeat]);
+
+  // Seats still waiting for the admin: approved requests without accounts, plus idle seats.
+  const awaitingCount = useMemo(() => awaitingAccountRequests(requests, seats).length, [requests, seats]);
+  const idleSeatCount = useMemo(() => findGhostSeats(seats, deptUsage, now).length, [seats, deptUsage, now]);
+
+  // Departments the signed-in user may report usage for
+  const usageDepartments = useMemo(() => {
+    const picked: string[] = [];
+    const add = (d?: string | null) => {
+      const name = (d || '').trim();
+      if (name && !picked.some((p) => sameDepartment(p, name))) picked.push(name);
+    };
+    if (isAdmin || isManager) {
+      seats.forEach((s) => add(s.department));
+      add(sessionUser?.department);
+    } else {
+      mySeatsAll.filter((s) => s.status === 'active').forEach((s) => add(s.department));
+    }
+    return picked.sort((a, b) => a.localeCompare(b, 'th'));
+  }, [isAdmin, isManager, seats, mySeatsAll, sessionUser]);
+
+  // Does the signed-in user's own department still owe this month's usage report?
+  const deptReportDue = useMemo(() => {
+    const dept = mySeatsAll.find((s) => s.status === 'active')?.department;
+    if (!dept) return false;
+    return !deptUsage.some((r) => sameDepartment(r.department, dept) && r.report_month === monthKey(now));
+  }, [mySeatsAll, deptUsage, now]);
+
+  /** Local-only fallback is allowed only for demo data or when the table does not exist yet; a real DB error must surface. */
+  const canFallBackLocally = (tableAvailable: boolean) => !isLiveData || !tableAvailable;
+
+  const handleIssueSeats = async ({ request, members, plan, startDate, termMonths }: IssueSeatsInput): Promise<boolean> => {
+    const activatedAt = new Date(`${startDate}T00:00:00`).toISOString();
+    const endsAt = seatEndDate(activatedAt, termMonths);
+
+    const idByEmp = new Map<string, string>();
+    const empIds = members.map((m) => m.emp_id).filter(Boolean);
+    if (empIds.length > 0) {
+      const { data: found } = await supabase.from('users').select('id, emp_id').in('emp_id', empIds);
+      (found || []).forEach((u) => {
+        if (u.id && u.emp_id) idByEmp.set(String(u.emp_id), String(u.id));
+      });
+    }
+
+    const rows = members.map((m) => ({
+      workspace_id: request.workspace_id ?? sessionUser?.activeWorkspaceId ?? null,
+      request_id: request.id,
+      user_id: idByEmp.get(m.emp_id) ?? null,
+      emp_id: m.emp_id,
+      member_name: m.name,
+      email: m.email || null,
+      department: m.department || request.department,
+      plan,
+      status: 'active' as AiSeatStatus,
+      activated_at: activatedAt,
+      ends_at: endsAt,
+      issued_by: sessionUser?.id ?? null,
+    }));
+
+    const { data, error } = await supabase.from('tb_ai_enterprise_seats').insert(rows).select();
+    if (!error && data) {
+      setSeats((prev) => [...data.map((s: AiSeat) => ({ ...s, plan: normalizePlan(s.plan) })), ...prev]);
+      showToast(`ออกบัญชี ${AI_PLANS[plan].name} ให้ ${members.length} คนแล้ว อย่าลืมเชิญผู้ใช้เข้า Team ใน Claude Admin`, 'success', 7000);
+      return true;
+    }
+    if (canFallBackLocally(seatsAvailable)) {
+      const localRows: AiSeat[] = rows.map((r, i) => ({ ...r, id: `local-seat-${Date.now()}-${i}`, created_at: new Date().toISOString() }));
+      setSeats((prev) => [...localRows, ...prev]);
+      showToast(`ยังไม่ได้บันทึกลงฐานข้อมูล (${error?.message || 'ไม่ทราบสาเหตุ'}) บัญชีแสดงในหน้านี้ชั่วคราวเท่านั้น`, 'warning', 9000);
+      return true;
+    }
+    const duplicate = error?.code === '23505';
+    showToast(duplicate ? 'มีบัญชีของผู้ใช้บางคนในคำขอนี้อยู่แล้ว รีเฟรชหน้าแล้วลองใหม่' : `ออกบัญชีไม่สำเร็จ: ${error?.message || 'ไม่ทราบสาเหตุ'}`, 'error', 8000);
+    return false;
+  };
+
+  const handleChangeSeatStatus = async (seat: AiSeat, status: AiSeatStatus, note: string): Promise<boolean> => {
+    if (status === 'revoked') {
+      const ok = await showConfirm({
+        title: 'เพิกถอนสิทธิ์?',
+        message: `เพิกถอนสิทธิ์ ${AI_PLANS[normalizePlan(seat.plan)].name} ของ ${seat.member_name}\nการเพิกถอนถือเป็นการสิ้นสุดสิทธิ์ ผู้ใช้ต้องยื่นคำขอใหม่หากต้องการใช้อีก (ประวัติยังอยู่ในทะเบียน)`,
+        confirmText: 'เพิกถอนสิทธิ์',
+        cancelText: 'ยกเลิก',
+        type: 'danger',
+      });
+      if (!ok) return false;
+    }
+    const nowIso = new Date().toISOString();
+    const patch: Partial<AiSeat> & { updated_at: string } = {
+      status,
+      status_note: status === 'active' ? null : note || null,
+      suspended_at: status === 'suspended' ? nowIso : null,
+      revoked_at: status === 'revoked' ? nowIso : seat.revoked_at ?? null,
+      updated_at: nowIso,
+    };
+    const apply = (s: AiSeat) => (s.id === seat.id ? { ...s, ...patch } : s);
+
+    if (seat.id.startsWith('local-seat-')) {
+      setSeats((prev) => prev.map(apply));
+      return true;
+    }
+    const { error } = await supabase.from('tb_ai_enterprise_seats').update(patch).eq('id', seat.id);
+    if (!error) {
+      setSeats((prev) => prev.map(apply));
+      showToast(status === 'active' ? `เปิดสิทธิ์ของ ${seat.member_name} อีกครั้งแล้ว` : status === 'suspended' ? `ระงับสิทธิ์ของ ${seat.member_name} แล้ว` : `เพิกถอนสิทธิ์ของ ${seat.member_name} แล้ว`, 'success');
+      return true;
+    }
+    showToast(`บันทึกไม่สำเร็จ: ${error.message}`, 'error', 8000);
+    return false;
+  };
+
+  const handleChangeSeatPlan = async (seat: AiSeat, plan: AiPlanId): Promise<boolean> => {
+    if (normalizePlan(seat.plan) === plan) return true;
+    const patch = { plan, updated_at: new Date().toISOString() };
+    const apply = (s: AiSeat) => (s.id === seat.id ? { ...s, ...patch } : s);
+    if (seat.id.startsWith('local-seat-')) {
+      setSeats((prev) => prev.map(apply));
+      return true;
+    }
+    const { error } = await supabase.from('tb_ai_enterprise_seats').update(patch).eq('id', seat.id);
+    if (!error) {
+      setSeats((prev) => prev.map(apply));
+      showToast(`เปลี่ยนแพ็กเกจของ ${seat.member_name} เป็น ${AI_PLANS[plan].name} แล้ว ต้องปรับประเภทที่นั่งใน Claude Admin ด้วย`, 'success', 7000);
+      return true;
+    }
+    showToast(`เปลี่ยนแพ็กเกจไม่สำเร็จ: ${error.message}`, 'error', 8000);
+    return false;
+  };
+
+  const handleSaveDeptUsage = async (input: DeptUsageSaveInput): Promise<boolean> => {
+    const submitterName = sessionUser?.name || sessionUser?.full_name || 'ไม่ระบุ';
+    const nowIso = new Date().toISOString();
+    const body = {
+      workspace_id: sessionUser?.activeWorkspaceId ?? null,
+      department: input.department,
+      report_month: input.month,
+      submitted_by: sessionUser?.id ?? null,
+      submitted_by_name: submitterName,
+      member_usage: input.member_usage,
+      highlights: input.highlights || null,
+      challenges: input.challenges || null,
+      updated_at: nowIso,
+    };
+    const upsertLocal = (saved: AiDeptUsageReport) =>
+      setDeptUsage((prev) => [saved, ...prev.filter((r) => r.id !== saved.id && !(sameDepartment(r.department, saved.department) && r.report_month === saved.report_month))]);
+
+    if (input.existingId && !input.existingId.startsWith('local-usage-')) {
+      const { data, error } = await supabase.from('tb_ai_enterprise_dept_usage').update(body).eq('id', input.existingId).select().single();
+      if (error || !data) {
+        showToast(`อัปเดตรายงานไม่สำเร็จ: ${error?.message || 'ไม่พบรายงานเดิม'}`, 'error', 8000);
+        return false;
+      }
+      upsertLocal({ ...(data as AiDeptUsageReport), member_usage: asArray(data.member_usage) });
+      showToast('อัปเดตรายงานผลการใช้งานแผนกแล้ว', 'success');
+      return true;
+    }
+
+    if (!input.existingId) {
+      const { data, error } = await supabase.from('tb_ai_enterprise_dept_usage').insert([body]).select().single();
+      if (!error && data) {
+        upsertLocal({ ...(data as AiDeptUsageReport), member_usage: asArray(data.member_usage) });
+        showToast('ส่งรายงานผลการใช้งานแผนกแล้ว ขอบคุณที่อัปเดต', 'success');
+        return true;
+      }
+      if (!canFallBackLocally(deptUsageAvailable)) {
+        if (error?.code === '23505') {
+          showToast('มีคนในแผนกส่งรายงานเดือนนี้ไปก่อนแล้ว กำลังโหลดข้อมูลล่าสุด กรุณาตรวจแล้วกดอัปเดต', 'warning', 8000);
+          void fetchData();
+        } else {
+          showToast(`ส่งรายงานไม่สำเร็จ: ${error?.message || 'ไม่ทราบสาเหตุ'}`, 'error', 8000);
+        }
+        return false;
+      }
+      showToast(`ยังไม่ได้บันทึกลงฐานข้อมูล (${error?.message || 'ไม่ทราบสาเหตุ'}) รายงานแสดงในหน้านี้ชั่วคราวเท่านั้น`, 'warning', 9000);
+    }
+    upsertLocal({ ...body, id: input.existingId || `local-usage-${Date.now()}`, member_usage: input.member_usage, created_at: nowIso });
+    return true;
+  };
 
   // Personal Metrics (My Impact)
   const myMetrics = useMemo(() => {
@@ -1142,20 +1384,23 @@ export default function AiEnterprisePage() {
         decision: evalDecision
       };
 
-      // 1. Insert evaluation
-      await supabase
+      // 1. Insert evaluation. With real data a failure (for example no permission) must stop here instead of
+      //    showing a decision that was never saved; demo data has no database rows, so it stays local.
+      const { error: evalInsertErr } = await supabase
         .from('tb_ai_enterprise_evaluations')
         .insert([newEval]);
+      if (evalInsertErr && isLiveData) throw new Error(evalInsertErr.message);
 
       // 2. Update request status based on decision
       const mappedStatus = evalDecision === 'approve_sandbox' ? 'approved_sandbox'
         : evalDecision === 'waiting_list' ? 'waiting_list'
         : evalDecision === 'reject' ? 'rejected' : 'pending_review';
 
-      await supabase
+      const { error: statusErr } = await supabase
         .from('tb_ai_enterprise_requests')
         .update({ status: mappedStatus, updated_at: new Date().toISOString() })
         .eq('id', activeEvalRequestId);
+      if (statusErr && isLiveData) throw new Error(statusErr.message);
 
       // Local state update (Replace existing evaluation if re-evaluating)
       const savedEval: AiEvaluation = {
@@ -1195,9 +1440,14 @@ export default function AiEnterprisePage() {
         }
       }
 
-      showToast(`บันทึกผลการประเมินคะแนน ${evalTotalScore}/100 (${evalDecision}) สำเร็จ!`, 'success');
+      showToast(
+        evalDecision === 'approve_sandbox'
+          ? `บันทึกผลการประเมินคะแนน ${evalTotalScore}/100 สำเร็จ ขั้นต่อไป: ออกบัญชีให้ผู้ขอที่ "ทะเบียนบัญชี"`
+          : `บันทึกผลการประเมินคะแนน ${evalTotalScore}/100 (${evalDecision}) สำเร็จ!`,
+        'success'
+      );
       setEvalNotes('');
-      setActiveTab('dashboard');
+      setActiveTab(evalDecision === 'approve_sandbox' ? 'accounts' : 'dashboard');
     } catch (err) {
       showToast('เกิดข้อผิดพลาดในการประเมิน: ' + String(err), 'error');
     } finally {
@@ -1250,21 +1500,43 @@ export default function AiEnterprisePage() {
             <AiHubNav
               active={activeTab}
               onChange={setActiveTab}
-              isAdmin={isAdminOrManager}
+              isAdmin={isAdmin}
               pendingCount={metrics.pendingCount}
+              accountsAttention={awaitingCount + idleSeatCount}
             />
           </div>
         </div>
+
+        {/* Admin-only pages must not open from a typed URL (?tab=accounts) either */}
+        {ADMIN_ONLY_TABS.includes(activeTab) && !isAdmin && (
+          <div className="max-w-xl mx-auto px-4 py-16 text-center animate-fade-in">
+            <div className="mx-auto w-12 h-12 rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center">
+              <ShieldAlert size={22} />
+            </div>
+            <h2 className="mt-4 text-lg font-semibold text-theme-text">หน้านี้สำหรับผู้ดูแลระบบเท่านั้น</h2>
+            <p className="mt-1 text-sm text-theme-text-muted">คุณดูสถานะคำขอและบัญชีของคุณได้ที่หน้า "สถานะของฉัน"</p>
+            <button
+              type="button"
+              onClick={() => setActiveTab('status')}
+              className="mt-5 px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold transition-colors cursor-pointer"
+            >
+              ไปที่สถานะของฉัน
+            </button>
+          </div>
+        )}
 
         {/* Home: start here */}
         {activeTab === 'home' && (
           <AiHubHome
             userName={sessionUser?.name || sessionUser?.full_name || ''}
             myRequests={requests.filter(isMyRequest)}
-            reports={reports}
-            isAdmin={isAdminOrManager}
+            mySeats={mySeatsAll}
+            now={now}
+            deptReportDue={deptReportDue}
+            isAdmin={isAdmin}
             pendingCount={metrics.pendingCount}
-            dormantCount={ghostSeats.length}
+            awaitingAccountCount={awaitingCount}
+            idleSeatCount={idleSeatCount}
             loading={loading}
             onNavigate={setActiveTab}
             onRequest={(tier) => {
@@ -1278,12 +1550,56 @@ export default function AiEnterprisePage() {
           />
         )}
 
-        {/* Request history: members see their own requests, admins can see everyone's */}
+        {/* My status: where each request stands and how long each account has been in use */}
+        {activeTab === 'status' && (
+          <AiMyStatus
+            requests={requests.filter(isMyRequest)}
+            evaluations={evaluations}
+            seats={seats}
+            isMySeat={isMySeat}
+            loading={loading}
+            seatsAvailable={seatsAvailable}
+            now={now}
+            onRequest={() => setActiveTab('request')}
+            onOpenUsage={() => setActiveTab('usage')}
+          />
+        )}
+
+        {/* Department usage: seat holders and managers report the department's monthly AI usage */}
+        {activeTab === 'usage' && (
+          <AiDeptUsage
+            departments={usageDepartments}
+            defaultDepartment={sessionUser?.department || ''}
+            seats={seats}
+            reports={deptUsage}
+            available={deptUsageAvailable}
+            loading={loading}
+            now={now}
+            onSave={handleSaveDeptUsage}
+            onOpenLegacyReports={() => setActiveTab('reports')}
+          />
+        )}
+
+        {/* Back office: issue, suspend and revoke accounts (admin only) */}
+        {activeTab === 'accounts' && isAdmin && (
+          <AiAdminAccounts
+            requests={requests}
+            seats={seats}
+            reports={deptUsage}
+            now={now}
+            seatsAvailable={seatsAvailable}
+            onIssue={handleIssueSeats}
+            onChangeStatus={handleChangeSeatStatus}
+            onChangePlan={handleChangeSeatPlan}
+          />
+        )}
+
+        {/* All requests (admin) / my requests */}
         {activeTab === 'history' && (
           <AiRequestHistory
             requests={requests}
             evaluations={evaluations}
-            isAdmin={isAdminOrManager}
+            isAdmin={isAdmin}
             isMine={isMyRequest}
             status={historyStatus}
             onStatusChange={setHistoryStatus}
@@ -1811,7 +2127,7 @@ export default function AiEnterprisePage() {
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2">
-                    {isAdminOrManager && (
+                    {isAdmin && (
                       <button
                         type="button"
                         onClick={() => setActiveTab('evaluations')}
@@ -2346,7 +2662,7 @@ export default function AiEnterprisePage() {
                                 </td>
                                 <td className="py-3.5 px-3.5 align-top text-right">
                                   <div className="flex items-center justify-end gap-2 whitespace-nowrap">
-                                    {isAdminOrManager && (
+                                    {isAdmin && (
                                       <button
                                         type="button"
                                         onClick={() => {
@@ -2488,7 +2804,7 @@ export default function AiEnterprisePage() {
 
                             {/* Card Actions */}
                             <div className="flex items-center gap-2 pt-1">
-                              {isAdminOrManager && (
+                              {isAdmin && (
                                 <button
                                   type="button"
                                   onClick={() => {
@@ -2668,65 +2984,47 @@ export default function AiEnterprisePage() {
               </div>
 
               <form onSubmit={handleSubmitRequest} noValidate className="space-y-6">
-                {/* Tier Selection */}
-                <div className="space-y-2">
-                  <label className="block text-xs font-bold text-theme-text">รูปแบบบริการ AI ที่ต้องการขอใช้งาน *</label>
+                {/* Package selection: the two Claude Team seat types */}
+                <fieldset className="space-y-2">
+                  <legend className="block text-xs font-bold text-theme-text mb-2">แพ็กเกจ Claude ที่ต้องการขอใช้งาน *</legend>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div
-                      onClick={() => setFormTier('virtual_employee')}
-                      className={cn(
-                        "p-3.5 rounded-xl border cursor-pointer transition-all flex items-start gap-3",
-                        formTier === 'virtual_employee'
-                          ? "bg-indigo-500/10 border-indigo-500/60 shadow-xs"
-                          : "bg-theme-surface-secondary/40 border-theme-border hover:bg-theme-surface-secondary"
-                      )}
-                    >
-                      <input
-                        type="radio"
-                        name="formTier"
-                        checked={formTier === 'virtual_employee'}
-                        onChange={() => setFormTier('virtual_employee')}
-                        className="mt-1 text-indigo-600"
-                      />
-                      <div>
-                        <div className="font-bold text-xs text-theme-text flex items-center gap-1.5">
-                          <Laptop size={14} className="text-indigo-500" />
-                          <span>ทางเลือกที่ 1: Virtual AI Employee (พนักงานเสมือน)</span>
-                        </div>
-                        <p className="text-[11px] text-theme-text-muted mt-0.5 leading-relaxed">
-                          สิทธิ์ Claude Team Premium สำหรับงานซับซ้อนเฉพาะทาง เสมือนว่าจ้างพนักงาน 1 คน มี JD กำกับดูแล
-                        </p>
-                      </div>
-                    </div>
-
-                    <div
-                      onClick={() => setFormTier('general_web')}
-                      className={cn(
-                        "p-3.5 rounded-xl border cursor-pointer transition-all flex items-start gap-3",
-                        formTier === 'general_web'
-                          ? "bg-emerald-500/10 border-emerald-500/60 shadow-xs"
-                          : "bg-theme-surface-secondary/40 border-theme-border hover:bg-theme-surface-secondary"
-                      )}
-                    >
-                      <input
-                        type="radio"
-                        name="formTier"
-                        checked={formTier === 'general_web'}
-                        onChange={() => setFormTier('general_web')}
-                        className="mt-1 text-emerald-600"
-                      />
-                      <div>
-                        <div className="font-bold text-xs text-theme-text flex items-center gap-1.5">
-                          <Sparkles size={14} className="text-emerald-500" />
-                          <span>ทางเลือกที่ 2: AI สำหรับพนักงานทั่วไป (Web UI)</span>
-                        </div>
-                        <p className="text-[11px] text-theme-text-muted mt-0.5 leading-relaxed">
-                          ใช้งานผ่าน Web Platform ภายในองค์กร รวมโมเดล ChatGPT, DeepSeek, Minimax แบบ Pay As You Go
-                        </p>
-                      </div>
-                    </div>
+                    {AI_PLAN_IDS.map((planId) => {
+                      const plan = AI_PLANS[planId];
+                      const selected = formTier === planId;
+                      const violet = plan.accent === 'violet';
+                      return (
+                        <label
+                          key={planId}
+                          className={cn(
+                            'p-3.5 rounded-xl border cursor-pointer transition-all flex items-start gap-3',
+                            selected
+                              ? violet ? 'bg-violet-500/10 border-violet-500/60 shadow-xs' : 'bg-indigo-500/10 border-indigo-500/60 shadow-xs'
+                              : 'bg-theme-surface-secondary/40 border-theme-border hover:bg-theme-surface-secondary'
+                          )}
+                        >
+                          <input
+                            type="radio"
+                            name="formTier"
+                            value={planId}
+                            checked={selected}
+                            onChange={() => setFormTier(planId)}
+                            className={cn('mt-1', violet ? 'accent-violet-600' : 'accent-indigo-600')}
+                          />
+                          <div>
+                            <div className="font-bold text-xs text-theme-text flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                              <span>{plan.name}</span>
+                              <span className="font-normal text-theme-text-muted">${plan.priceAnnualUsd}-{plan.priceMonthlyUsd}/คน/เดือน</span>
+                            </div>
+                            <p className="text-[11px] text-theme-text-muted mt-0.5 leading-relaxed">
+                              {plan.tagline} · {plan.usageNote}
+                            </p>
+                            <p className="text-[11px] text-theme-text-muted leading-relaxed">เหมาะกับ: {plan.bestFor}</p>
+                          </div>
+                        </label>
+                      );
+                    })}
                   </div>
-                </div>
+                </fieldset>
 
                 {/* Section 1: requester, request details, people who will use AI */}
                 <div id="req-sec-1" className="space-y-4 rounded-xl border border-theme-border/70 bg-theme-surface-secondary/30 p-5 scroll-mt-24">
@@ -2813,15 +3111,15 @@ export default function AiEnterprisePage() {
                       </div>
                     </div>
 
-                    {/* AI JD (Only for Virtual Employee) */}
-                    {formTier === 'virtual_employee' && (
+                    {/* AI JD: required for every package */}
+                    {AI_PLANS[formTier].requiresAiJd && (
                       <div>
                         <label className="block text-xs font-medium text-theme-text-muted mb-1">
-                          รายละเอียดลักษณะงานของ AI (Job Description - JD ของพนักงานเสมือน) *
+                          หน้าที่ของ Claude ที่ขอใช้ (AI Job Description - JD) *
                         </label>
                         <textarea
                           rows={2}
-                          placeholder="ระบุหน้าที่ความรับผิดชอบของพนักงาน AI เสมือน เช่น ทำหน้าที่ตรวจร่างสัญญาเปรียบเทียบข้อกำหนด, ตรวจสอบ Action Items จากบันทึกการประชุม..."
+                          placeholder="ระบุหน้าที่ที่จะให้ Claude ช่วย เช่น ทำหน้าที่ตรวจร่างสัญญาเปรียบเทียบข้อกำหนด, ตรวจสอบ Action Items จากบันทึกการประชุม..."
                           value={formAiJd}
                           onChange={(e) => setFormAiJd(e.target.value)}
                           className="w-full text-xs py-2 px-3 rounded-lg bg-theme-surface-secondary border border-theme-border text-theme-text focus:outline-none focus:border-indigo-500"
@@ -3222,25 +3520,8 @@ export default function AiEnterprisePage() {
           </div>
         )}
 
-        {/* Tab 3: CoE Rubric Evaluation (100 Points) */}
-        {activeTab === 'evaluations' && !isAdminOrManager && (
-          <div className="max-w-xl mx-auto px-4 py-16 text-center animate-fade-in">
-            <div className="mx-auto w-12 h-12 rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center">
-              <ShieldAlert size={22} />
-            </div>
-            <h2 className="mt-4 text-lg font-semibold text-theme-text">หน้านี้สำหรับผู้ดูแล (CoE) เท่านั้น</h2>
-            <p className="mt-1 text-sm text-theme-text-muted">คุณดูสถานะและผลการพิจารณาคำขอของคุณได้ที่หน้าแรก</p>
-            <button
-              type="button"
-              onClick={() => setActiveTab('home')}
-              className="mt-5 px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold transition-colors cursor-pointer"
-            >
-              กลับหน้าแรก
-            </button>
-          </div>
-        )}
-
-        {activeTab === 'evaluations' && isAdminOrManager && (
+        {/* Tab 3: CoE Rubric Evaluation (100 Points), admin only (see the guard above for everyone else) */}
+        {activeTab === 'evaluations' && isAdmin && (
           <div className="max-w-5xl mx-auto px-4 py-8 animate-fade-in space-y-6">
             <div className="bg-theme-surface border border-theme-border/80 rounded-2xl shadow-sm p-6 sm:p-8">
               <div className="border-b border-theme-border/60 pb-5 mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -3499,84 +3780,92 @@ export default function AiEnterprisePage() {
               </div>
 
               {/* Lifecycle: request → CoE review → use → monthly report */}
-              <AiLifecycleGuide isAdmin={isAdminOrManager} onNavigate={setActiveTab} />
+              <AiLifecycleGuide isAdmin={isAdmin} onNavigate={setActiveTab} />
 
-              {/* 3 Pillars of AI Governance */}
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div className="p-4 rounded-xl border border-indigo-500/30 bg-indigo-500/5 space-y-2">
-                  <div className="w-7 h-7 rounded-lg bg-indigo-500/20 text-indigo-500 flex items-center justify-center font-bold text-xs">
-                    1
-                  </div>
-                  <h4 className="text-xs font-bold text-theme-text">Sandbox 90 วัน (Seed Pool)</h4>
-                  <p className="text-[11px] text-theme-text-muted leading-relaxed">
-                    สิทธิ์เริ่มต้นจะถูกจัดสรรในกลุ่ม Seed Pool เป็นเวลา 90 วัน เพื่อทดสอบความคุ้มค่าจริงตามตัวชี้วัดที่ระบุในแบบฟอร์มขอใช้งาน AI
-                  </p>
-                </div>
-
-                <div className="p-4 rounded-xl border border-emerald-500/30 bg-emerald-500/5 space-y-2">
-                  <div className="w-7 h-7 rounded-lg bg-emerald-500/20 text-emerald-500 flex items-center justify-center font-bold text-xs">
-                    2
-                  </div>
-                  <h4 className="text-xs font-bold text-theme-text">รายงานผลสัมฤทธิ์รายเดือน</h4>
-                  <p className="text-[11px] text-theme-text-muted leading-relaxed">
-                    ส่งรายงานผลสัมฤทธิ์ทุกวันที่ 25 ของเดือน และพิจารณาเป็นรายเดือน หากเดือนที่ผ่านมาไม่ได้ใช้งานเลย CoE จะระงับสิทธิ์
-                  </p>
-                </div>
-
-                <div className="p-4 rounded-xl border border-rose-500/30 bg-rose-500/5 space-y-2">
-                  <div className="w-7 h-7 rounded-lg bg-rose-500/20 text-rose-500 flex items-center justify-center font-bold text-xs">
-                    3
-                  </div>
-                  <h4 className="text-xs font-bold text-theme-text">Zero Data Retention & PDPA</h4>
-                  <p className="text-[11px] text-theme-text-muted leading-relaxed">
-                    โมเดล Enterprise จะไม่นำข้อมูลองค์กรไปเทรนโมเดลต่อ (Opt-out) และต้องทำการ Masking ข้อมูลส่วนบุคคลก่อนส่งเสมอ
-                  </p>
+              {/* Three working rules, one panel */}
+              <div className="rounded-2xl border border-theme-border/70 bg-theme-surface shadow-sm overflow-hidden">
+                <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-theme-border/60">
+                  {[
+                    {
+                      icon: FlaskConical,
+                      tone: 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400',
+                      title: 'Sandbox 90 วัน (Seed Pool)',
+                      body: 'สิทธิ์เริ่มต้นจะถูกจัดสรรในกลุ่ม Seed Pool เป็นเวลา 90 วัน เพื่อทดสอบความคุ้มค่าจริงตามตัวชี้วัดที่ระบุในแบบฟอร์มขอใช้งาน AI',
+                    },
+                    {
+                      icon: ClipboardCheck,
+                      tone: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
+                      title: 'รายงานผลสัมฤทธิ์รายเดือน',
+                      body: 'ส่งรายงานผลสัมฤทธิ์ทุกวันที่ 25 ของเดือน และพิจารณาเป็นรายเดือน หากเดือนที่ผ่านมาไม่ได้ใช้งานเลย CoE จะระงับสิทธิ์',
+                    },
+                    {
+                      icon: LockKeyhole,
+                      tone: 'bg-rose-500/10 text-rose-600 dark:text-rose-400',
+                      title: 'Zero Data Retention & PDPA',
+                      body: 'Claude Team จะไม่นำข้อมูลองค์กรไปเทรนโมเดล และต้องปกปิด (Masking) ข้อมูลส่วนบุคคลก่อนส่งเสมอ',
+                    },
+                  ].map((rule, i) => (
+                    <div key={rule.title} className="p-5 flex items-start gap-3.5">
+                      <span className={cn('w-11 h-11 rounded-xl flex items-center justify-center shrink-0', rule.tone)}>
+                        <rule.icon size={22} />
+                      </span>
+                      <div className="min-w-0">
+                        <p className="text-[10px] font-bold uppercase tracking-widest text-theme-text-muted">ข้อ {i + 1}</p>
+                        <h4 className="text-sm font-bold text-theme-text mt-0.5">{rule.title}</h4>
+                        <p className="text-xs text-theme-text-muted leading-relaxed mt-1.5">{rule.body}</p>
+                      </div>
+                    </div>
+                  ))}
                 </div>
               </div>
 
-              {/* Package Comparison Table ($20 vs $60) */}
+              {/* Package comparison: the two Claude Team seats */}
               <div className="space-y-3">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-theme-text flex items-center gap-1.5">
                   <ShieldCheck size={16} className="text-emerald-500" />
-                  <span>ตารางเปรียบเทียบสิทธิประโยชน์ของแพ็กเกจลิขสิทธิ์</span>
+                  <span>ตารางเปรียบเทียบแพ็กเกจ Claude Team ที่ขอใช้ได้</span>
                 </h3>
 
                 <div className="overflow-x-auto border border-theme-border/60 rounded-xl">
                   <table className="w-full text-left border-collapse text-xs">
                     <thead>
                       <tr className="border-b border-theme-border bg-theme-surface-secondary text-theme-text-muted font-semibold">
-                        <th className="py-2.5 px-4">คุณสมบัติการกำกับดูแล</th>
-                        <th className="py-2.5 px-4 text-center">Claude Pro ($20)</th>
-                        <th className="py-2.5 px-4 text-center">Claude Team ($25)</th>
-                        <th className="py-2.5 px-4 text-center bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 font-bold">
-                          Claude Enterprise ($60) ★
-                        </th>
+                        <th className="py-2.5 px-4">หัวข้อ</th>
+                        {AI_PLAN_IDS.map((id) => (
+                          <th key={id} className="py-2.5 px-4 text-center">{AI_PLANS[id].name}</th>
+                        ))}
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-theme-border/40">
                       <tr>
-                        <td className="py-2.5 px-4 font-medium">Context Window</td>
-                        <td className="py-2.5 px-4 text-center">200K Tokens</td>
-                        <td className="py-2.5 px-4 text-center">200K Tokens</td>
-                        <td className="py-2.5 px-4 text-center font-bold text-indigo-500 bg-indigo-500/5">500K Tokens</td>
+                        <td className="py-2.5 px-4 font-medium">ราคาต่อที่นั่ง/เดือน (ไม่รวมภาษี)</td>
+                        {AI_PLAN_IDS.map((id) => (
+                          <td key={id} className="py-2.5 px-4 text-center">${AI_PLANS[id].priceAnnualUsd} (รายปี) / ${AI_PLANS[id].priceMonthlyUsd} (รายเดือน)</td>
+                        ))}
                       </tr>
                       <tr>
-                        <td className="py-2.5 px-4 font-medium">Single Sign-On (SSO / SCIM)</td>
-                        <td className="py-2.5 px-4 text-center text-rose-500">✕</td>
-                        <td className="py-2.5 px-4 text-center text-rose-500">✕</td>
-                        <td className="py-2.5 px-4 text-center font-bold text-emerald-500 bg-indigo-500/5">✓ SAML 2.0</td>
+                        <td className="py-2.5 px-4 font-medium">ปริมาณการใช้งาน</td>
+                        {AI_PLAN_IDS.map((id) => (
+                          <td key={id} className="py-2.5 px-4 text-center">{AI_PLANS[id].usageNote}</td>
+                        ))}
                       </tr>
                       <tr>
-                        <td className="py-2.5 px-4 font-medium">Role-based Access & Audit Logs</td>
-                        <td className="py-2.5 px-4 text-center text-rose-500">✕</td>
-                        <td className="py-2.5 px-4 text-center text-amber-500">จำกัด</td>
-                        <td className="py-2.5 px-4 text-center font-bold text-emerald-500 bg-indigo-500/5">✓ Export Log ละเอียด</td>
+                        <td className="py-2.5 px-4 font-medium">ต้องระบุหน้าที่ของ AI (AI JD) ในคำขอ</td>
+                        {AI_PLAN_IDS.map((id) => (
+                          <td key={id} className="py-2.5 px-4 text-center">{AI_PLANS[id].requiresAiJd ? 'ต้อง' : 'ไม่ต้อง'}</td>
+                        ))}
                       </tr>
                       <tr>
-                        <td className="py-2.5 px-4 font-medium">Training on Customer Data</td>
-                        <td className="py-2.5 px-4 text-center text-amber-500">ต้อง Opt-out</td>
-                        <td className="py-2.5 px-4 text-center font-bold text-emerald-500">ไม่นำไปเทรน</td>
-                        <td className="py-2.5 px-4 text-center font-bold text-emerald-500 bg-indigo-500/5">ไม่นำไปเทรน 100%</td>
+                        <td className="py-2.5 px-4 font-medium">ข้อมูลองค์กรถูกนำไปเทรนโมเดล</td>
+                        {AI_PLAN_IDS.map((id) => (
+                          <td key={id} className="py-2.5 px-4 text-center font-bold text-emerald-500">ไม่</td>
+                        ))}
+                      </tr>
+                      <tr>
+                        <td className="py-2.5 px-4 font-medium">ขั้นต่ำของแพ็กเกจ Team</td>
+                        {AI_PLAN_IDS.map((id) => (
+                          <td key={id} className="py-2.5 px-4 text-center">2 ที่นั่งต่อองค์กร (นับรวมทั้งสองแบบ)</td>
+                        ))}
                       </tr>
                     </tbody>
                   </table>

@@ -224,6 +224,8 @@ export default function AiDepartmentPresetMatcher({
       recommendedSeats: wizardResult.recommendedSeats,
       prefillForm: {
         ...basePreset.prefillForm,
+        // The questionnaire decides the package, not the department the result happened to map to
+        tier: wizardResult.matchedRouteId === 'subscription_premium' ? 'team_premium' : 'team_standard',
         title: wizardResult.summaryTitle,
         expectedBenefits: wizardResult.matchReason,
         recommendedSeats: wizardResult.recommendedSeats
@@ -483,7 +485,7 @@ export default function AiDepartmentPresetMatcher({
                       </span>
                       <span className="text-xs text-theme-text-muted">ที่นั่ง (Seats)</span>
                       <span className="text-xs px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-semibold border border-emerald-500/20 ml-auto">
-                        สัญญาทดลอง 1-3 ด.
+                        สัญญาทดลอง 1-3 เดือน
                       </span>
                     </div>
                   </div>

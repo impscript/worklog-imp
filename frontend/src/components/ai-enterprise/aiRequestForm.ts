@@ -213,7 +213,7 @@ export interface RequestFormInput {
   allowPartial: boolean;
   tasks: AiUseCase[];
   consent: boolean;
-  /** Virtual AI Employee requests must describe the AI's job (JD). */
+  /** Every request must describe the AI's job (JD). */
   requireAiJd?: boolean;
   aiJd?: string;
 }
@@ -263,7 +263,7 @@ export function validateRequestForm(input: RequestFormInput): RequestFormValidat
   }
 
   if (input.requireAiJd && !(input.aiJd || '').trim()) {
-    errors.push({ code: 'ai-jd', message: 'กรุณาระบุหน้าที่ของพนักงาน AI (JD) สำหรับสิทธิ์แบบพนักงานเสมือน', targetId: 'req-sec-1' });
+    errors.push({ code: 'ai-jd', message: 'กรุณาระบุหน้าที่ของ Claude ที่ขอใช้ (AI JD)', targetId: 'req-sec-1' });
   }
 
   // --- Section 1: members / seats ------------------------------------------------------------

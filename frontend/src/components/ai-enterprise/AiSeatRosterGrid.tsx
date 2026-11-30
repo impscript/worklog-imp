@@ -123,7 +123,7 @@ export default function AiSeatRosterGrid({
             requestTitle: req.project_title,
             requestId: req.id,
             requestStatus: req.status,
-            aiTool: req.ai_tool || 'GitHub Copilot Enterprise',
+            aiTool: req.ai_tool || 'Claude Team',
             department: member.department || req.department,
             activeDays,
             monthlyHoursSaved: hoursSaved,

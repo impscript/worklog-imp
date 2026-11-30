@@ -7,7 +7,9 @@
  * และมาตรฐานความปลอดภัยข้อมูล Zero Data Retention (ZDR)
  */
 
-export type AiLicensingRouteId = 'subscription_team' | 'subscription_premium' | 'api_payg' | 'enterprise_zdr';
+import type { AiPlanId } from './aiPlans';
+
+export type AiLicensingRouteId = 'subscription_team' | 'subscription_premium';
 
 export type DepartmentColorTheme =
   | 'emerald'
@@ -32,21 +34,6 @@ export interface AiLicensingRoute {
   colorScheme: 'indigo' | 'purple' | 'emerald' | 'amber';
 }
 
-export interface AiModelComparison {
-  id: string;
-  provider: 'Anthropic' | 'OpenAI' | 'Google' | 'DeepSeek';
-  modelName: string;
-  flagshipBadge: string;
-  strengths: string[];
-  idealTasks: string;
-  contextWindow: string;
-  recommendedRoute: string;
-  speedRating: number; // 1-5
-  reasoningRating: number; // 1-5
-  costEfficiency: number; // 1-5
-  businessHighlight: string;
-}
-
 export interface DepartmentAiPreset {
   id: string;
   deptCode: string;
@@ -62,9 +49,7 @@ export interface DepartmentAiPreset {
   secondaryModel: string;
   licensingType:
     | 'Subscription (Claude Team Standard)'
-    | 'Subscription (Claude Team Premium / Code)'
-    | 'Pay-Per-Token API / Internal Portal'
-    | 'Hybrid (Team Seat + Internal Portal)';
+    | 'Subscription (Claude Team Premium)';
   estimatedCostPerSeat: string;
   recommendedSeats: number;
   whyThisFits: string;
@@ -72,7 +57,7 @@ export interface DepartmentAiPreset {
   zdrAndPrivacyNote: string;
   proTricks: string[];
   prefillForm: {
-    tier: 'virtual_employee' | 'general_web';
+    tier: AiPlanId;
     title: string;
     aiJd: string;
     asIsProcess: string;
@@ -92,161 +77,41 @@ export const LICENSING_ROUTES: AiLicensingRoute[] = [
   {
     id: 'subscription_team',
     name: 'Claude Team Standard',
-    badge: 'ยอดนิยม • สายเอกสาร',
+    badge: 'งานประจำวัน • เริ่มต้นแนะนำ',
     priceRange: '700 - 875 บาท',
-    billingType: 'รายเดือน ($20 - $25 / คน)',
-    bestFor: 'บัญชี, จัดซื้อ, กฎหมาย, ทรัพยากรบุคคล (HR) และผู้ใช้งานวิเคราะห์เอกสารทุกวัน',
+    billingType: 'ต่อที่นั่ง/เดือน ($20 วางบิลรายปี หรือ $25 รายเดือน)',
+    bestFor: 'บัญชี, จัดซื้อ, กฎหมาย, ทรัพยากรบุคคล (HR) และผู้ที่ใช้ AI ช่วยงานเอกสารและการสื่อสารเป็นประจำ',
     pros: [
       'แชร์ฐานข้อมูลและผังบัญชีในทีมได้ผ่าน Shared Projects โดยไม่ต้องส่งไฟล์ซ้ำ',
-      'ปลอดภัยตามระเบียบองค์กร ไม่นำข้อมูลบริษัทไปเทรน AI (Zero Data Training)',
-      '1 บัญชีสามารถสลับใช้งานระหว่างโน้ตบุ๊กทำงานกับมือถือได้สะดวก'
+      'ข้อมูลองค์กรไม่ถูกนำไปเทรนโมเดล',
+      '1 บัญชีสลับใช้งานระหว่างโน้ตบุ๊กและมือถือได้',
     ],
     cons: [
-      'มีเงื่อนไขการเปิดใช้งานขั้นต่ำ 2 ที่นั่ง (Seats)',
-      'ห้ามใช้รหัสผ่านร่วมกันในเวลาเดียวกัน (เพื่อป้องกันบัญชีถูกระงับตามเงื่อนไข)'
+      'ปริมาณการใช้งานมีจำกัด หากใช้หนักต่อเนื่องทั้งวันอาจเต็มก่อนเลิกงาน (พิจารณา Premium)',
+      'ห้ามใช้รหัสผ่านร่วมกันหลายคน',
     ],
-    securityLevel: 'มาตรฐานความปลอดภัยองค์กร SOC 2 Type II, Zero Data Retention for Training',
-    colorScheme: 'indigo'
+    securityLevel: 'ข้อมูลองค์กรไม่ถูกนำไปเทรนโมเดล มีระบบผู้ดูแลจัดการสมาชิกและสิทธิ์ของทีม',
+    colorScheme: 'indigo',
   },
   {
     id: 'subscription_premium',
-    name: 'Claude Team Premium / Copilot',
-    badge: 'งานหนัก • โปรแกรมเมอร์',
+    name: 'Claude Team Premium',
+    badge: 'งานหนัก • ใช้ต่อเนื่องทั้งวัน',
     priceRange: '3,500 - 4,375 บาท',
-    billingType: 'รายเดือน ($100 - $125 / คน)',
-    bestFor: 'ทีมพัฒนาซอฟต์แวร์, Data Science, AI Engineer ที่ต้องประมวลผลงานหนักตลอดวัน',
+    billingType: 'ต่อที่นั่ง/เดือน ($100 วางบิลรายปี หรือ $125 รายเดือน)',
+    bestFor: 'ทีมพัฒนาซอฟต์แวร์ นักวิเคราะห์ข้อมูล และผู้ที่ใช้ AI เป็นผู้ช่วยหลักตลอดวันทำงาน',
     pros: [
-      'โควตาประมวลผลสูงกว่าปกติ 5 เท่า รองรับการเขียนโค้ดและวิเคราะห์ข้อมูลต่อเนื่อง',
-      'รองรับเครื่องมือเขียนโปรแกรมอัตโนมัติ (Claude Code CLI / GitHub Copilot)',
-      'ประมวลผลคำตอบรวดเร็ว สม่ำเสมอแม้ในช่วงชั่วโมงที่มีผู้ใช้งานหนาแน่น'
+      'ปริมาณการใช้งานมากกว่า Standard ประมาณ 5 เท่า',
+      'รองรับงานเขียนโค้ดและวิเคราะห์ข้อมูลต่อเนื่องโดยไม่ติดข้อจำกัดบ่อย',
+      'ใช้ Shared Projects และการจัดการสมาชิกแบบเดียวกับ Standard',
     ],
     cons: [
-      'ค่าบริการสูงกว่าแพ็กเกจปกติ 4-5 เท่า เหมาะกับผู้เชี่ยวชาญเฉพาะทาง',
-      'ต้องมีทักษะด้านโปรแกรมมิ่งเพื่อดึงประสิทธิภาพได้คุ้มค่าที่สุด'
+      'ค่าบริการสูงกว่า Standard ประมาณ 5 เท่า',
+      'คุ้มเมื่อใช้หนักจริงเท่านั้น หากใช้ไม่ถึงควรเลือก Standard',
     ],
-    securityLevel: 'SOC 2 Type II, GitHub Enterprise Security, Zero Training Protection',
-    colorScheme: 'purple'
+    securityLevel: 'ข้อมูลองค์กรไม่ถูกนำไปเทรนโมเดล มีระบบผู้ดูแลจัดการสมาชิกและสิทธิ์ของทีม',
+    colorScheme: 'purple',
   },
-  {
-    id: 'api_payg',
-    name: 'พอร์ทัลกลางองค์กร (AI Chat Sandbox)',
-    badge: 'จ่ายตามจริง • ใช้ไม่ประจำ',
-    priceRange: '70 - 280 บาท',
-    billingType: 'ตามปริมาณใช้งาน ($2 - $8 / คน)',
-    bestFor: 'พนักงานที่ใช้งานเป็นครั้งคราว ค้นคว้า ร่างอีเมล แปลภาษา หรือทดลองประลองโมเดล',
-    pros: [
-      'ไม่มีค่าธรรมเนียมรายเดือนคงที่ จ่ายตามที่เรียกใช้งานจริง ประหยัดงบสูงสุด',
-      'ล็อกอินด้วยอีเมลองค์กร ใช้งานได้ทั้ง Claude, GPT, Gemini, DeepSeek ในที่เดียว',
-      'มีเกราะตรวจจับและ Mask ข้อมูลส่วนบุคคล (PII) อัตโนมัติตามระเบียบ WI-PI-AI-001'
-    ],
-    cons: [
-      'ไม่มีระบบแชร์โฟลเดอร์เอกสารกลางแบบเว็บหลักของต่างประเทศ',
-      'ความเร็วขึ้นอยู่กับปริมาณทราฟฟิกของเครือข่ายภายในบริษัท'
-    ],
-    securityLevel: 'ข้อมูลอยู่ภายใต้เครือข่ายองค์กร (Internal Gateway) พร้อม Audit Trail ทุก Transaction',
-    colorScheme: 'emerald'
-  },
-  {
-    id: 'enterprise_zdr',
-    name: 'Claude Enterprise (Dedicated)',
-    badge: 'ความลับสูงสุด • แผนกใหญ่',
-    priceRange: '~2,100 บาท',
-    billingType: 'สัญญาองค์กรรายปี (~$60 / คน)',
-    bestFor: 'ผู้บริหารระดับสูง, ศูนย์กลาง AI CoE, หน่วยงานที่มีข้อมูลความลับสูงสุด (Confidential)',
-    pros: [
-      'สัญญาคุ้มครองความปลอดภัยระดับสูงสุด (Enterprise ZDR พร้อม Corporate SSO Login)',
-      'ขยายขีดความสามารถการอ่านเอกสารยาวระดับ 500,000 คำ สำหรับรายงานขนาดใหญ่',
-      'มีระบบจัดการสิทธิ์ผู้ใช้งานจากส่วนกลางและรายงานตรวจสอบการใช้งานอย่างละเอียด'
-    ],
-    cons: [
-      'ต้องมีจำนวนผู้ใช้งานขั้นต่ำ 20 ที่นั่งขึ้นไป และมีรอบสัญญาผูกพันรายปี',
-      'ขั้นตอนการจัดซื้อและอนุมัติสัญญาต้องผ่านกระบวนการจัดซื้อระดับองค์กร'
-    ],
-    securityLevel: 'Enterprise-Grade Governance, SSO/SCIM, Role-Based Access Control, Full Audit Logs',
-    colorScheme: 'amber'
-  }
-];
-
-/**
- * ตารางเปรียบเทียบขีดความสามารถโมเดลปัญญาประดิษฐ์ระดับองค์กร (AI Model Matrix)
- */
-export const AI_MODEL_MATRIX: AiModelComparison[] = [
-  {
-    id: 'claude-sonnet',
-    provider: 'Anthropic',
-    modelName: 'Claude Sonnet',
-    flagshipBadge: 'ที่ 1 สำหรับงานเอกสารองค์กร',
-    strengths: [
-      'วิเคราะห์งบการเงิน ตัวเลขบัญชี และข้อสัญญากฎหมายได้แม่นยำสูงสุด',
-      'ภาษาไทยสละสลวย ถูกต้องตามแบบแผนราชการและหนังสือธุรกิจ',
-      'ไม่มโนตัวเลขผิดพลาด (Low Hallucination ในตาราง Excel)',
-      'มีโหมดคิดลึก (Extended Thinking) สำหรับโจทย์ซับซ้อน'
-    ],
-    idealTasks: 'วิเคราะห์งบการเงิน, ตรวจสอบสัญญา, กระทบยอดบัญชี, ร่างหนังสือทางการ และรายงานผู้บริหาร',
-    contextWindow: '200,000 คำ (~500 หน้ากระดาษ)',
-    recommendedRoute: 'Claude Team (Standard / Premium)',
-    speedRating: 4,
-    reasoningRating: 5,
-    costEfficiency: 4,
-    businessHighlight: 'แม่นยำด้านตัวเลขและภาษาสูงสุด เหมาะกับฝ่ายบัญชี จัดซื้อ กฎหมาย และ HR'
-  },
-  {
-    id: 'gemini-flash',
-    provider: 'Google',
-    modelName: 'Gemini Flash & Pro',
-    flagshipBadge: 'อ่านเอกสารกองโต & คลิปเสียง',
-    strengths: [
-      'อ่านเอกสารได้ยาวที่สุดในโลก (คลังเอกสาร 1,000 - 3,000 หน้าในครั้งเดียว)',
-      'รับไฟล์เสียงบันทึกการประชุม 2-3 ชั่วโมงมาสรุปประเด็นได้ทันที',
-      'ตอบสนองรวดเร็วมาก เหมาะกับงานค้นหาข้อมูลในคลังระเบียบ',
-      'ผสานการทำงานร่วมกับ Google Workspace ได้อย่างคล่องตัว'
-    ],
-    idealTasks: 'ค้นคลังคู่มือโรงงาน (SOP), สรุปไฟล์เสียงประชุม, อ่านเอกสารประมูล TOR หนาๆ',
-    contextWindow: '1,000,000 - 2,000,000 คำ',
-    recommendedRoute: 'พอร์ทัลกลางองค์กร (AI Chat Sandbox)',
-    speedRating: 5,
-    reasoningRating: 4,
-    costEfficiency: 5,
-    businessHighlight: 'เก่งการอ่านเอกสารยาวและถอดเทปเสียงประชุม รวดเร็วและประหยัดต้นทุน'
-  },
-  {
-    id: 'gpt-4o',
-    provider: 'OpenAI',
-    modelName: 'GPT & o-series',
-    flagshipBadge: 'คล่องตัวรอบด้าน & งานภาพ',
-    strengths: [
-      'เข้าใจรูปภาพ แผนผัง ไดอะแกรม และตารางลายมือได้ดีเยี่ยม',
-      'มีความคิดสร้างสรรค์สูง ช่วยคิดไอเดียและร่างข้อความสื่อสาร',
-      'มีโมเดลตระกูล o-series สำหรับคิดแก้สมการโจทย์ตรรกะเชิงลึก',
-      'ค้นหาข้อมูลสดบนอินเทอร์เน็ตได้อย่างรวดเร็ว'
-    ],
-    idealTasks: 'ระดมสมองแคมเปญการตลาด, อ่านผังรูปภาพหน้างาน, สรุปข่าวสาร และคิดเลขเชิงลึก',
-    contextWindow: '128,000 - 200,000 คำ',
-    recommendedRoute: 'พอร์ทัลกลางองค์กร (AI Chat Sandbox)',
-    speedRating: 5,
-    reasoningRating: 4,
-    costEfficiency: 4,
-    businessHighlight: 'คล่องตัวทุกมิติ (ภาพ เสียง ข้อความ) เหมาะกับงานการตลาดและสื่อสาร'
-  },
-  {
-    id: 'deepseek-chat',
-    provider: 'DeepSeek',
-    modelName: 'DeepSeek Reasoner & Chat',
-    flagshipBadge: 'ตรรกะลึกซึ้ง ราคาประหยัดสุด',
-    strengths: [
-      'ระบบคิดแบบเหตุผลเป็นขั้นเป็นตอน (Reasoner) ในการแก้โจทย์ซับซ้อน',
-      'ราคาประหยัดที่สุด ถูกกว่าโมเดลอื่นถึง 80-90% จ่ายตามจริงไม่กี่สตางค์',
-      'เข้าใจภาษาไทยและบริบทงานธุรกิจเอเชียได้อย่างเป็นธรรมชาติ',
-      'เหมาะสำหรับการต่อเป็นระบบอัตโนมัติภายในบริษัท'
-    ],
-    idealTasks: 'คำนวณสูตรสถิติ, ประมวลผลข้อมูลปริมาณมาก, บอตตอบคำถามพนักงาน',
-    contextWindow: '64,000 - 128,000 คำ',
-    recommendedRoute: 'พอร์ทัลกลางองค์กร (AI Chat Sandbox)',
-    speedRating: 4,
-    reasoningRating: 5,
-    costEfficiency: 5,
-    businessHighlight: 'คิดเลขและตรรกะได้ดีเยี่ยมในราคาถูกที่สุด ประหยัดงบองค์กรสูงสุด'
-  }
 ];
 
 /**
@@ -287,7 +152,7 @@ export const DEPARTMENT_AI_PRESETS: DepartmentAiPreset[] = [
       'สร้าง Shared Project เก็บผังบัญชี (Chart of Accounts) และระเบียบการเงินไว้เป็นฐานความรู้กลาง ไม่ต้องแนบไฟล์ซ้ำทุกครั้ง'
     ],
     prefillForm: {
-      tier: 'virtual_employee',
+      tier: 'team_standard',
       title: 'ผู้ช่วยอัจฉริยะฝ่ายบัญชีและการเงิน (Virtual Accounting & Finance Specialist)',
       aiJd: 'ปฏิบัติการวิเคราะห์กระทบยอดบัญชี GL, ตรวจสอบความถูกต้องของแบบภาษี ภ.ง.ด. และร่างรายงานวิเคราะห์ผลการดำเนินงานทางการเงินประจำไตรมาส',
       asIsProcess:
@@ -319,9 +184,9 @@ export const DEPARTMENT_AI_PRESETS: DepartmentAiPreset[] = [
       'คัดกรองคุณสมบัติผู้ขายและประเมินความเสี่ยงคู่ค้า (Vendor Risk Assessment)',
       'เจรจาต่อรองราคาและวิเคราะห์แนวโน้มราคาตลาดของวัตถุดิบและอุปกรณ์อุตสาหกรรม'
     ],
-    recommendedProvider: 'Anthropic & Internal Portal',
+    recommendedProvider: 'Anthropic Claude',
     primaryModel: 'Claude Sonnet (เทียบตารางใบเสนอราคา & ตรวจสัญญา)',
-    secondaryModel: 'DeepSeek Chat (คัดกรองสเปกและแปลงภาษาคู่ค้า)',
+    secondaryModel: 'Claude Haiku (คัดกรองสเปกและแปลงภาษาคู่ค้า)',
     licensingType: 'Subscription (Claude Team Standard)',
     estimatedCostPerSeat: '$20 - $25 / คน / เดือน',
     recommendedSeats: 2,
@@ -337,7 +202,7 @@ export const DEPARTMENT_AI_PRESETS: DepartmentAiPreset[] = [
       'เก็บแค็ตตาล็อกและราคากลางปีล่าสุดไว้ใน Claude Project เพื่อให้ตรวจสอบราคาส่วนลดได้อย่างรวดเร็ว'
     ],
     prefillForm: {
-      tier: 'virtual_employee',
+      tier: 'team_standard',
       title: 'ผู้ช่วยวิเคราะห์การจัดซื้อและสัญญา (Virtual Procurement Analyst)',
       aiJd: 'ทำหน้าที่วิเคราะห์เปรียบเทียบใบเสนอราคาคู่เทียบ สรุปตารางเปรียบเทียบสเปกและราคา และตรวจร่างสัญญาจัดซื้อให้ตรงตามมาตรฐานองค์กร',
       asIsProcess:
@@ -387,7 +252,7 @@ export const DEPARTMENT_AI_PRESETS: DepartmentAiPreset[] = [
       'ใช้โหมดวิเคราะห์แบบเปรียบเทียบสัญญาฉบับแก้ไขกับฉบับตั้งต้น เพื่อตรวจหาข้อความที่แอบสอดไส้'
     ],
     prefillForm: {
-      tier: 'virtual_employee',
+      tier: 'team_standard',
       title: 'ผู้ช่วยที่ปรึกษากฎหมายองค์กร (Virtual Legal Counsel)',
       aiJd: 'ช่วยทบทวนข้อสัญญาทางธุรกิจภาษาไทย-อังกฤษ สกัดข้อตกลงสำคัญ ตรวจสอบความสอดคล้องกับระเบียบ PDPA และจัดทำตารางสรุปภาระผูกพันตามสัญญา',
       asIsProcess:
@@ -419,11 +284,11 @@ export const DEPARTMENT_AI_PRESETS: DepartmentAiPreset[] = [
       'ออกแบบหลักสูตรฝึกอบรมและสื่อการเรียนรู้พัฒนาพนักงาน (Training Roadmap)',
       'จัดทำและสื่อสารนโยบายองค์กร, ระเบียบข้อบังคับ และแบบสำรวจความผูกพัน (Employee Engagement)'
     ],
-    recommendedProvider: 'Anthropic & Internal Portal',
+    recommendedProvider: 'Anthropic Claude',
     primaryModel: 'Claude Sonnet (งานร่างนโยบาย ออกแบบหลักสูตร และประเมินสมรรถนะ)',
     secondaryModel: 'Claude Haiku (งานคัดกรอง Resume เบื้องต้นและร่างหนังสือรับรอง)',
-    licensingType: 'Hybrid (Team Seat + Internal Portal)',
-    estimatedCostPerSeat: '$20 - $25 / คน / เดือน (Team Seat) + พอร์ทัลภายในสำหรับงานทั่วไป',
+    licensingType: 'Subscription (Claude Team Standard)',
+    estimatedCostPerSeat: '$20 - $25 / คน / เดือน',
     recommendedSeats: 2,
     whyThisFits:
       'Claude มีน้ำเสียงการสื่อสารภาษาไทยที่สุภาพ เป็นมืออาชีพ และเข้าใจบริบทการบริหารทรัพยากรบุคคล สามารถร่างทั้งนโยบายทางการและข้อความสื่อสารภายในที่สร้างความผูกพันได้อย่างยอดเยี่ยม',
@@ -437,7 +302,7 @@ export const DEPARTMENT_AI_PRESETS: DepartmentAiPreset[] = [
       'แปลงเนื้อหานโยบายที่ซับซ้อนให้กลายเป็นข้อความสรุปสั้นๆ เข้าใจง่ายสำหรับแคมเปญสื่อสารภายใน'
     ],
     prefillForm: {
-      tier: 'virtual_employee',
+      tier: 'team_standard',
       title: 'ผู้ช่วยพัฒนาองค์กรและสรรหาบุคลากร (Virtual HR Specialist)',
       aiJd: 'ช่วยสกัดคุณสมบัติผู้สมัครงานจาก Resume, ร่างแผนการฝึกอบรมประจำปี, พัฒนาคู่มือและนโยบายทรัพยากรบุคคล และร่างแบบสำรวจความผูกพัน',
       asIsProcess:
@@ -469,10 +334,10 @@ export const DEPARTMENT_AI_PRESETS: DepartmentAiPreset[] = [
       'วิเคราะห์และออกแบบสถาปัตยกรรมระบบ (Solution Architecture & API Integration)',
       'ตรวจสอบช่องโหว่ความปลอดภัยโค้ด (Code Review, Refactoring & Security Audit)'
     ],
-    recommendedProvider: 'Anthropic & OpenAI',
+    recommendedProvider: 'Anthropic Claude',
     primaryModel: 'Claude Sonnet (เขียนโค้ด ดีบั๊ก และรีวิวสถาปัตยกรรมซอฟต์แวร์)',
-    secondaryModel: 'GPT & o-series (ค้นคว้าแก้ปัญหาลอจิกและระดมไอเดียสถาปัตยกรรม)',
-    licensingType: 'Subscription (Claude Team Premium / Code)',
+    secondaryModel: 'Claude Haiku (งานสั้น เช่น คอมเมนต์โค้ดและคำถามทั่วไป เพื่อประหยัดโควตา)',
+    licensingType: 'Subscription (Claude Team Premium)',
     estimatedCostPerSeat: '$100 - $125 / คน / เดือน (สำหรับโปรแกรมเมอร์/สถาปนิก) หรือ Team Standard',
     recommendedSeats: 2,
     whyThisFits:
@@ -487,7 +352,7 @@ export const DEPARTMENT_AI_PRESETS: DepartmentAiPreset[] = [
       'ให้ AI ตรวจสอบด้านความปลอดภัย OWASP Top 10 ก่อนส่งมอบโค้ดขึ้น Production ทุกครั้ง'
     ],
     prefillForm: {
-      tier: 'virtual_employee',
+      tier: 'team_premium',
       title: 'วิศวกรซอฟต์แวร์เสมือน (Virtual Software & Systems Engineer)',
       aiJd: 'รับผิดชอบการเขียนโปรแกรมอัตโนมัติ, เขียน Unit/Integration Tests, ดีบั๊กโค้ดที่ซับซ้อน, และสร้างส่วนต่อประสาน API ระหว่างระบบ ERP กับเว็บภายใน',
       asIsProcess:
@@ -519,9 +384,9 @@ export const DEPARTMENT_AI_PRESETS: DepartmentAiPreset[] = [
       'ตรวจจับรายการผิดปกติและแนวโน้มการทุจริตในข้อมูลบันทึกระบบ (Fraud & Anomaly Detection)',
       'จัดทำรายงานการตรวจสอบและข้อเสนอแนะเชิงปรับปรุง (Audit Observations & Corrective Actions)'
     ],
-    recommendedProvider: 'Anthropic & Internal Portal',
+    recommendedProvider: 'Anthropic Claude',
     primaryModel: 'Claude Sonnet (วิเคราะห์ Gap Analysis, กฎบัตร และรายงานการตรวจสอบ)',
-    secondaryModel: 'DeepSeek Reasoner (คำนวณสถิติและวิเคราะห์ตรรกะข้อผิดพลาดในข้อมูลขนาดใหญ่)',
+    secondaryModel: 'Claude Haiku (สรุปผลและร่างรายงานย่อเพื่อประหยัดโควตา)',
     licensingType: 'Subscription (Claude Team Standard)',
     estimatedCostPerSeat: '$20 - $25 / คน / เดือน',
     recommendedSeats: 2,
@@ -537,7 +402,7 @@ export const DEPARTMENT_AI_PRESETS: DepartmentAiPreset[] = [
       'ใช้ช่วยร่างข้อสังเกตการตรวจสอบ (Audit Findings) ให้มีสำนวนที่เป็นกลาง อ้างอิงหลักฐานเชิงประจักษ์ชัดเจน'
     ],
     prefillForm: {
-      tier: 'virtual_employee',
+      tier: 'team_standard',
       title: 'ผู้ช่วยตรวจสอบภายในและปรับปรุงกระบวนการ (Virtual Audit & Process Analyst)',
       aiJd: 'ช่วยวิเคราะห์กระบวนการทำงานแบบ As-Is, จัดทำตารางประเมินความเสี่ยงและจุดควบคุม (RACM), และร่างรายงานข้อสังเกตการตรวจสอบภายใน',
       asIsProcess:
@@ -569,14 +434,14 @@ export const DEPARTMENT_AI_PRESETS: DepartmentAiPreset[] = [
       'ติดตามแนวโน้มอุตสาหกรรมพลังงานสะอาด นิคมอุตสาหกรรม และคู่แข่งทางการตลาด',
       'คำนวณและประเมินผลตอบแทนทางการเงินของโครงการ (IRR, NPV, Payback Period)'
     ],
-    recommendedProvider: 'Anthropic & OpenAI',
+    recommendedProvider: 'Anthropic Claude',
     primaryModel: 'Claude Sonnet (งานศึกษาความเป็นไปได้และร่างข้อเสนอโครงการ)',
-    secondaryModel: 'GPT & o-series (ค้นคว้าข้อมูลการตลาด ระดมไอเดียเชิงกลยุทธ์ และภาพประกอบ)',
+    secondaryModel: 'Claude Haiku (ระดมไอเดียและร่างข้อความสั้น)',
     licensingType: 'Subscription (Claude Team Standard)',
     estimatedCostPerSeat: '$20 - $25 / คน / เดือน',
     recommendedSeats: 2,
     whyThisFits:
-      'Claude Sonnet และ GPT ผสานจุดแข็งด้านการสังเคราะห์งานวิจัยตลาด การเขียนข้อเสนอทางธุรกิจที่โน้มน้าวใจ และการแปลงข้อมูลเชิงเทคนิคให้กลายเป็น Executive Summary ที่ผู้บริหารระดับสูงตัดสินใจได้ทันที',
+      'Claude Sonnet มีจุดแข็งด้านการสังเคราะห์งานวิจัยตลาด การเขียนข้อเสนอทางธุรกิจที่โน้มน้าวใจ และการแปลงข้อมูลเชิงเทคนิคให้กลายเป็น Executive Summary ที่ผู้บริหารระดับสูงตัดสินใจได้ทันที',
     deviceAndSharingRule:
       '1 Account สำหรับเจ้าหน้าที่ BD ประจำสำนักงานและนำเสนอหน้างาน สามารถตั้ง Shared Project "Clean Energy & Industrial Land Market Intelligence" ร่วมกันในทีม',
     zdrAndPrivacyNote:
@@ -587,7 +452,7 @@ export const DEPARTMENT_AI_PRESETS: DepartmentAiPreset[] = [
       'ให้จำลองเป็นผู้ร่วมทุนหรือลูกค้าเพื่อตั้งคำถามยากๆ (Devil\'s Advocate) ท้าทายโมเดลธุรกิจก่อนนำเสนอจริง'
     ],
     prefillForm: {
-      tier: 'virtual_employee',
+      tier: 'team_standard',
       title: 'ผู้ช่วยวิเคราะห์กลยุทธ์และพัฒนาธุรกิจ (Virtual Business Development Strategist)',
       aiJd: 'ช่วยค้นคว้าวิจัยตลาดอุตสาหกรรม ร่างเอกสารข้อเสนอโครงการเชิงพาณิชย์ วิเคราะห์โมเดลความเป็นไปได้ทางธุรกิจ และจัดทำบทสรุปผู้บริหาร',
       asIsProcess:
@@ -619,14 +484,14 @@ export const DEPARTMENT_AI_PRESETS: DepartmentAiPreset[] = [
       'จัดทำรายงานการสอบสวนอุบัติการณ์และความปลอดภัยในการทำงาน (Safety Incident Reports & JSA)',
       'ติดตามการปฏิบัติตามมาตรฐานสิ่งแวดล้อม ความปลอดภัย อาชีวอนามัย (EHS / ISO 14001, 45001)'
     ],
-    recommendedProvider: 'Google & Anthropic',
-    primaryModel: 'Gemini Flash & Pro (อ่านคู่มือโรงงานและวิเคราะห์ภาพหน้างาน)',
-    secondaryModel: 'Claude Sonnet (ร่างขั้นตอน SOP และรายงานความปลอดภัยอย่างเป็นระบบ)',
-    licensingType: 'Hybrid (Team Seat + Internal Portal)',
-    estimatedCostPerSeat: '$20 - $25 / คน / เดือน (สำหรับหัวหน้างาน SHO) + พอร์ทัลภายใน',
+    recommendedProvider: 'Anthropic Claude',
+    primaryModel: 'Claude Sonnet (อ่านคู่มือโรงงานและวิเคราะห์ภาพถ่ายหน้างาน)',
+    secondaryModel: 'Claude Haiku (ร่างแบบฟอร์มและสรุปสั้นเพื่อประหยัดโควตา)',
+    licensingType: 'Subscription (Claude Team Standard)',
+    estimatedCostPerSeat: '$20 - $25 / คน / เดือน (สำหรับหัวหน้างาน SHO)',
     recommendedSeats: 2,
     whyThisFits:
-      'Gemini Flash & Pro รองรับบริบทขนาดใหญ่ สามารถค้นหาข้ามคู่มือซ่อมบำรุงเครื่องจักรหนาหลายร้อยหน้าได้ในเสี้ยววินาที ขณะที่ Claude Sonnet โดดเด่นในการร่างขั้นตอนความปลอดภัยและแบบฟอร์ม JSA ที่รัดกุม',
+      'Claude Sonnet รองรับเอกสารยาว สามารถค้นหาข้ามคู่มือซ่อมบำรุงเครื่องจักรหนาหลายร้อยหน้าได้ และโดดเด่นในการร่างขั้นตอนความปลอดภัยและแบบฟอร์ม JSA ที่รัดกุม',
     deviceAndSharingRule:
       'ใช้งานผ่านแท็บเล็ตตรวจโรงงานและเครื่องคอมพิวเตอร์ในศูนย์ควบคุม (Control Room) มี Shared Project สำหรับรวบรวมระเบียบความปลอดภัยและแผนรับมือเหตุฉุกเฉิน',
     zdrAndPrivacyNote:
@@ -637,7 +502,7 @@ export const DEPARTMENT_AI_PRESETS: DepartmentAiPreset[] = [
       'สั่งให้ AI แปลงระเบียบความปลอดภัยตัวอักษรยาวๆ ให้เป็น Safety Checklist หน้างานที่เข้าใจง่ายและปฏิบัติได้จริง'
     ],
     prefillForm: {
-      tier: 'virtual_employee',
+      tier: 'team_standard',
       title: 'ผู้ช่วยวิศวกรความปลอดภัยและปฏิบัติการโรงงาน (Virtual Safety & Plant Operations Specialist)',
       aiJd: 'ช่วยสกัดขั้นตอนการแก้ปัญหาจากคู่มือเครื่องจักร, จัดทำเอกสารประเมินความปลอดภัยในการทำงาน (JSA), และร่างรายงานการตรวจสอบมาตรฐานความปลอดภัย',
       asIsProcess:

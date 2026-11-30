@@ -184,6 +184,9 @@ export default function AiNeedsAssessmentWizard({
     return result ? getLicensingRouteById(result.matchedRouteId) : undefined;
   }, [result]);
 
+  // The most restricted data gets no seat at all, so the package/budget cards would only mislead
+  const noSeat = !!result && result.recommendedSeats === 0;
+
   const suggestedPreset = useMemo(() => {
     return result?.suggestedDepartmentId
       ? getSuggestedDepartmentPreset(result.suggestedDepartmentId)
@@ -493,12 +496,8 @@ export default function AiNeedsAssessmentWizard({
           <div
             className={cn(
               'p-6 md:p-8 rounded-2xl border shadow-md space-y-4 relative overflow-hidden',
-              result.matchedRouteId === 'enterprise_zdr' &&
-                'bg-gradient-to-br from-emerald-950/30 via-theme-surface to-teal-950/20 border-emerald-500/40',
               result.matchedRouteId === 'subscription_premium' &&
                 'bg-gradient-to-br from-purple-950/30 via-theme-surface to-indigo-950/20 border-purple-500/40',
-              result.matchedRouteId === 'api_payg' &&
-                'bg-gradient-to-br from-amber-950/30 via-theme-surface to-orange-950/20 border-amber-500/40',
               result.matchedRouteId === 'subscription_team' &&
                 'bg-gradient-to-br from-indigo-950/30 via-theme-surface to-sky-950/20 border-indigo-500/40'
             )}
@@ -506,10 +505,10 @@ export default function AiNeedsAssessmentWizard({
             <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-3">
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 border border-emerald-500/30 text-emerald-500">
                 <CheckCircle2 size={14} />
-                <span>🎯 ผลการประเมินสิทธิ์และโมเดล AI ที่เหมาะสมกับงานของคุณ</span>
+                <span>{noSeat ? 'ผลการประเมินความเหมาะสม' : '🎯 ผลการประเมินสิทธิ์และโมเดล AI ที่เหมาะสมกับงานของคุณ'}</span>
               </div>
 
-              {licensingRoute && (
+              {licensingRoute && !noSeat && (
                 <span className="text-xs font-mono font-bold px-3 py-1 rounded-md bg-theme-surface-secondary/80 border border-theme-border/80 text-theme-text-secondary">
                   {licensingRoute.name}
                 </span>
@@ -527,7 +526,7 @@ export default function AiNeedsAssessmentWizard({
           </div>
 
           {/* 2. MATCH METRICS & SPECIFICATIONS CARD (4 KPI Columns) */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+          <div className={cn('grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5', noSeat && 'hidden')}>
             {/* Metric 1: Licensing Track */}
             <div className="p-4 rounded-xl bg-theme-surface/75 border border-theme-border/80 shadow-xs space-y-1.5">
               <div className="flex items-center gap-2 text-theme-text-muted text-[11px] font-medium">
@@ -599,7 +598,7 @@ export default function AiNeedsAssessmentWizard({
                 </p>
                 <div className="space-y-2 pt-2 border-t border-theme-border/40">
                   <div className="text-[11px] font-semibold text-theme-text">
-                    คุณสมบัติเด่นของโมเดลนี้:
+                    {noSeat ? 'แนวทางที่แนะนำ:' : 'คุณสมบัติเด่นของโมเดลนี้:'}
                   </div>
                   <ul className="space-y-1.5">
                     {result.keyFeatures.map((feat, fIdx) => (
@@ -747,7 +746,8 @@ export default function AiNeedsAssessmentWizard({
                 </button>
               )}
 
-              {/* Primary Action: Send to FM-001 */}
+              {/* Primary Action: Send to FM-001 (not offered when the answers rule out a seat) */}
+              {result.recommendedSeats > 0 && (
               <button
                 type="button"
                 onClick={handleApply}
@@ -771,6 +771,7 @@ export default function AiNeedsAssessmentWizard({
                   </>
                 )}
               </button>
+              )}
             </div>
           </div>
         </div>

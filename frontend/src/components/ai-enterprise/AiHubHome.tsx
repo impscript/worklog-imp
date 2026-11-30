@@ -1,40 +1,44 @@
 import {
-  FileCheck2, BookOpen, Bot, ChevronRight, Compass, ArrowRight,
-  Laptop, Sparkles, ShieldAlert, HelpCircle, type LucideIcon
+  ClipboardList, ListChecks, BookOpen, Bot, ChevronRight, Compass, ArrowRight,
+  Sparkles, ShieldAlert, HelpCircle, AlertTriangle, KeyRound, type LucideIcon
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { cn } from '../../lib/utils';
-import type { AiRequest, AiMonthlyReport } from '../../pages/AiEnterprisePage';
+import type { AiRequest } from '../../pages/AiEnterprisePage';
 import type { AiHubTab } from './aiHubTabs';
 import { statusMeta } from './aiRequestStatus';
 import type { HistoryStatusFilter } from './AiRequestHistory';
+import { AI_PLANS, AI_PLAN_IDS, normalizePlan, type AiPlanId } from './aiPlans';
+import { SEAT_STATUS_META, seatAge, seatRemaining, type AiSeat } from './aiSeats';
 
 interface AiHubHomeProps {
   userName: string;
   myRequests: AiRequest[];
-  reports: AiMonthlyReport[];
+  /** Accounts issued to the signed-in user */
+  mySeats: AiSeat[];
+  now: Date;
+  /** The user's own department has not sent this month's usage report */
+  deptReportDue: boolean;
   isAdmin: boolean;
   pendingCount: number;
-  dormantCount: number;
+  /** Approved requests still waiting for the admin to issue accounts */
+  awaitingAccountCount: number;
+  /** Accounts that look unused */
+  idleSeatCount: number;
   loading: boolean;
   onNavigate: (tab: AiHubTab) => void;
-  /** Opens the request form with the chosen tier already selected. */
-  onRequest: (tier: 'virtual_employee' | 'general_web') => void;
+  /** Opens the request form with the chosen package already selected. */
+  onRequest: (plan: AiPlanId) => void;
   /** Opens the request history page, optionally with a status filter already applied. */
   onOpenHistory: (status?: HistoryStatusFilter) => void;
 }
 
 const STEPS = [
-  { title: 'เลือกแพ็กเกจ', desc: 'ดูว่าฝ่ายของคุณเหมาะกับ AI แบบไหน' },
+  { title: 'เลือกแพ็กเกจ', desc: 'Claude Team Standard หรือ Premium' },
   { title: 'กรอกคำขอ', desc: 'บอกว่าจะใช้ AI ช่วยงานอะไร ประหยัดเวลาเท่าไร' },
-  { title: 'รอผลพิจารณา', desc: 'CoE ตรวจคำขอและแจ้งผลให้ทราบ' },
-  { title: 'ใช้งาน & รายงานผล', desc: 'ใช้ AI แล้วสรุปผลงานให้ CoE ทุกเดือน' },
+  { title: 'รอผลพิจารณา & ออกบัญชี', desc: 'ผู้ดูแลตรวจคำขอและออกบัญชีให้' },
+  { title: 'ใช้งาน & รายงานผลแผนก', desc: 'แผนกสรุปผลการใช้งานให้ผู้ดูแลทุกเดือน' },
 ];
-
-function currentMonthKey() {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-}
 
 function formatDate(iso: string) {
   const d = new Date(iso);
@@ -74,12 +78,14 @@ function ActionCard({ icon: Icon, title, desc, tone, onClick, to, disabledNote }
 }
 
 export default function AiHubHome({
-  userName, myRequests, reports, isAdmin, pendingCount, dormantCount, loading,
+  userName, myRequests, mySeats, now, deptReportDue, isAdmin, pendingCount, awaitingAccountCount, idleSeatCount, loading,
   onNavigate, onRequest, onOpenHistory,
 }: AiHubHomeProps) {
-  const month = currentMonthKey();
-  const approved = myRequests.filter((r) => r.status === 'approved_sandbox');
-  const needsReport = approved.filter((r) => !reports.some((rp) => rp.request_id === r.id && rp.report_month === month));
+  const liveSeats = mySeats.filter((s) => s.status === 'active');
+  const expiringSeats = liveSeats.filter((s) => {
+    const r = seatRemaining(s, now).state;
+    return r === 'expiring' || r === 'expired';
+  });
   const firstName = (userName || '').trim().split(/\s+/)[0] || 'คุณ';
 
   return (
@@ -93,7 +99,7 @@ export default function AiHubHome({
               สวัสดี {firstName} อยากใช้ AI ช่วยงานของคุณไหม?
             </h2>
             <p className="text-sm text-theme-text-muted mt-2 leading-relaxed max-w-xl">
-              ยื่นคำขอใช้ AI ได้ในไม่กี่นาที ทีม CoE จะพิจารณาและแจ้งผล คุณติดตามสถานะได้ในหน้านี้
+              เลือก Claude Team Standard หรือ Premium ยื่นคำขอได้ในไม่กี่นาที ผู้ดูแลจะพิจารณาและออกบัญชีให้ คุณติดตามสถานะและดูว่าใช้มานานเท่าไรได้ที่หน้า "สถานะของฉัน"
             </p>
             <div className="flex flex-wrap items-center gap-3 mt-6">
               <button
@@ -127,7 +133,7 @@ export default function AiHubHome({
       </section>
 
       {/* 2. Admin to-do (admins/managers only) */}
-      {isAdmin && (pendingCount > 0 || dormantCount > 0) && (
+      {isAdmin && (pendingCount > 0 || awaitingAccountCount > 0 || idleSeatCount > 0) && (
         <section aria-label="งานของผู้ดูแล" className="rounded-xl border border-amber-500/30 bg-amber-500/5 p-4 flex flex-wrap items-center gap-x-6 gap-y-3">
           <span className="inline-flex items-center gap-2 text-sm font-semibold text-amber-800 dark:text-amber-300">
             <ShieldAlert size={18} /> งานที่รอผู้ดูแล
@@ -137,9 +143,32 @@ export default function AiHubHome({
               <strong>{pendingCount}</strong> คำขอรอพิจารณา <ArrowRight size={14} />
             </button>
           )}
-          {dormantCount > 0 && (
-            <button type="button" onClick={() => onNavigate('dashboard')} className="inline-flex items-center gap-1.5 text-sm text-theme-text hover:text-indigo-600 dark:hover:text-indigo-400 cursor-pointer">
-              <strong>{dormantCount}</strong> สิทธิ์ที่ไม่มีความเคลื่อนไหว <ArrowRight size={14} />
+          {awaitingAccountCount > 0 && (
+            <button type="button" onClick={() => onNavigate('accounts')} className="inline-flex items-center gap-1.5 text-sm text-theme-text hover:text-indigo-600 dark:hover:text-indigo-400 cursor-pointer">
+              <strong>{awaitingAccountCount}</strong> คำขอที่อนุมัติแล้วรอออกบัญชี <ArrowRight size={14} />
+            </button>
+          )}
+          {idleSeatCount > 0 && (
+            <button type="button" onClick={() => onNavigate('accounts')} className="inline-flex items-center gap-1.5 text-sm text-theme-text hover:text-indigo-600 dark:hover:text-indigo-400 cursor-pointer">
+              <strong>{idleSeatCount}</strong> สิทธิ์ที่ไม่ถูกใช้ <ArrowRight size={14} />
+            </button>
+          )}
+        </section>
+      )}
+
+      {/* 2b. Member reminders: expiring accounts and the department's monthly report */}
+      {(expiringSeats.length > 0 || deptReportDue) && (
+        <section aria-label="สิ่งที่ต้องทำ" className="rounded-xl border border-amber-500/30 bg-amber-500/5 p-4 space-y-2">
+          {expiringSeats.length > 0 && (
+            <button type="button" onClick={() => onNavigate('status')} className="flex items-center gap-2 text-sm text-theme-text hover:text-indigo-600 dark:hover:text-indigo-400 cursor-pointer text-left">
+              <AlertTriangle size={16} className="text-amber-600 dark:text-amber-400 shrink-0" />
+              สิทธิ์ของคุณ {expiringSeats.length} รายการใกล้สิ้นสุดหรือหมดอายุแล้ว <ArrowRight size={14} />
+            </button>
+          )}
+          {deptReportDue && (
+            <button type="button" onClick={() => onNavigate('usage')} className="flex items-center gap-2 text-sm text-theme-text hover:text-indigo-600 dark:hover:text-indigo-400 cursor-pointer text-left">
+              <ClipboardList size={16} className="text-amber-600 dark:text-amber-400 shrink-0" />
+              แผนกของคุณยังไม่ส่งรายงานผลการใช้งานเดือนนี้ <ArrowRight size={14} />
             </button>
           )}
         </section>
@@ -150,18 +179,18 @@ export default function AiHubHome({
         <h3 id="hub-actions" className="text-base font-semibold text-theme-text mb-3">คุณต้องการทำอะไร</h3>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <ActionCard
-            icon={FileCheck2}
-            title="ส่งรายงานผลงานรายเดือน"
-            desc="สรุปว่า AI ช่วยประหยัดเวลาไปเท่าไร (สำหรับคำขอที่อนุมัติแล้ว)"
-            tone="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
-            onClick={() => onNavigate('reports')}
+            icon={ListChecks}
+            title="ดูสถานะคำขอและบัญชีของฉัน"
+            desc="คำขออยู่ขั้นตอนไหน ใช้ Claude มาแล้วนานเท่าไร สิทธิ์เหลืออีกกี่วัน"
+            tone="bg-sky-500/10 text-sky-600 dark:text-sky-400"
+            onClick={() => onNavigate('status')}
           />
           <ActionCard
-            icon={Bot}
-            title="เปิด AI Chat"
-            desc="ใช้ AI ภายในองค์กรได้ทันที ไม่ต้องรออนุมัติ"
-            tone="bg-sky-500/10 text-sky-600 dark:text-sky-400"
-            to="/ai-chat"
+            icon={ClipboardList}
+            title="รายงานผลการใช้งานของแผนก"
+            desc="สรุปวันที่ใช้งานและเวลาที่ประหยัดของทุกคนในแผนก (สำหรับผู้ที่ได้รับบัญชีแล้วหรือหัวหน้าแผนก)"
+            tone="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+            onClick={() => onNavigate('usage')}
           />
           <ActionCard
             icon={BookOpen}
@@ -178,8 +207,8 @@ export default function AiHubHome({
         <div className="flex items-center justify-between mb-3">
           <h3 id="hub-my-requests" className="text-base font-semibold text-theme-text">คำขอของฉัน</h3>
           <div className="flex items-center gap-4">
-            <button type="button" onClick={() => onOpenHistory('all')} className="text-sm font-medium text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer">
-              ดูประวัติคำขอทั้งหมด
+            <button type="button" onClick={() => onNavigate('status')} className="text-sm font-medium text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer">
+              ดูสถานะทั้งหมด
             </button>
           </div>
         </div>
@@ -198,13 +227,12 @@ export default function AiHubHome({
           <ul className="rounded-xl border border-theme-border/80 bg-theme-surface divide-y divide-theme-border/60 overflow-hidden">
             {myRequests.map((r) => {
               const meta = statusMeta(r.status);
-              const reportDue = needsReport.some((x) => x.id === r.id);
               return (
                 <li key={r.id} className="p-4 flex flex-col sm:flex-row sm:items-center gap-3">
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-semibold text-theme-text truncate">{r.title}</p>
                     <p className="text-xs text-theme-text-muted mt-0.5">
-                      {r.department} · {r.requested_seats} สิทธิ์ · ยื่นเมื่อ {formatDate(r.created_at)}
+                      {AI_PLANS[normalizePlan(r.tier)].name} · {r.department} · {r.requested_seats} สิทธิ์ · ยื่นเมื่อ {formatDate(r.created_at)}
                     </p>
                     <p className="text-xs text-theme-text-muted mt-1">{meta.hint}</p>
                   </div>
@@ -213,14 +241,8 @@ export default function AiHubHome({
                       <meta.Icon size={13} />
                       {meta.label}
                     </span>
-                    {reportDue && (
-                      <button
-                        type="button"
-                        onClick={() => onNavigate('reports')}
-                        className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition-colors cursor-pointer"
-                      >
-                        ส่งรายงานเดือนนี้
-                      </button>
+                    {r.status === 'approved_sandbox' && !mySeats.some((s) => s.request_id === r.id) && (
+                      <span className="text-xs text-theme-text-muted">รอผู้ดูแลออกบัญชี</span>
                     )}
                   </div>
                 </li>
@@ -230,55 +252,69 @@ export default function AiHubHome({
         )}
       </section>
 
-      {/* 5. Choose a service */}
-      <section aria-labelledby="hub-services">
-        <h3 id="hub-services" className="text-base font-semibold text-theme-text mb-3">AI ของเรามี 2 แบบ เลือกแบบที่เหมาะกับงาน</h3>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <article className="rounded-xl border border-theme-border/80 bg-theme-surface p-5 flex flex-col">
-            <div className="flex items-center gap-2.5">
-              <span className="w-9 h-9 rounded-lg bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center"><Laptop size={18} /></span>
-              <div>
-                <h4 className="text-sm font-semibold text-theme-text">พนักงาน AI เสมือน (Virtual AI Employee)</h4>
-                <p className="text-xs text-theme-text-muted">Claude Team Premium · ต้องขออนุมัติ</p>
-              </div>
-            </div>
-            <p className="text-sm text-theme-text-muted mt-3 leading-relaxed">
-              เหมาะกับงานซับซ้อนเฉพาะทาง ได้สิทธิ์ส่วนตัวเสมือนมีผู้ช่วย 1 คน ต้องระบุหน้าที่ของ AI (JD) ให้ชัดเจน
-            </p>
-            <div className="mt-auto pt-4 flex items-center justify-between gap-3">
-              <span className="text-xs text-theme-text-muted">จัดสรรสิทธิ์ & วางบิลทุกวันที่ 15</span>
-              <button
-                type="button"
-                onClick={() => onRequest('virtual_employee')}
-                className="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold transition-colors cursor-pointer"
-              >
-                ขอพนักงาน AI
-              </button>
-            </div>
-          </article>
+      {/* 4b. My accounts */}
+      {liveSeats.length > 0 && (
+        <section aria-labelledby="hub-my-seats">
+          <h3 id="hub-my-seats" className="text-base font-semibold text-theme-text mb-3">บัญชี Claude ของฉัน</h3>
+          <ul className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {liveSeats.map((s) => {
+              const remaining = seatRemaining(s, now);
+              return (
+                <li key={s.id} className="rounded-xl border border-theme-border/80 bg-theme-surface p-4 flex items-center gap-3">
+                  <span className="w-9 h-9 rounded-lg bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0"><KeyRound size={18} /></span>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-semibold text-theme-text truncate">{AI_PLANS[normalizePlan(s.plan)].name}</p>
+                    <p className="text-xs text-theme-text-muted">
+                      ใช้มาแล้ว {seatAge(s, now).label}
+                      {remaining.daysLeft !== null && (remaining.daysLeft >= 0 ? ` · เหลือ ${remaining.daysLeft} วัน` : ' · หมดอายุแล้ว')}
+                    </p>
+                  </div>
+                  <span className={cn('px-2 py-0.5 rounded-full border text-[11px] font-semibold shrink-0', SEAT_STATUS_META[s.status].badge)}>{SEAT_STATUS_META[s.status].label}</span>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
 
-          <article className="rounded-xl border border-theme-border/80 bg-theme-surface p-5 flex flex-col">
-            <div className="flex items-center gap-2.5">
-              <span className="w-9 h-9 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center"><Sparkles size={18} /></span>
-              <div>
-                <h4 className="text-sm font-semibold text-theme-text">AI สำหรับพนักงานทั่วไป</h4>
-                <p className="text-xs text-theme-text-muted">ChatGPT, DeepSeek, Minimax · ใช้ได้ทันที</p>
-              </div>
-            </div>
-            <p className="text-sm text-theme-text-muted mt-3 leading-relaxed">
-              ใช้งานผ่านเว็บภายในองค์กร ข้อมูลของคุณไม่ถูกนำไปเทรนโมเดล เหมาะกับงานทั่วไป เช่น สรุปเอกสาร ร่างอีเมล แปลภาษา
-            </p>
-            <div className="mt-auto pt-4 flex items-center justify-between gap-3">
-              <span className="text-xs text-theme-text-muted">คิดค่าบริการตามการใช้งานจริง</span>
-              <Link
-                to="/ai-chat"
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold transition-colors"
-              >
-                เปิด AI Chat <ChevronRight size={14} />
-              </Link>
-            </div>
-          </article>
+      {/* 5. Choose a package */}
+      <section aria-labelledby="hub-services">
+        <h3 id="hub-services" className="text-base font-semibold text-theme-text mb-3">เลือกแพ็กเกจ Claude ที่เหมาะกับงาน</h3>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {AI_PLAN_IDS.map((planId) => {
+            const plan = AI_PLANS[planId];
+            const violet = plan.accent === 'violet';
+            return (
+              <article key={planId} className="rounded-xl border border-theme-border/80 bg-theme-surface p-5 flex flex-col">
+                <div className="flex items-center gap-2.5">
+                  <span className={cn('w-9 h-9 rounded-lg flex items-center justify-center', violet ? 'bg-violet-500/10 text-violet-600 dark:text-violet-400' : 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400')}>
+                    <Sparkles size={18} />
+                  </span>
+                  <div>
+                    <h4 className="text-sm font-semibold text-theme-text">{plan.name}</h4>
+                    <p className="text-xs text-theme-text-muted">${plan.priceAnnualUsd}-{plan.priceMonthlyUsd} / คน / เดือน · {plan.usageNote}</p>
+                  </div>
+                </div>
+                <p className="text-sm font-medium text-theme-text mt-3">{plan.tagline}</p>
+                <p className="text-sm text-theme-text-muted mt-1 leading-relaxed">เหมาะกับ: {plan.bestFor}</p>
+                <div className="mt-auto pt-4 flex items-center justify-between gap-3">
+                  <span className="text-xs text-theme-text-muted">ต้องระบุหน้าที่ของ AI (AI JD) ในคำขอ</span>
+                  <button
+                    type="button"
+                    onClick={() => onRequest(planId)}
+                    className={cn('px-4 py-2 rounded-lg text-white text-sm font-semibold transition-colors cursor-pointer', violet ? 'bg-violet-600 hover:bg-violet-500' : 'bg-indigo-600 hover:bg-indigo-500')}
+                  >
+                    ขอ {plan.shortName}
+                  </button>
+                </div>
+              </article>
+            );
+          })}
         </div>
+        <p className="mt-3 text-xs text-theme-text-muted flex flex-wrap items-center gap-1.5">
+          <Bot size={13} /> ต้องการลองใช้ AI ก่อนยื่นคำขอ? ลองที่ AI Chat ของบริษัทได้เลย ไม่ต้องรออนุมัติ
+          <Link to="/ai-chat" className="font-medium text-indigo-600 dark:text-indigo-400 hover:underline">เปิด AI Chat</Link>
+        </p>
       </section>
 
       {/* 6. Help */}

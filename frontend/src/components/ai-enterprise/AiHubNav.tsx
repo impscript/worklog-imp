@@ -1,4 +1,4 @@
-import { Home, Compass, History, FileCheck2, TrendingUp, BookOpen, Sliders, type LucideIcon } from 'lucide-react';
+import { Home, Compass, ListChecks, ClipboardList, TrendingUp, BookOpen, Sliders, KeyRound, History, type LucideIcon } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import type { AiHubTab } from './aiHubTabs';
 
@@ -8,18 +8,20 @@ interface NavItem {
   icon: LucideIcon;
 }
 
-// Ordered by the employee journey: land → choose → track → report → read. (The request form opens from the header button.)
+// Ordered by the employee journey: land → choose → track my status → report usage → read. (The request form opens from the header button.)
 const MEMBER_ITEMS: NavItem[] = [
   { id: 'home', label: 'หน้าแรก', icon: Home },
   { id: 'presets', label: 'เลือกแพ็กเกจ', icon: Compass },
-  { id: 'history', label: 'ประวัติคำขอ', icon: History },
-  { id: 'reports', label: 'รายงานผลงาน', icon: FileCheck2 },
+  { id: 'status', label: 'สถานะของฉัน', icon: ListChecks },
+  { id: 'usage', label: 'ผลการใช้งานแผนก', icon: ClipboardList },
   { id: 'dashboard', label: 'ผลลัพธ์ & สถิติ', icon: TrendingUp },
   { id: 'governance', label: 'คู่มือ & นโยบาย', icon: BookOpen },
 ];
 
 const ADMIN_ITEMS: NavItem[] = [
   { id: 'evaluations', label: 'พิจารณาคำขอ', icon: Sliders },
+  { id: 'accounts', label: 'ทะเบียนบัญชี', icon: KeyRound },
+  { id: 'history', label: 'คำขอทั้งหมด', icon: History },
 ];
 
 interface AiHubNavProps {
@@ -27,6 +29,8 @@ interface AiHubNavProps {
   onChange: (tab: AiHubTab) => void;
   isAdmin: boolean;
   pendingCount: number;
+  /** Seats that need an admin's attention (approved requests waiting for an account, idle seats). */
+  accountsAttention: number;
 }
 
 function NavButton({ item, active, onChange, badge }: { item: NavItem; active: boolean; onChange: (tab: AiHubTab) => void; badge?: number }) {
@@ -54,7 +58,7 @@ function NavButton({ item, active, onChange, badge }: { item: NavItem; active: b
   );
 }
 
-export default function AiHubNav({ active, onChange, isAdmin, pendingCount }: AiHubNavProps) {
+export default function AiHubNav({ active, onChange, isAdmin, pendingCount, accountsAttention }: AiHubNavProps) {
   return (
     <nav aria-label="AI Enterprise Hub" className="flex items-end gap-1 overflow-x-auto scrollbar-none border-b border-theme-border/80">
       {MEMBER_ITEMS.map((item) => (
@@ -73,7 +77,7 @@ export default function AiHubNav({ active, onChange, isAdmin, pendingCount }: Ai
               item={item}
               active={active === item.id}
               onChange={onChange}
-              badge={item.id === 'evaluations' ? pendingCount : undefined}
+              badge={item.id === 'evaluations' ? pendingCount : item.id === 'accounts' ? accountsAttention : undefined}
             />
           ))}
         </>

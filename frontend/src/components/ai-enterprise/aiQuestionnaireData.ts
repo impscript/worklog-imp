@@ -33,14 +33,14 @@ export interface WizardAnswers {
   primaryGoal?: string; // Q1: numbers_accounting | writing_comms | creative_media | coding_automation | research_analysis
   dataSensitivity?: string; // Q2: public | internal | confidential | restricted
   specialNeeds?: string; // Q3: dashboard_visuals | image_gen | erp_database | long_docs
-  collaborationMode?: string; // Q4: solo_pro | team_shared | company_portal
+  collaborationMode?: string; // Q4: solo_pro | team_shared
   usageFrequency?: string; // Q5: ad_hoc | daily_standard | heavy_all_day
 }
 
 export interface AssessmentResult {
-  matchedRouteId: 'subscription_team' | 'subscription_premium' | 'api_payg' | 'enterprise_zdr';
-  recommendedProvider: string; // e.g. 'Anthropic Claude' or 'OpenAI ChatGPT' or 'Multi-Provider API Gateway'
-  primaryModel: string; // e.g. 'Claude 3.5 Sonnet' or 'ChatGPT (GPT-4o)' or 'DeepSeek R1'
+  matchedRouteId: 'subscription_team' | 'subscription_premium';
+  recommendedProvider: string; // e.g. 'Anthropic Claude'
+  primaryModel: string; // e.g. 'Claude Sonnet'
   secondaryModel: string;
   estimatedCost: string;
   recommendedSeats: number;
@@ -77,11 +77,11 @@ export const WIZARD_QUESTIONS: WizardQuestion[] = [
       },
       {
         id: 'creative_media',
-        label: 'ออกแบบกราฟิก สร้างภาพ และผลิตสื่อการตลาด',
-        description: 'สร้างภาพโปรโมตคุณภาพสูงด้วย Midjourney / Flux ออกแบบแบนเนอร์ตัวอักษรคมชัดด้วย Ideogram และทำกราฟิกเวกเตอร์ด้วย Recraft',
+        label: 'คอนเทนต์ สื่อการตลาด และงานสร้างสรรค์',
+        description: 'ให้ Claude ช่วยคิดคอนเซ็ปต์ เขียนบรีฟ สคริปต์ แคปชัน และข้อความโฆษณา (Claude ไม่สร้างภาพให้โดยตรง)',
         badge: 'ความคิดสร้างสรรค์ (Visual AI)',
         iconName: 'Sparkles',
-        tags: ['Midjourney & Flux', 'Ideogram v2', 'Recraft v3 (Vector)', 'Canva Magic Studio']
+        tags: ['คอนเซ็ปต์แคมเปญ', 'บรีฟงานออกแบบ', 'สคริปต์ & แคปชัน']
       },
       {
         id: 'coding_automation',
@@ -97,7 +97,7 @@ export const WIZARD_QUESTIONS: WizardQuestion[] = [
         description: 'อ่านสรุปสัญญาทางกฎหมาย ข้อกำหนดจัดซื้อ (TOR) รายงานวิเคราะห์คู่แข่ง และนโยบายหนา 50-100+ หน้า',
         badge: 'วิเคราะห์เชิงลึก (Deep Reasoning)',
         iconName: 'Scale',
-        tags: ['Claude Sonnet', 'Gemini Flash (1M+ คำ)', 'DeepSeek Reasoner', 'ตรวจสัญญา & TOR']
+        tags: ['Claude Sonnet', 'เอกสารยาว', 'ตรวจสัญญา & TOR']
       }
     ]
   },
@@ -157,11 +157,11 @@ export const WIZARD_QUESTIONS: WizardQuestion[] = [
       },
       {
         id: 'image_gen',
-        label: 'การสร้างรูปภาพและงานศิลป์ (AI Image Generation)',
-        description: 'สร้างภาพต้นแบบ อาร์ตเวิร์ก หรือกราฟิกเวกเตอร์คุณภาพสูง พร้อมจัดวางตัวอักษรบนภาพ',
-        badge: 'Multimodal Image',
+        label: 'งานคอนเทนต์และบรีฟงานออกแบบ',
+        description: 'ร่างบรีฟงานออกแบบ ข้อความบนสื่อ และโครงเรื่อง (ไม่รวมการสร้างภาพ)',
+        badge: 'Creative Content',
         iconName: 'Image',
-        tags: ['Midjourney & Flux', 'Ideogram v2', 'Recraft v3 (SVG)', 'Canva Magic']
+        tags: ['คอนเซ็ปต์แคมเปญ', 'บรีฟงานออกแบบ', 'สคริปต์ & แคปชัน']
       },
       {
         id: 'erp_database',
@@ -185,7 +185,7 @@ export const WIZARD_QUESTIONS: WizardQuestion[] = [
     id: 'collaborationMode',
     stepNumber: 4,
     title: 'รูปแบบการทำงานร่วมกันในฝ่ายหรือทีมงาน (Collaboration Mode)',
-    subtitle: 'ช่วยกำหนดประเภทสิทธิ์การใช้งาน (Seat License vs Shared Projects vs API Portal) ที่คุ้มค่าที่สุด',
+    subtitle: 'ช่วยกำหนดประเภทสิทธิ์การใช้งาน (Standard vs Premium) ที่คุ้มค่าที่สุด',
     options: [
       {
         id: 'solo_pro',
@@ -202,14 +202,6 @@ export const WIZARD_QUESTIONS: WizardQuestion[] = [
         badge: 'แนะนำสูงสุดสำหรับองค์กร',
         iconName: 'Users',
         tags: ['Shared Projects', 'แชร์โฟลเดอร์กลาง', 'โควตาทีม', 'Zero Data Retention']
-      },
-      {
-        id: 'company_portal',
-        label: 'ใช้ผ่านพอร์ทัลกลางของบริษัท (Enterprise Company Portal)',
-        description: 'ให้พนักงานทั้งแผนกเข้าถึงผ่านหน้าเว็บกลางขององค์กร ล็อกอินด้วย SSO พนักงาน จ่ายตามการใช้งานจริง',
-        badge: 'กระจายทั่วถึง (High Reach)',
-        iconName: 'Globe',
-        tags: ['SSO พนักงาน', 'เข้าถึงได้ทุกคน', 'คิดเงินตาม Token', 'เซฟงบ 70%+']
       }
     ]
   },
@@ -223,9 +215,9 @@ export const WIZARD_QUESTIONS: WizardQuestion[] = [
         id: 'ad_hoc',
         label: 'ใช้งานเป็นครั้งคราว (Ad-hoc / นานๆ ครั้ง)',
         description: 'สัปดาห์ละ 1-2 ครั้ง หรือเฉพาะเวลามีงานโปรเจกต์พิเศษ ไม่ได้เปิดใช้งานตลอดวันทำงาน',
-        badge: 'ต้นทุนต่ำ (Pay-Per-Token)',
+        badge: 'ใช้ไม่บ่อย (Standard เพียงพอ)',
         iconName: 'Clock',
-        tags: ['สัปดาห์ละ 1-2 ครั้ง', 'จ่ายตามจริง', 'ไม่มีค่าธรรมเนียมคงที่']
+        tags: ['สัปดาห์ละ 1-2 ครั้ง', 'ไม่ต้องใช้โควตาสูง']
       },
       {
         id: 'daily_standard',
@@ -241,212 +233,145 @@ export const WIZARD_QUESTIONS: WizardQuestion[] = [
         description: 'เป็น Co-pilot หลักในการเขียนโค้ด วิเคราะห์งบต่อเนื่องทั้งวัน ต้องการโควตาสูงสุดและประมวลผลเร็ว',
         badge: 'โควตาสูงสุด (Power Co-pilot)',
         iconName: 'Zap',
-        tags: ['วันละ 5+ ชม.', 'ต้องการ 5x Capacity', 'Plan Mode / Copilot']
+        tags: ['วันละ 5+ ชม.', 'ต้องการ 5x Capacity', 'Plan Mode / Claude Code']
       }
     ]
   }
 ];
 
 /**
- * คำนวณและประเมินผลลัพธ์สิทธิ์ AI ที่เหมาะสมตามคำตอบ (Scoring & Matching Engine)
+ * Maps the questionnaire answers to one of the two Claude Team seats employees can request:
+ * Standard (everyday work) or Premium (heavy, all-day or coding use). Highly restricted data gets no seat.
  */
 export function evaluateAiNeeds(answers: WizardAnswers): AssessmentResult {
   const { primaryGoal, dataSensitivity, specialNeeds, collaborationMode, usageFrequency } = answers;
+  const seatsFor = (teamSize: number) => (collaborationMode === 'solo_pro' ? 1 : teamSize);
 
-  // กฎที่ 1: ข้อมูลลับที่สุด (Restricted) - ห้ามใช้ Public AI โดยเด็ดขาด
+  // Rule 1: the most restricted data must not go to a cloud AI service at all
   if (dataSensitivity === 'restricted') {
     return {
-      matchedRouteId: 'enterprise_zdr',
-      recommendedProvider: 'On-Premise / Private Enterprise Gateway (CoE Approved)',
-      primaryModel: 'Azure OpenAI Private VPC / Local Model (CoE Controlled)',
-      secondaryModel: 'DeepSeek R1 (Local Cluster)',
-      estimatedCost: 'งบประมาณตามโครงสร้างพื้นฐานกลาง (CoE / IT CapEx)',
-      recommendedSeats: 1,
-      summaryTitle: '🔒 สิทธิ์ควบคุมเข้มงวด: ไม่อนุญาตให้ใช้ Public Cloud AI โดยเด็ดขาด',
-      matchReason:
-        'เนื่องจากข้อมูลของคุณถูกจัดเป็นข้อมูลลับที่สุด (Restricted) มีความเสี่ยงต่อความมั่นคงหรือข้อมูลลับทางการค้า จึงต้องประมวลผลผ่านระบบ On-Premise หรือ Private Gateway ภายใต้การควบคุมของ IT & DPO เท่านั้น เพื่อป้องกันการรั่วไหล 100%',
-      keyFeatures: [
-        'Zero Data Retention (ZDR) ควบคุมโดย IT องค์กร 100%',
-        'ระบบเครือข่าย Private VPC แยกขาดจากอินเทอร์เน็ตสาธารณะ',
-        'มีระบบ Audit Log ตรวจจับ DLP และบันทึกประวัติการสืบค้นย้อนหลัง',
-        'ไม่ส่งข้อมูลออกนอก Private Gateway หรือ Public Cloud ใดๆ'
-      ],
-      complianceNotice:
-        '⚠️ ห้ามนำข้อมูล Restricted ไปกรอกลง Public AI (ChatGPT, Claude เว็บทั่วไป) เด็ดขาด ตามระเบียบ WI-PI-AI-001 ฝ่าฝืนมีบทลงโทษทางวินัยขั้นสูงสุด',
-      multiDeviceRule:
-        'จำกัดการเข้าถึงเฉพาะอุปกรณ์บริษัทที่ติดตั้ง MDM และเชื่อมต่อผ่านระบบเครือข่ายภายใน (Corporate VPN/Intranet) เท่านั้น',
-      suggestedDepartmentId: 'digital_innovation_it'
-    };
-  }
-
-  // กฎที่ 2: งานสร้างสรรค์ / เจนรูปภาพมัลติมีเดีย (Image Generation / Creative Media)
-  if (specialNeeds === 'image_gen' || primaryGoal === 'creative_media') {
-    const seats = collaborationMode === 'solo_pro' ? 1 : 2;
-    return {
       matchedRouteId: 'subscription_team',
-      recommendedProvider: 'Midjourney + Flux.1 + Canva Magic Studio',
-      primaryModel: 'Midjourney & Flux (Visual AI) + Ideogram',
-      secondaryModel: 'Recraft (Vector/SVG) & Canva Magic Studio',
-      estimatedCost: '$25 - $30 / ที่นั่ง / เดือน (~875 - 1,050 บาท)',
-      recommendedSeats: seats,
-      summaryTitle: '🎨 ชุดเครื่องมือสร้างสรรค์และมัลติมีเดีย (Visual & Media Studio)',
+      recommendedProvider: 'ยังไม่แนะนำให้ใช้ Claude Team',
+      primaryModel: 'ไม่มี (รอผู้ดูแลข้อมูลพิจารณา)',
+      secondaryModel: '-',
+      estimatedCost: '-',
+      recommendedSeats: 0,
+      summaryTitle: '🔒 ข้อมูลระดับลับที่สุด: ยังไม่ควรนำเข้า Claude Team',
       matchReason:
-        'งานด้านการสร้างสื่อ รูปภาพ และคอนเทนต์มัลติมีเดีย ต้องการพลังของโมเดล Visual AI ยุคใหม่อย่าง Midjourney และ Flux ร่วมกับ Ideogram สำหรับตัวอักษรบนภาพ และ Recraft สำหรับภาพเวกเตอร์ เพื่อให้ได้ผลงานระดับมืออาชีพโดยไม่ต้องเริ่มจากศูนย์',
+        'ข้อมูลที่จัดเป็นความลับสูงสุด (รหัสผ่าน กุญแจ API สูตรลับทางการค้า ข้อมูลอ่อนไหวตาม PDPA) ต้องไม่ถูกส่งไปยังบริการ AI บนคลาวด์ หากงานของคุณมีข้อมูลส่วนอื่นที่ไม่ลับ ให้แยกเฉพาะส่วนนั้นมาใช้ AI และขอ Claude Team Standard ได้',
       keyFeatures: [
-        'สร้างภาพกราฟิกความละเอียดสูงเสมือนจริงด้วย Midjourney และ Flux',
-        'ออกแบบตัวอักษรและแบนเนอร์โปสเตอร์คมชัดด้วย Ideogram',
-        'สร้างภาพเวกเตอร์ (SVG) และไอคอนแบรนด์ด้วย Recraft',
-        'จัดวางเลย์เอาต์สื่อประชาสัมพันธ์และแชร์ Asset ร่วมกันในทีมด้วย Canva Magic Studio'
+        'ปรึกษา DPO / IT Security ก่อนนำข้อมูลกลุ่มนี้เข้าระบบใดๆ',
+        'แยกเฉพาะงานที่ไม่มีข้อมูลลับออกมาให้ AI ช่วย เช่น ร่างโครงเอกสาร หรือสรุปเนื้อหาทั่วไป',
+        'ปกปิดชื่อ เลขบัญชี และข้อมูลระบุตัวตนก่อนอัปโหลดเสมอ',
       ],
       complianceNotice:
-        'ตรวจสอบลิขสิทธิ์ภาพและห้ามนำภาพที่มีเครื่องหมายการค้า คู่แข่ง หรือใบหน้าบุคคลอื่นโดยไม่ได้รับอนุญาตมาตัดต่อ',
-      multiDeviceRule:
-        '1 ผู้ใช้งานล็อกอินบนคอมพิวเตอร์และแท็บเล็ตได้ แต่ห้ามแชร์บัญชีเพื่อเจนรูปภาพข้ามแผนก ให้รวมศูนย์ Asset ใน Team Shared Folder',
-      suggestedDepartmentId: 'business_development_commercial'
+        '⚠️ ห้ามนำข้อมูล Restricted ไปกรอกลง AI ใดๆ ตามระเบียบ WI-PI-AI-001 ฝ่าฝืนมีบทลงโทษทางวินัย',
+      multiDeviceRule: 'ไม่มีการจัดสรรสิทธิ์ให้จนกว่าจะได้รับอนุมัติจากผู้ดูแลข้อมูล',
     };
   }
 
-  // กฎที่ 3: งานโค้ด / ระบบอัตโนมัติ หรือใช้งานเข้มข้นตลอดทั้งวัน (Coding / Heavy User)
+  // Rule 2: coding / automation or all-day heavy use needs the larger Premium allowance
   if (primaryGoal === 'coding_automation' || usageFrequency === 'heavy_all_day') {
-    if (primaryGoal === 'coding_automation') {
-      const seats = collaborationMode === 'solo_pro' ? 1 : 3;
-      return {
-        matchedRouteId: 'subscription_premium',
-        recommendedProvider: 'Anthropic Claude + GitHub Copilot',
-        primaryModel: 'Claude Sonnet (Coding & Plan Mode)',
-        secondaryModel: 'GitHub Copilot / DeepSeek Reasoner',
-        estimatedCost: '$25 - $40 / ที่นั่ง / เดือน (~875 - 1,400 บาท)',
-        recommendedSeats: seats,
-        summaryTitle: '⚡ วิศวกรรมระบบและระบบอัตโนมัติ (High-Throughput Engineering & Automation)',
-        matchReason:
-          'งานเขียนโปรแกรม สคริปต์ และระบบอัตโนมัติต้องการพลังวิเคราะห์โค้ดระดับท็อปของ Claude Sonnet และโควตาคำนวณสูงเพื่อป้องกัน Rate Limit ในการประมวลผลโค้ดเบสใหญ่',
-        keyFeatures: [
-          'Artifacts & Plan Mode สำหรับการเขียนโค้ดและดีบั๊กโปรแกรม',
-          'เชื่อมโยงสถาปัตยกรรมระบบ สคริปต์ Python, SQL และ Web API',
-          'วิเคราะห์โค้ดเบสขนาดใหญ่และสร้างการทดสอบอัตโนมัติ',
-          'โควตาข้อความสูงสุด 5x สำหรับผู้ใช้งานระดับ Power User'
-        ],
-        complianceNotice:
-          'ห้ามส่ง API Keys, Passwords หรือข้อมูลลับของฐานข้อมูลขึ้นโมเดล ตรวจสอบ Code Security Scan เสมอ',
-        multiDeviceRule:
-          'ใช้งานข้ามเวิร์กสเตชันและโน้ตบุ๊กของตนเองได้ แนะนำให้ผูกกับ Git Repository กลางแทนการแชร์รหัสผ่าน',
-        suggestedDepartmentId: 'digital_innovation_it'
-      };
-    }
-
-    // Heavy user แต่ไม่ใช่งานเขียนโปรแกรม
-    const seats = collaborationMode === 'solo_pro' ? 1 : 3;
+    const coding = primaryGoal === 'coding_automation';
     return {
       matchedRouteId: 'subscription_premium',
       recommendedProvider: 'Anthropic Claude',
-      primaryModel: 'Claude Sonnet (High Capacity)',
-      secondaryModel: 'Claude Haiku',
-      estimatedCost: '$25 - $35 / ที่นั่ง / เดือน (~875 - 1,225 บาท)',
-      recommendedSeats: seats,
-      summaryTitle: '🚀 สิทธิ์การประมวลผลขั้นสูงต่อเนื่อง (High-Capacity Enterprise Seat)',
-      matchReason:
-        'สำหรับการใช้งานหนักมากกว่า 5 ชม./วัน โควตาการคำนวณของ Premium Plan จะช่วยให้ทำงานได้ต่อเนื่องโดยไม่ติด Rate Limit กลางคัน และทำงานได้อย่างเต็มประสิทธิภาพ',
+      primaryModel: coding ? 'Claude Sonnet (Coding & Plan Mode)' : 'Claude Sonnet (High Capacity)',
+      secondaryModel: 'Claude Haiku (งานสั้นเพื่อประหยัดโควตา)',
+      estimatedCost: '$100 - $125 / ที่นั่ง / เดือน (~3,500 - 4,375 บาท)',
+      recommendedSeats: seatsFor(3),
+      summaryTitle: coding ? '⚡ Claude Team Premium สำหรับวิศวกรรมระบบและระบบอัตโนมัติ' : '🚀 Claude Team Premium สำหรับงานหนักต่อเนื่องทั้งวัน',
+      matchReason: coding
+        ? 'งานเขียนโปรแกรม สคริปต์ และระบบอัตโนมัติใช้โควตามาก Premium ให้ปริมาณการใช้งานมากกว่า Standard ประมาณ 5 เท่า จึงไม่ติดข้อจำกัดกลางงาน'
+        : 'การใช้งานหนักหลายชั่วโมงต่อวันจะใช้โควตา Standard หมดเร็ว Premium ให้ปริมาณการใช้งานมากกว่าประมาณ 5 เท่า ทำงานต่อเนื่องได้ทั้งวัน',
       keyFeatures: [
-        'โควตาข้อความเพิ่มขึ้น 5 เท่า (5x Message Capacity)',
-        'สิทธิ์การเข้าถึงโมเดลความเร็วสูงพิเศษในช่วงชั่วโมงเร่งด่วน',
-        'ฟีเจอร์ Extended Thinking สำหรับงานคิดเชิงวิเคราะห์ที่ซับซ้อน',
-        'Shared Projects ไม่จำกัดพื้นที่ในการเก็บคู่มือและคลังเอกสาร'
+        'ปริมาณการใช้งานมากกว่า Standard ประมาณ 5 เท่า',
+        'เหมาะกับงานโค้ด วิเคราะห์ข้อมูล และเอกสารขนาดใหญ่ที่ต้องทำซ้ำหลายรอบ',
+        'ทุกคำขอต้องระบุหน้าที่ของ AI (AI JD) และค่าบริการสูงกว่า Standard ประมาณ 5 เท่า',
       ],
-      complianceNotice:
-        'ปฏิบัติตามมาตรฐาน WI-PI-AI-001 และ Data Masking อย่างเคร่งครัด ห้ามอัปโหลดข้อมูลส่วนบุคคลที่ไม่จำเป็น',
-      multiDeviceRule:
-        '1 ผู้ใช้งานล็อกอินได้ทั้งคอมพิวเตอร์และมือถือ ห้ามแชร์บัญชีเพื่อแบ่งกันใช้งานเพราะระบบจะระงับการเข้าถึง',
-      suggestedDepartmentId: 'digital_innovation_it'
+      complianceNotice: coding
+        ? 'ห้ามส่ง API Keys, Passwords หรือข้อมูลลับของฐานข้อมูลขึ้นโมเดล ตรวจสอบโค้ดที่ AI สร้างก่อนนำไปใช้เสมอ'
+        : 'ปฏิบัติตามมาตรฐาน WI-PI-AI-001 และปกปิดข้อมูลส่วนบุคคลก่อนอัปโหลด',
+      multiDeviceRule: '1 ผู้ใช้ล็อกอินได้ทั้งคอมพิวเตอร์และมือถือ ห้ามแชร์บัญชีร่วมกัน',
+      suggestedDepartmentId: 'digital_innovation_it',
     };
   }
 
-  // กฎที่ 4: งานตัวเลข / การเงิน / เอกสารยาว / ข้อมูลลับระดับธุรกิจ (Numbers, Accounting, Legal, Long Docs, Confidential)
+  // Rule 3: numbers, long documents, research or confidential business data -> Standard, analysis flavour
   if (
     primaryGoal === 'numbers_accounting' ||
     primaryGoal === 'research_analysis' ||
     dataSensitivity === 'confidential' ||
     specialNeeds === 'long_docs'
   ) {
-    const seats = collaborationMode === 'solo_pro' ? 1 : 3;
     let deptId = 'accounting_finance';
-    if (primaryGoal === 'research_analysis') {
-      deptId = 'legal_compliance';
-    } else if (specialNeeds === 'long_docs' && primaryGoal !== 'numbers_accounting') {
-      deptId = 'process_improvement_audit';
-    }
-
+    if (primaryGoal === 'research_analysis') deptId = 'legal_compliance';
+    else if (specialNeeds === 'long_docs' && primaryGoal !== 'numbers_accounting') deptId = 'process_improvement_audit';
     return {
       matchedRouteId: 'subscription_team',
       recommendedProvider: 'Anthropic Claude',
       primaryModel: 'Claude Sonnet (งานตัวเลข งบการเงิน และเอกสารยาว)',
       secondaryModel: 'Claude Haiku (งานร่างเมลและสรุปย่อเพื่อประหยัดโควตา)',
       estimatedCost: '$20 - $25 / ที่นั่ง / เดือน (~700 - 875 บาท)',
-      recommendedSeats: seats,
-      summaryTitle: '📊 ผู้ช่วยระดับพรีเมียมสายวิเคราะห์และเอกสาร (Enterprise Analytical Seat)',
+      recommendedSeats: seatsFor(3),
+      summaryTitle: '📊 Claude Team Standard สำหรับงานวิเคราะห์และเอกสาร',
       matchReason:
-        'Claude Sonnet ให้ความแม่นยำทางตัวเลขและตรรกะสูงสุดในอุตสาหกรรม อ่านตาราง Excel งบการเงิน และเอกสารยาวได้โดยไม่คลาดเคลื่อน พร้อมการคุ้มครองข้อมูลธุรกิจภายใต้ Team Plan',
+        'Standard เพียงพอสำหรับอ่านตาราง Excel งบการเงิน และเอกสารยาว พร้อมการคุ้มครองข้อมูลธุรกิจภายใต้ Team Plan ข้อมูลองค์กรไม่ถูกนำไปเทรนโมเดล',
       keyFeatures: [
-        'อ่านและวิเคราะห์งบดุล ภ.ง.ด. กระทบยอดบัญชี และสูตรคำนวณ Excel แม่นยำสูง',
-        'รองรับเอกสารขนาดยาว (สัญญา, TOR, รายงานประจำปี 50-100 หน้า)',
-        'สร้าง Shared Project กลาง เช่น ผังบัญชี (COA) หรือคลังสัญญาให้ทีมดึงใช้ได้ทันที',
-        'Zero Data Retention (ZDR) — ข้อมูลขององค์กรจะไม่ถูกนำไปใช้เทรน AI เด็ดขาด'
+        'อ่านและวิเคราะห์งบดุล กระทบยอดบัญชี และสูตรคำนวณ Excel',
+        'รองรับเอกสารขนาดยาว (สัญญา, TOR, รายงานประจำปี)',
+        'สร้าง Shared Project กลางให้ทีมดึงใช้ได้ทันที',
+        'ข้อมูลองค์กรไม่ถูกนำไปใช้เทรน AI',
       ],
-      complianceNotice:
-        'ปฏิบัติตามหลัก Data Masking เสมอ: เซนเซอร์ชื่อบุคคลภายนอก เลขที่บัญชี หรือเลขบัตรประชาชนก่อนอัปโหลด',
-      multiDeviceRule:
-        '1 ผู้ใช้งานล็อกอินได้ทั้งคอมพิวเตอร์และสมาร์ตโฟน ห้ามแชร์บัญชีร่วมกันเด็ดขาด หากต้องการแบ่งปันข้อมูล ให้ใช้ฟีเจอร์ Shared Projects',
-      suggestedDepartmentId: deptId
+      complianceNotice: 'ปกปิดชื่อบุคคลภายนอก เลขที่บัญชี หรือเลขบัตรประชาชนก่อนอัปโหลดเสมอ',
+      multiDeviceRule: '1 ผู้ใช้ล็อกอินได้ทั้งคอมพิวเตอร์และมือถือ ห้ามแชร์บัญชีร่วมกัน หากต้องแบ่งปันข้อมูลให้ใช้ Shared Projects',
+      suggestedDepartmentId: deptId,
     };
   }
 
-  // กฎที่ 5: ใช้งานเป็นครั้งคราว หรือผ่านพอร์ทัลกลางบริษัท (Ad-hoc / Company Portal)
-  if (usageFrequency === 'ad_hoc' || collaborationMode === 'company_portal') {
+  // Rule 4: creative / content work -> Standard (Claude drafts copy and briefs; it does not generate images)
+  if (specialNeeds === 'image_gen' || primaryGoal === 'creative_media') {
     return {
-      matchedRouteId: 'api_payg',
-      recommendedProvider: 'Enterprise Multi-Provider API Gateway (CoE Managed)',
-      primaryModel: 'DeepSeek Reasoner & Chat + Claude Haiku (ผ่านเว็บพอร์ทัลกลาง)',
-      secondaryModel: 'Gemini Flash & GPT Mini',
-      estimatedCost: '$2 - $8 / คน / เดือน (~70 - 280 บาท จ่ายตาม Token จริง)',
-      recommendedSeats: 5,
-      summaryTitle: '🌐 ทางเลือกสุดประหยัดผ่านพอร์ทัลกลาง (Pay-Per-Token API Gateway)',
+      matchedRouteId: 'subscription_team',
+      recommendedProvider: 'Anthropic Claude',
+      primaryModel: 'Claude Sonnet (คอนเทนต์และบรีฟงานออกแบบ)',
+      secondaryModel: 'Claude Haiku',
+      estimatedCost: '$20 - $25 / ที่นั่ง / เดือน (~700 - 875 บาท)',
+      recommendedSeats: seatsFor(2),
+      summaryTitle: '🎨 Claude Team Standard สำหรับงานคอนเทนต์และสื่อการตลาด',
       matchReason:
-        'สำหรับการใช้งานเป็นครั้งคราว หรือเน้นงานทั่วไปผ่านเว็บพอร์ทัลกลางของบริษัท การคิดเงินตาม Token จริงจะช่วยประหยัดงบประมาณองค์กรได้มากกว่า 70% และเข้าถึงได้ทุกคนในแผนก',
+        'Claude ช่วยคิดคอนเซ็ปต์ เขียนบรีฟ สคริปต์ แคปชัน และข้อความโฆษณาได้ดี แต่ไม่สร้างรูปภาพให้โดยตรง หากต้องใช้เครื่องมือสร้างภาพให้ปรึกษาฝ่าย IT แยกต่างหาก',
       keyFeatures: [
-        'จ่ายตามการใช้งานจริง (Pay as you go) ไม่มีค่าสมาชิกล่วงหน้า',
-        'เชื่อมต่อพอร์ทัลกลางผ่าน Single Sign-On (SSO) ด้วยรหัสพนักงาน',
-        'สลับโมเดล AI ได้หลากหลายตามความเหมาะสมของงาน',
-        'มีระบบ Data Masking และ Audit Log อัตโนมัติที่ Gateway'
+        'ร่างคอนเซ็ปต์แคมเปญ สคริปต์ และแคปชันหลายรูปแบบ',
+        'เขียนบรีฟงานออกแบบให้ทีมกราฟิกใช้ต่อได้ทันที',
+        'ปรับน้ำเสียงและแปลภาษา',
       ],
-      complianceNotice:
-        'ควบคุมความปลอดภัยผ่าน API Gateway กลาง มีการบันทึกประวัติการเรียกใช้เพื่อตรวจสอบย้อนหลังตามระเบียบ',
-      multiDeviceRule:
-        'เข้าใช้งานผ่านเบราว์เซอร์จากอุปกรณ์ใดก็ได้ที่อยู่ในระบบเครือข่ายบริษัทโดยใช้รหัสพนักงาน (SSO)',
-      suggestedDepartmentId: 'human_resources'
+      complianceNotice: 'ตรวจสอบลิขสิทธิ์และห้ามนำข้อมูลลูกค้าแบบไม่ปกปิดขึ้นประมวลผล',
+      multiDeviceRule: '1 ผู้ใช้ล็อกอินได้ทั้งคอมพิวเตอร์และมือถือ ห้ามแชร์บัญชีร่วมกัน',
+      suggestedDepartmentId: 'business_development_commercial',
     };
   }
 
-  // ค่ามาตรฐานเริ่มต้น (Default Fallback: เช่น งานเขียนเอกสารทั่วไป ใช้งานปกติทุกวัน)
+  // Default: everyday writing, communication and light analysis -> Standard
   return {
     matchedRouteId: 'subscription_team',
     recommendedProvider: 'Anthropic Claude',
     primaryModel: 'Claude Sonnet',
     secondaryModel: 'Claude Haiku',
     estimatedCost: '$20 - $25 / ที่นั่ง / เดือน (~700 - 875 บาท)',
-    recommendedSeats: 2,
-    summaryTitle: '💼 ผู้ช่วยอัจฉริยะมาตรฐานองค์กร (Standard Enterprise Seat)',
+    recommendedSeats: seatsFor(2),
+    summaryTitle: '💼 Claude Team Standard สำหรับงานประจำวัน',
     matchReason:
-      'สมดุลยอดเยี่ยมระหว่างความฉลาด การทำงานร่วมกันในทีม และความปลอดภัย เหมาะสำหรับงานร่างเอกสาร สื่อสาร และวิเคราะห์ประจำวัน',
+      'สมดุลระหว่างความสามารถ การทำงานร่วมกันในทีม และความปลอดภัย เหมาะกับงานร่างเอกสาร สื่อสาร แปลภาษา และวิเคราะห์ประจำวัน รวมถึงผู้ที่ใช้งานไม่บ่อย',
     keyFeatures: [
-      'ร่างหนังสือ อีเมล และเอกสารนำเสนอระดับมืออาชีพ',
+      'ร่างหนังสือ อีเมล และเอกสารนำเสนอ',
       'แปลภาษาและปรับระดับภาษาทางการ',
       'สร้าง Shared Projects สำหรับงานในฝ่าย',
-      'Zero Data Retention คุ้มครองข้อมูลพนักงานและองค์กร'
+      'ข้อมูลองค์กรไม่ถูกนำไปใช้เทรน AI',
     ],
-    complianceNotice:
-      'รักษาความปลอดภัยข้อมูลตามระเบียบ WI-PI-AI-001 ห้ามนำข้อมูลลูกค้าหรือพนักงานแบบไม่ปกปิดขึ้นประมวลผล',
-    multiDeviceRule:
-      'ล็อกอินอุปกรณ์ส่วนตัวได้ แต่ห้ามแชร์รหัสผ่านร่วมกันในแผนก',
-    suggestedDepartmentId: 'human_resources'
+    complianceNotice: 'รักษาความปลอดภัยข้อมูลตามระเบียบ WI-PI-AI-001 ห้ามนำข้อมูลลูกค้าหรือพนักงานแบบไม่ปกปิดขึ้นประมวลผล',
+    multiDeviceRule: 'ล็อกอินอุปกรณ์ส่วนตัวได้ แต่ห้ามแชร์รหัสผ่านร่วมกันในแผนก',
+    suggestedDepartmentId: 'human_resources',
   };
 }
 

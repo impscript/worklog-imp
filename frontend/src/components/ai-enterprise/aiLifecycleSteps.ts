@@ -8,7 +8,7 @@ export interface StepDetail {
   role: string;
   timeline: string;
   /** Optional shortcut shown under the step; the request step has none (the form opens from the page header). */
-  tabTarget?: 'dashboard' | 'evaluations' | 'reports' | 'governance';
+  tabTarget?: 'dashboard' | 'evaluations' | 'status' | 'usage' | 'governance';
   actionLabel?: string;
   what: string;
   who: string;
@@ -31,16 +31,16 @@ export const LIFECYCLE_STEPS: StepDetail[] = [
   {
     id: 'intake',
     stepNumber: 1,
-    title: 'เลือก Tier & ยื่นขอใช้งาน AI',
-    subtitle: 'กำหนด AI JD & ขอจัดสรรสิทธิ์',
+    title: 'เลือกแพ็กเกจ & ยื่นขอใช้งาน AI',
+    subtitle: 'เลือก Standard / Premium และขอจัดสรรสิทธิ์',
     role: 'ผู้ขอใช้งาน (Requester)',
     timeline: 'ยื่นได้ตลอดเวลา (พิจารณารอบถัดไป)',
     what: 'ระบุโจทย์งาน กระบวนการทำงานเดิม (As-Is) และเลือกประเภทสิทธิ์ที่ต้องการใช้งานให้ตรงกับเนื้องาน',
     who: 'พนักงานทุกระดับ หรือหัวหน้าทีม (Department Lead / Project Owner)',
     when: 'ยื่นคำขอได้ตลอดทั้งเดือน โดย CoE จะนำเข้าประชุมพิจารณาตัดรอบทุกวันที่ 15',
     how: [
-      'ประเมินความจำเป็น: หากเป็นงานเฉพาะทาง/สัญญาลึก เลือก Tier 1 (Virtual AI Employee) หรือหากเป็นงานค้นคว้าทั่วไปเลือก Tier 2 (Web UI)',
-      'เขียนคำบรรยายลักษณะงาน (AI JD) ให้ชัดเจนเสมือนกำลังจ้างพนักงานเข้ามาช่วยงาน 1 ตำแหน่ง',
+      'เลือกแพ็กเกจ: Claude Team Standard สำหรับงานประจำวัน หรือ Claude Team Premium หากใช้งานหนักต่อเนื่องทั้งวัน',
+      'เขียนคำบรรยายหน้าที่ของ AI (AI JD) ให้ชัดเจนว่าจะให้ Claude ช่วยงานอะไร (ต้องระบุทุกแพ็กเกจ)',
       'ประเมินเวลาที่ใช้ปัจจุบัน (ชม./สัปดาห์) และคาดการณ์เวลาที่จะประหยัดได้จริง',
       'กดยืนยันการประเมินความปลอดภัยข้อมูล (ไม่นำ PII / Customer Secrets ป้อนเข้าโมเดล)'
     ],
@@ -50,9 +50,9 @@ export const LIFECYCLE_STEPS: StepDetail[] = [
       badgeClass: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/25'
     },
     sampleMetric: {
-      label: 'สัดส่วนคำขอใช้งานจำแนกตาม Tier',
-      value: '72% Tier 1',
-      delta: 'Virtual AI + JD',
+      label: 'แพ็กเกจที่เลือกได้',
+      value: 'Standard / Premium',
+      delta: 'ทุกคำขอต้องมี AI JD',
       subtext: 'ความต้องการระบบวิเคราะห์เอกสารและเขียนโค้ดสูงสุด'
     }
   },
@@ -90,17 +90,17 @@ export const LIFECYCLE_STEPS: StepDetail[] = [
   {
     id: 'execution',
     stepNumber: 3,
-    title: 'จัดสรรสิทธิ์ & ลุยงานจริง',
-    subtitle: 'สร้าง Project & คีย์ Daily Worklog',
+    title: 'ออกบัญชี & ลุยงานจริง',
+    subtitle: 'ผู้ดูแลออกบัญชี แล้วเริ่มนับอายุสิทธิ์',
     role: 'ผู้ใช้งานจริง (Active Licensee)',
     timeline: 'สัญญาทดลอง 1-3 เดือน (Sandbox Period)',
-    tabTarget: 'reports',
-    actionLabel: 'ดูรายการโครงการและผลงาน',
+    tabTarget: 'status',
+    actionLabel: 'ดูสถานะและอายุสิทธิ์ของฉัน',
     what: 'รับ Account เข้าใช้งาน ร่วมกับคีย์ข้อมูลการประหยัดเวลาและ Prompt ใน Daily Worklog ทุกวัน',
-    who: 'พนักงานที่ได้รับสิทธิ์ License (Tier 1 Claude Team หรือ Tier 2 Web Portal)',
+    who: 'พนักงานที่ได้รับสิทธิ์ Claude Team Standard หรือ Premium',
     when: 'ปฏิบัติงานต่อเนื่องทุกวันทำการ ตลอดระยะเวลาสัญญาที่ได้รับการจัดสรร',
     how: [
-      'IT มอบหมาย License และคู่มือการตั้งค่าความปลอดภัย',
+      'ผู้ดูแลออกบัญชีในทะเบียนและเชิญเข้า Team ใน Claude วันที่ออกบัญชีคือวันเริ่มนับอายุสิทธิ์ ดูได้ที่หน้า "สถานะของฉัน"',
       'ระบบอัตโนมัติสร้าง Project "[AI] ..." ในระบบ Worklog ให้ทันที',
       'พนักงานบันทึกชั่วโมงที่ประหยัดได้จริงและภารกิจที่ทำร่วมกับ AI ใน Daily Worklog',
       'รักษาหลักการ Human-in-the-loop: ตรวจสอบความถูกต้องของผลลัพธ์จาก AI ทุกครั้งก่อนส่งมอบงานจริง'
@@ -120,18 +120,18 @@ export const LIFECYCLE_STEPS: StepDetail[] = [
   {
     id: 'review',
     stepNumber: 4,
-    title: 'ส่งผลงานรายเดือน & หมุนเวียนสิทธิ์',
-    subtitle: 'Smart Sync Worklog & Seat Roaming',
-    role: 'ผู้ใช้ & คณะกรรมการ CoE',
-    timeline: 'ส่งผลงานภายในวันที่ 25 ของทุกเดือน',
-    tabTarget: 'reports',
-    actionLabel: 'ส่งผลงาน & ซิงค์ Worklog',
-    what: 'ส่งรายงานสรุปผลงานประจำเดือนผ่าน Smart Sync Worklog หากเดือนที่ผ่านมาไม่ได้ใช้งานเลย สิทธิ์จะถูกระงับและหมุนเวียนให้ทีมอื่นใน Waiting List',
-    who: 'ผู้ถือครองสิทธิ์ทุกคน และ คณะกรรมการ CoE ผู้ตรวจสอบ',
-    when: 'ระบบเปิดให้ส่งรายงานผลงานวันที่ 20-25 ของทุกเดือน เพื่อพิจารณาต่ออายุสิทธิ์ในรอบเดือนถัดไป',
+    title: 'รายงานผลการใช้งานแผนก & ทบทวนสิทธิ์',
+    subtitle: 'รายงานรายแผนกรายเดือน & Seat Roaming',
+    role: 'ผู้ใช้ Claude / หัวหน้าแผนก & ผู้ดูแล',
+    timeline: 'ส่งรายงานภายในวันที่ 25 ของทุกเดือน',
+    tabTarget: 'usage',
+    actionLabel: 'รายงานผลการใช้งานแผนก',
+    what: 'แผนกส่งรายงานเดือนละครั้ง ระบุวันที่ใช้งานจริงและชั่วโมงที่ประหยัดของแต่ละคน หากเดือนที่ผ่านมาไม่ได้ใช้งานเลย ผู้ดูแลอาจระงับสิทธิ์และหมุนเวียนให้ทีมอื่นใน Waiting List',
+    who: 'ผู้ใช้ Claude คนใดก็ได้ในแผนก หรือหัวหน้าแผนก และผู้ดูแลที่ตรวจสอบ',
+    when: 'ส่งภายในวันที่ 25 ของทุกเดือน เพื่อพิจารณาต่ออายุสิทธิ์ในรอบเดือนถัดไป',
     how: [
-      'กดปุ่ม "Smart Sync Daily Worklog" เพื่อดึงชั่วโมงที่บันทึกจริงมาสรุปอัตโนมัติ',
-      'แนบผลงานที่เป็นรูปธรรม เช่น เอกสารที่วิเคราะห์ได้, โค้ดที่สร้างสำเร็จ, หรือกระบวนการที่ลดเวลาลง',
+      'เลือกแผนกและเดือน แล้วกรอกวันที่ใช้งานจริงและชั่วโมงที่ประหยัดของแต่ละคน',
+      'เล่าผลงานที่เป็นรูปธรรม เช่น เอกสารที่วิเคราะห์ได้, โค้ดที่สร้างสำเร็จ, หรือกระบวนการที่ลดเวลาลง และปัญหาที่พบ',
       'CoE ทบทวนผลงาน: อัตราการใช้งานสม่ำเสมอ -> คงสิทธิ์ / สร้างผลงานโดดเด่น -> ขยายผล Scale',
       'พิจารณาเป็นรายเดือน: หากเดือนที่ผ่านมาไม่ได้ใช้งานเลย สิทธิ์จะถูกระงับและโอนให้ทีมใน Waiting List'
     ],

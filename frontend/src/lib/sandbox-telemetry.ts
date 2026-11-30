@@ -309,7 +309,7 @@ export function generateGraduationPackage(
 
   // สร้างแบบฟอร์มสำเร็จรูปรองรับ FM-001 Auto-fill
   const prefillForm: Record<string, unknown> = {
-    tier: 'virtual_employee',
+    tier: 'team_standard',
     department: effectiveDept,
     userRole: effectiveRole,
     title: `ผู้ช่วยปัญญาประดิษฐ์ประจำฝ่าย${effectiveDept} (${topVotedModel})`,

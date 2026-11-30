@@ -1,8 +1,10 @@
 import { useState } from 'react';
-import { Target, Clock, CheckCircle2, Lightbulb, ArrowRight, Workflow, Bot, Laptop } from 'lucide-react';
+import { Target, Clock, CheckCircle2, Lightbulb, ArrowRight, Workflow, Bot, Zap, Check } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import type { AiHubTab } from './aiHubTabs';
 import { LIFECYCLE_STEPS, type LifecycleStepId } from './aiLifecycleSteps';
+import { AI_PLANS, AI_PLAN_IDS, formatUsd, type AiPlanId } from './aiPlans';
+import { LICENSING_ROUTES } from './aiDepartmentPresets';
 
 interface AiLifecycleGuideProps {
   isAdmin: boolean;
@@ -29,6 +31,94 @@ const FACTS: Partial<Record<LifecycleStepId, { label: string; value: string }[]>
     { label: 'ระงับสิทธิ์เมื่อ', value: 'เดือนที่ผ่านมาไม่ได้ใช้งานเลย แล้วโอนสิทธิ์ให้ Waiting List' },
   ],
 };
+
+const PLAN_ROUTE_ID = { team_standard: 'subscription_team', team_premium: 'subscription_premium' } as const;
+
+const PLAN_LOOK: Record<AiPlanId, { icon: typeof Bot; iconBox: string; accent: string; button: string; ring: string; ribbon: string; ribbonText: string }> = {
+  team_standard: {
+    icon: Bot,
+    iconBox: 'bg-indigo-50 text-indigo-600',
+    accent: 'text-indigo-600',
+    button: 'bg-indigo-600 text-white',
+    ring: 'border-slate-200',
+    ribbon: 'bg-indigo-50 text-indigo-700 border-indigo-200',
+    ribbonText: 'เริ่มต้นแนะนำ',
+  },
+  team_premium: {
+    icon: Zap,
+    iconBox: 'bg-violet-50 text-violet-600',
+    accent: 'text-violet-600',
+    button: 'bg-violet-600 text-white',
+    ring: 'border-violet-300 shadow-lg shadow-violet-500/10',
+    ribbon: 'bg-violet-600 text-white border-violet-600',
+    ribbonText: 'สำหรับงานหนัก',
+  },
+};
+
+/** Product-style comparison of the two packages: white cards side by side, price first. */
+function PackagePicker() {
+  return (
+    <div className="lg:col-span-5 rounded-2xl bg-white border border-slate-200 shadow-sm p-5 sm:p-7 text-slate-900">
+      <div className="text-center max-w-xl mx-auto">
+        <p className="text-[11px] font-bold uppercase tracking-widest text-indigo-600">เลือกแพ็กเกจให้ตรงกับงาน</p>
+        <h5 className="mt-1.5 text-xl sm:text-2xl font-bold tracking-tight text-slate-900">สองแพ็กเกจ เลือกตามลักษณะการใช้งานของคุณ</h5>
+        <p className="mt-1.5 text-xs sm:text-sm text-slate-500">ทุกคำขอต้องระบุหน้าที่ของ AI (AI JD) ให้ชัดเจน ไม่ว่าจะเลือกแพ็กเกจใด</p>
+      </div>
+
+      <div className="mt-6 grid grid-cols-1 md:grid-cols-2 gap-5">
+        {AI_PLAN_IDS.map((planId) => {
+          const plan = AI_PLANS[planId];
+          const look = PLAN_LOOK[planId];
+          const Icon = look.icon;
+          const route = LICENSING_ROUTES.find((r) => r.id === PLAN_ROUTE_ID[planId]);
+          return (
+            <article key={planId} className={cn('relative flex flex-col rounded-2xl border-2 bg-white p-5 sm:p-6', look.ring)}>
+              <span className={cn('absolute -top-3 left-5 px-3 py-0.5 rounded-full border text-[11px] font-bold', look.ribbon)}>{look.ribbonText}</span>
+
+              <div className="flex items-center gap-3">
+                <span className={cn('w-11 h-11 rounded-xl flex items-center justify-center shrink-0', look.iconBox)}>
+                  <Icon size={22} />
+                </span>
+                <div className="min-w-0">
+                  <h6 className="text-base font-bold text-slate-900 leading-tight">{plan.name}</h6>
+                  <p className="text-xs text-slate-500">{plan.tagline}</p>
+                </div>
+              </div>
+
+              <div className="mt-5">
+                <div className="flex items-baseline gap-1.5">
+                  <span className="text-4xl font-extrabold tracking-tight text-slate-900 tabular-nums">{formatUsd(plan.priceAnnualUsd)}</span>
+                  <span className="text-sm text-slate-500">/ ที่นั่ง / เดือน</span>
+                </div>
+                <p className="mt-1 text-xs text-slate-500">
+                  วางบิลรายปี · หรือ {formatUsd(plan.priceMonthlyUsd)} / เดือน หากวางบิลรายเดือน
+                </p>
+              </div>
+
+              <p className={cn('mt-4 inline-flex self-start rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold', look.accent)}>{plan.usageNote}</p>
+
+              <p className="mt-4 text-sm text-slate-600 leading-relaxed">
+                <span className="font-semibold text-slate-900">เหมาะกับ </span>
+                {plan.bestFor}
+              </p>
+
+              <ul className="mt-4 space-y-2 border-t border-slate-100 pt-4">
+                {(route?.pros ?? []).map((pro) => (
+                  <li key={pro} className="flex items-start gap-2.5 text-sm text-slate-700 leading-snug">
+                    <span className={cn('mt-0.5 w-5 h-5 rounded-full flex items-center justify-center shrink-0', look.button)}>
+                      <Check size={12} strokeWidth={3} />
+                    </span>
+                    <span>{pro}</span>
+                  </li>
+                ))}
+              </ul>
+            </article>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
 
 /** The four-step lifecycle (request → CoE review → use → monthly report), written as a section of the policy manual. */
 export default function AiLifecycleGuide({ isAdmin, onNavigate }: AiLifecycleGuideProps) {
@@ -97,7 +187,9 @@ export default function AiLifecycleGuide({ isAdmin, onNavigate }: AiLifecycleGui
             <h4 className="text-sm font-bold text-theme-text">
               ขั้นที่ {step.stepNumber}: {step.title}
             </h4>
-            <span className={cn('px-2.5 py-0.5 rounded-full text-[11px] font-bold border', step.pillar3T.badgeClass)}>{step.pillar3T.name}</span>
+            {step.pillar3T.name !== 'Trust' && (
+              <span className={cn('px-2.5 py-0.5 rounded-full text-[11px] font-bold border', step.pillar3T.badgeClass)}>{step.pillar3T.name}</span>
+            )}
           </div>
           <p className="text-[11px] text-theme-text-muted -mt-2">
             ผู้รับผิดชอบ: <strong className="text-theme-text">{step.who}</strong>
@@ -137,24 +229,6 @@ export default function AiLifecycleGuide({ isAdmin, onNavigate }: AiLifecycleGui
         </div>
 
         <aside className="lg:col-span-2 space-y-3">
-          {step.id === 'intake' && (
-            <div className="p-4 rounded-xl border border-theme-border/60 bg-theme-surface-secondary/50 space-y-3">
-              <h5 className="text-xs font-bold text-theme-text">เลือกประเภทสิทธิ์ให้ตรงกับงาน</h5>
-              <div className="rounded-lg border border-indigo-500/30 bg-indigo-500/5 p-3">
-                <div className="flex items-center gap-1.5 text-xs font-bold text-indigo-600 dark:text-indigo-400">
-                  <Bot size={14} /> Tier 1: Claude Team
-                </div>
-                <p className="text-[11px] text-theme-text-muted mt-1 leading-relaxed">งานวิเคราะห์เชิงลึก งานเฉพาะทาง ต้องมี AI JD ที่ชัดเจน</p>
-              </div>
-              <div className="rounded-lg border border-purple-500/30 bg-purple-500/5 p-3">
-                <div className="flex items-center gap-1.5 text-xs font-bold text-purple-600 dark:text-purple-400">
-                  <Laptop size={14} /> Tier 2: Web Portal
-                </div>
-                <p className="text-[11px] text-theme-text-muted mt-1 leading-relaxed">งานค้นคว้าทั่วไป ใช้งานผ่าน chat.futuregreenergy.com</p>
-              </div>
-            </div>
-          )}
-
           {step.id === 'evaluation' && (
             <div className="p-4 rounded-xl border border-theme-border/60 bg-theme-surface-secondary/50 space-y-3">
               <div className="flex items-center justify-between gap-2">
@@ -188,13 +262,15 @@ export default function AiLifecycleGuide({ isAdmin, onNavigate }: AiLifecycleGui
             </dl>
           )}
 
-          <div className="p-3.5 rounded-xl border border-purple-500/20 bg-purple-500/5 flex items-start gap-2.5">
-            <Lightbulb size={15} className="text-purple-500 shrink-0 mt-0.5" />
-            <div>
-              <span className="text-xs font-bold text-purple-600 dark:text-purple-400">หลักการ 3Ts: {step.pillar3T.name}</span>
-              <p className="text-[11px] text-theme-text-muted mt-0.5 leading-relaxed">{step.pillar3T.desc}</p>
+          {step.pillar3T.name !== 'Trust' && (
+            <div className="p-3.5 rounded-xl border border-purple-500/20 bg-purple-500/5 flex items-start gap-2.5">
+              <Lightbulb size={15} className="text-purple-500 shrink-0 mt-0.5" />
+              <div>
+                <span className="text-xs font-bold text-purple-600 dark:text-purple-400">หลักการ 3Ts: {step.pillar3T.name}</span>
+                <p className="text-[11px] text-theme-text-muted mt-0.5 leading-relaxed">{step.pillar3T.desc}</p>
+              </div>
             </div>
-          </div>
+          )}
 
           {canJump && step.tabTarget && (
             <button
@@ -207,6 +283,8 @@ export default function AiLifecycleGuide({ isAdmin, onNavigate }: AiLifecycleGui
             </button>
           )}
         </aside>
+
+        {step.id === 'intake' && <PackagePicker />}
       </div>
     </section>
   );
