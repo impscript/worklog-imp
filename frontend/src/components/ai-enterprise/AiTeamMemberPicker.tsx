@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { searchEmployees } from './aiEmployeeSearch';
 import { cn } from '../../lib/utils';
+import { isGmail } from './aiGmail';
 
 export interface AiTeamMember {
   emp_id: string;
@@ -16,6 +17,8 @@ export interface AiTeamMember {
   department: string;
   position?: string;
   email?: string;
+  /** Gmail this person will use to sign in to Claude (one named person per seat). */
+  claude_email?: string;
   is_lead?: boolean;
 }
 
@@ -263,6 +266,7 @@ export default function AiTeamMemberPicker({
                 <th className="text-left font-semibold px-3 py-2">รหัสพนักงาน</th>
                 <th className="text-left font-semibold px-3 py-2">ฝ่าย / แผนก</th>
                 <th className="text-left font-semibold px-3 py-2">ตำแหน่ง</th>
+                <th className="text-left font-semibold px-3 py-2 min-w-[14rem]">Gmail ที่ใช้สร้างบัญชี Claude *</th>
                 <th className="px-3 py-2 w-12" aria-label="จัดการ" />
               </tr>
             </thead>
@@ -283,6 +287,24 @@ export default function AiTeamMemberPicker({
                   <td className="px-3 py-2 font-mono text-theme-text-muted">{member.emp_id || '—'}</td>
                   <td className="px-3 py-2 text-theme-text">{member.department || '—'}</td>
                   <td className="px-3 py-2 text-theme-text-muted">{member.position || '—'}</td>
+                  <td className="px-3 py-2">
+                    <input
+                      type="email"
+                      inputMode="email"
+                      autoComplete="off"
+                      value={member.claude_email || ''}
+                      onChange={(e) => onChange(members.map((m, i) => (i === idx ? { ...m, claude_email: e.target.value } : m)))}
+                      placeholder="ชื่อ@gmail.com"
+                      aria-label={`Gmail ที่ใช้สร้างบัญชี Claude ของ ${member.name}`}
+                      aria-invalid={!!member.claude_email && !isGmail(member.claude_email)}
+                      className={cn(
+                        'w-full text-xs py-1.5 px-2.5 rounded-lg bg-theme-surface border text-theme-text focus:outline-none',
+                        member.claude_email && !isGmail(member.claude_email)
+                          ? 'border-rose-500 focus:border-rose-500'
+                          : 'border-theme-border focus:border-indigo-500'
+                      )}
+                    />
+                  </td>
                   <td className="px-3 py-2 text-right">
                     {!member.is_lead && (
                       <button
@@ -303,7 +325,7 @@ export default function AiTeamMemberPicker({
               <tr>
                 <td colSpan={2} className="px-3 py-2 text-theme-text">รวม</td>
                 <td
-                  colSpan={4}
+                  colSpan={5}
                   className={cn(
                     'px-3 py-2 text-right font-mono tabular-nums',
                     isFull ? 'text-emerald-600 dark:text-emerald-400' : 'text-theme-text'
@@ -315,6 +337,12 @@ export default function AiTeamMemberPicker({
             </tfoot>
           </table>
         </div>
+      )}
+
+      {members.length > 0 && (
+        <p className="text-[11px] text-theme-text-muted">
+          ใส่ Gmail ของแต่ละคน (1 สิทธิ์ต่อ 1 Gmail ห้ามใช้ร่วมกัน) ผู้ดูแลจะใช้ที่อยู่นี้เชิญเข้า Team ใน Claude
+        </p>
       )}
 
       {/* Partial Allocation Tolerance Checkbox */}

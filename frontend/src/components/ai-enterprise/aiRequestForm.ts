@@ -1,5 +1,6 @@
 import type { AiTeamMember } from './AiTeamMemberPicker';
 import { OTHER_FUNCTION_ID } from './aiFunctionOptions';
+import { isGmail, normalizeGmail } from './aiGmail';
 
 export type FrequencyUnit = 'day' | 'week' | 'month';
 export type EstimateBasis = 'measured' | 'sandbox' | 'experience';
@@ -284,6 +285,20 @@ export function validateRequestForm(input: RequestFormInput): RequestFormValidat
       errors.push({ code: 'members-dup', message: `รายชื่อซ้ำ: ${m.name}`, targetId: 'req-sec-1' });
     }
     keys.forEach((k) => seen.add(k));
+  });
+
+  // Every named seat holder needs the Gmail that will sign in to Claude, and nobody shares one
+  const seenGmail = new Set<string>();
+  members.forEach((m) => {
+    const gmail = normalizeGmail(m.claude_email);
+    if (!gmail) {
+      errors.push({ code: 'member-gmail-missing', message: `กรุณาระบุ Gmail ที่ใช้สร้างบัญชี Claude ของ ${m.name}`, targetId: 'req-sec-1' });
+    } else if (!isGmail(gmail)) {
+      errors.push({ code: 'member-gmail-invalid', message: `Gmail ของ ${m.name} ไม่ถูกต้อง (ต้องเป็นที่อยู่ @gmail.com)`, targetId: 'req-sec-1' });
+    } else if (seenGmail.has(gmail)) {
+      errors.push({ code: 'member-gmail-dup', message: `Gmail ${gmail} ซ้ำกัน 1 สิทธิ์ต้องใช้ 1 Gmail ห้ามใช้ร่วมกัน`, targetId: 'req-sec-1' });
+    }
+    if (gmail) seenGmail.add(gmail);
   });
   if (members.length > input.seats) {
     errors.push({

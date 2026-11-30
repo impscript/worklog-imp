@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react';
-import { ChevronDown, Search, Sliders, Inbox } from 'lucide-react';
+import { ChevronDown, Search, Inbox } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import type { AiRequest, AiEvaluation } from '../../pages/AiEnterprisePage';
 import { DECISION_LABEL, STATUS_META, STATUS_ORDER, asArray, statusMeta, type AiRequestStatus } from './aiRequestStatus';
@@ -15,7 +15,6 @@ interface AiRequestHistoryProps {
   status: HistoryStatusFilter;
   onStatusChange: (status: HistoryStatusFilter) => void;
   loading: boolean;
-  onEvaluate: (requestId: string) => void;
 }
 
 const PAGE_SIZE = 10;
@@ -27,7 +26,7 @@ function formatDate(iso: string) {
 }
 
 export default function AiRequestHistory({
-  requests, evaluations, isAdmin, isMine, status, onStatusChange, loading, onEvaluate,
+  requests, evaluations, isAdmin, isMine, status, onStatusChange, loading,
 }: AiRequestHistoryProps) {
   // Admins see everyone's requests by default; members only ever see their own.
   const [scope, setScope] = useState<'mine' | 'all'>(isAdmin ? 'all' : 'mine');
@@ -76,7 +75,7 @@ export default function AiRequestHistory({
   const shown = rows.slice(0, visible);
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-5 animate-fade-in">
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-5 animate-fade-in">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-xl font-bold text-theme-text">ประวัติคำขอ</h2>
@@ -165,7 +164,6 @@ export default function AiRequestHistory({
                 <th className="text-left font-semibold px-3 py-2.5 whitespace-nowrap">วันที่ยื่น</th>
                 <th className="text-left font-semibold px-3 py-2.5">สถานะ</th>
                 <th className="text-left font-semibold px-3 py-2.5">ผลพิจารณา</th>
-                {isAdmin && <th className="px-3 py-2.5 w-28" aria-label="การจัดการ" />}
               </tr>
             </thead>
             <tbody className="divide-y divide-theme-border/50">
@@ -179,7 +177,7 @@ export default function AiRequestHistory({
                   <FragmentRow
                     key={r.id}
                     open={open}
-                    colSpan={isAdmin ? 8 : 7}
+                    colSpan={7}
                     summary={
                       <>
                         <td className="px-2 py-2.5 align-top">
@@ -218,18 +216,6 @@ export default function AiRequestHistory({
                             '—'
                           )}
                         </td>
-                        {isAdmin && (
-                          <td className="px-3 py-2.5 align-top text-right">
-                            <button
-                              type="button"
-                              onClick={() => onEvaluate(r.id)}
-                              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-theme-border bg-theme-surface hover:bg-theme-surface-secondary text-theme-text text-[11px] font-semibold cursor-pointer whitespace-nowrap"
-                            >
-                              <Sliders size={12} />
-                              {r.status === 'pending_review' ? 'พิจารณา' : 'ดูผลประเมิน'}
-                            </button>
-                          </td>
-                        )}
                       </>
                     }
                     detail={

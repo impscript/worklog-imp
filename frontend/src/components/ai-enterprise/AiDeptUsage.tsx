@@ -267,7 +267,7 @@ export default function AiDeptUsage({
   const currentMonthDone = deptReports.some((r) => r.report_month === monthKey(now));
 
   if (loading) {
-    return <div className="max-w-5xl mx-auto px-4 py-8"><div className="rounded-xl border border-theme-border/80 bg-theme-surface p-6 text-sm text-theme-text-muted">กำลังโหลดข้อมูล…</div></div>;
+    return <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8"><div className="rounded-xl border border-theme-border/80 bg-theme-surface p-6 text-sm text-theme-text-muted">กำลังโหลดข้อมูล…</div></div>;
   }
 
   if (departments.length === 0) {
@@ -285,7 +285,7 @@ export default function AiDeptUsage({
   }
 
   return (
-    <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6 animate-fade-in">
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-6 animate-fade-in">
       <div>
         <h2 className="text-xl font-bold text-theme-text">ผลการใช้งาน AI ของแผนก</h2>
         <p className="text-sm text-theme-text-muted mt-0.5">

@@ -29,10 +29,12 @@ import AiPackageCalculatorModal from '../components/ai-enterprise/AiPackageCalcu
 import AiRequestSelect from '../components/ai-enterprise/AiRequestSelect';
 import AiRequestHistory, { type HistoryStatusFilter } from '../components/ai-enterprise/AiRequestHistory';
 import AiLifecycleGuide from '../components/ai-enterprise/AiLifecycleGuide';
+import AiCorporatePhilosophy from '../components/ai-enterprise/AiCorporatePhilosophy';
 import AiTeamMemberPicker, { type AiTeamMember } from '../components/ai-enterprise/AiTeamMemberPicker';
 import AiUseCaseEditor from '../components/ai-enterprise/AiUseCaseEditor';
 import AiRequestSummary, { AiValueEstimateBox } from '../components/ai-enterprise/AiRequestSummary';
 import { AI_FUNCTION_OPTIONS } from '../components/ai-enterprise/aiFunctionOptions';
+import { gmailOrEmpty, normalizeGmail } from '../components/ai-enterprise/aiGmail';
 import AiSupervisorPicker, { type AiSupervisor } from '../components/ai-enterprise/AiSupervisorPicker';
 import {
   buildLegacyFields,
@@ -217,6 +219,7 @@ export default function AiEnterprisePage() {
           department: sessionUser.department || 'ไม่ระบุแผนก',
           position: sessionUser.position || '',
           email: sessionUser.email || '',
+          claude_email: gmailOrEmpty(sessionUser.email),
           is_lead: true
         }
       ];
@@ -812,7 +815,8 @@ export default function AiEnterprisePage() {
       user_id: idByEmp.get(m.emp_id) ?? null,
       emp_id: m.emp_id,
       member_name: m.name,
-      email: m.email || null,
+      // the Gmail used to sign in to Claude identifies the account; fall back to the company email for older requests
+      email: normalizeGmail(m.claude_email) || m.email || null,
       department: m.department || request.department,
       plan,
       status: 'active' as AiSeatStatus,
@@ -1172,6 +1176,7 @@ export default function AiEnterprisePage() {
             department: formDept || sessionUser.department || 'ไม่ระบุแผนก',
             position: formPosition || sessionUser.position || '',
             email: sessionUser.email || '',
+            claude_email: gmailOrEmpty(sessionUser.email),
             is_lead: true
           }
         ]);
@@ -1457,7 +1462,7 @@ export default function AiEnterprisePage() {
       <div className="min-h-screen bg-theme-bg-page text-theme-text pb-16">
         {/* Page header + primary navigation */}
         <div className="border-b border-theme-border/80 bg-theme-surface">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-6">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-5">
               <div className="flex items-center gap-3">
                 <div className="w-11 h-11 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm">
@@ -1601,16 +1606,12 @@ export default function AiEnterprisePage() {
             status={historyStatus}
             onStatusChange={setHistoryStatus}
             loading={loading}
-            onEvaluate={(id) => {
-              setSelectedEvalRequestId(id);
-              setActiveTab('evaluations');
-            }}
           />
         )}
 
         {/* Tab 1: Dashboard (Overview & ROI) */}
         {activeTab === 'dashboard' && (
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6 animate-fade-in">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 space-y-6 animate-fade-in">
             {loading && (
               <div className="p-3 rounded-xl bg-indigo-500/10 border border-indigo-500/20 text-xs text-indigo-600 dark:text-indigo-400 flex items-center justify-center gap-2">
                 <div className="w-3.5 h-3.5 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin" />
@@ -2122,19 +2123,6 @@ export default function AiEnterprisePage() {
                       ติดตามการใช้ประโยชน์จาก AI ของพนักงานในฝ่าย ตรวจสอบคำขอที่รอการรับรอง และประเมินความคุ้มค่าเทียบกับชั่วโมงการทำงานจริง
                     </p>
                   </div>
-
-                  <div className="flex flex-wrap items-center gap-2">
-                    {isAdmin && (
-                      <button
-                        type="button"
-                        onClick={() => setActiveTab('evaluations')}
-                        className="px-4 py-2 rounded-xl text-xs font-bold bg-theme-surface border border-indigo-500/40 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400 transition-all flex items-center gap-1.5 cursor-pointer"
-                      >
-                        <Sliders size={14} />
-                        <span>ประเมินคำขอของทีม ({deptMetrics.pendingCount})</span>
-                      </button>
-                    )}
-                  </div>
                 </div>
 
                 {/* 2-Column: Department Initiatives & Team Utilization */}
@@ -2445,10 +2433,6 @@ export default function AiEnterprisePage() {
                 <AiSeatRosterGrid
                   requests={requestsForRoster}
                   totalQuota={20}
-                  onSelectRequest={(id) => {
-                    setSelectedEvalRequestId(id);
-                    setActiveTab('evaluations');
-                  }}
                 />
               ) : (
                 <>
@@ -2659,19 +2643,6 @@ export default function AiEnterprisePage() {
                                 </td>
                                 <td className="py-3.5 px-3.5 align-top text-right">
                                   <div className="flex items-center justify-end gap-2 whitespace-nowrap">
-                                    {isAdmin && (
-                                      <button
-                                        type="button"
-                                        onClick={() => {
-                                          setSelectedEvalRequestId(req.id);
-                                          setActiveTab('evaluations');
-                                        }}
-                                        className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-theme-surface hover:bg-theme-surface-secondary border border-theme-border text-theme-text transition-all cursor-pointer shadow-2xs shrink-0 active:scale-95"
-                                        title="ประเมินเกณฑ์ 100 คะแนน"
-                                      >
-                                        ประเมินคะแนน
-                                      </button>
-                                    )}
                                     <button
                                       type="button"
                                       onClick={() => {
@@ -2801,18 +2772,6 @@ export default function AiEnterprisePage() {
 
                             {/* Card Actions */}
                             <div className="flex items-center gap-2 pt-1">
-                              {isAdmin && (
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setSelectedEvalRequestId(req.id);
-                                    setActiveTab('evaluations');
-                                  }}
-                                  className="flex-1 py-2 rounded-xl text-xs font-semibold bg-theme-surface hover:bg-theme-surface-secondary border border-theme-border text-theme-text text-center transition-all cursor-pointer shadow-2xs"
-                                >
-                                  ประเมินคะแนน
-                                </button>
-                              )}
                               <button
                                 type="button"
                                 onClick={() => {
@@ -2922,7 +2881,7 @@ export default function AiEnterprisePage() {
 
         {/* Tab 2: Departmental AI Preset & Recommendation Engine */}
         {activeTab === 'presets' && (
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 animate-fade-in">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 animate-fade-in">
             <AiDepartmentPresetMatcher onApplyPreset={handleApplyDepartmentPreset} />
           </div>
         )}
@@ -3259,7 +3218,7 @@ export default function AiEnterprisePage() {
 
         {/* Tab 4: Monthly Deliverable & Impact Report (FM-PI-AI-002) */}
         {activeTab === 'reports' && (
-          <div className="max-w-4xl mx-auto px-4 py-8 animate-fade-in space-y-5">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 animate-fade-in space-y-5">
             <div className="bg-theme-surface border border-theme-border/80 rounded-2xl shadow-sm p-6 sm:p-8">
               <div className="border-b border-theme-border/60 pb-5 mb-6">
                 <div className="flex items-center gap-2">
@@ -3519,7 +3478,7 @@ export default function AiEnterprisePage() {
 
         {/* Tab 3: CoE Rubric Evaluation (100 Points), admin only (see the guard above for everyone else) */}
         {activeTab === 'evaluations' && isAdmin && (
-          <div className="max-w-5xl mx-auto px-4 py-8 animate-fade-in space-y-6">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 animate-fade-in space-y-6">
             <div className="bg-theme-surface border border-theme-border/80 rounded-2xl shadow-sm p-6 sm:p-8">
               <div className="border-b border-theme-border/60 pb-5 mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
@@ -3759,7 +3718,7 @@ export default function AiEnterprisePage() {
 
         {/* Tab 5: Knowledge & Governance Library (WI-PI-AI-001) */}
         {activeTab === 'governance' && (
-          <div className="max-w-5xl mx-auto px-4 py-8 animate-fade-in space-y-6">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 animate-fade-in space-y-6">
             <div className="bg-theme-surface border border-theme-border/80 rounded-2xl shadow-sm p-6 sm:p-8 space-y-8">
               <div className="border-b border-theme-border/60 pb-5">
                 <div className="flex items-center gap-2">
@@ -3777,8 +3736,23 @@ export default function AiEnterprisePage() {
               </div>
 
               {/* Lifecycle: request → CoE review → use → monthly report */}
-              <AiLifecycleGuide isAdmin={isAdmin} onNavigate={setActiveTab} />
+              <AiLifecycleGuide onNavigate={setActiveTab} />
 
+              {/* Data Safety Rules Card */}
+              <div className="p-5 rounded-xl bg-theme-surface-secondary/50 border border-theme-border space-y-3">
+                <h4 className="text-xs font-bold text-theme-text flex items-center gap-1.5">
+                  <ShieldAlert size={15} className="text-amber-500" />
+                  <span>ประเภทข้อมูลที่ห้ามนำเข้าสู่ระบบ AI โดยเด็ดขาด (Prohibited Data)</span>
+                </h4>
+                <ul className="text-xs text-theme-text-secondary space-y-1.5 list-disc list-inside">
+                  <li>รหัสผ่าน, API Keys, Private Keys, Credentials ในระบบทุกประเภท</li>
+                  <li>ข้อมูลส่วนบุคคลตามกฎหมาย PDPA เช่น เลขบัตรประชาชน, ข้อมูลประวัติสุขภาพ, สแกนลายนิ้วมือ</li>
+                  <li>ความลับทางการค้าขั้นสูงสุด (Trade Secrets) เช่น ข้อมูลดีล M&A หรือตัวเลขการประมูลงานที่ยังไม่เปิดเผย</li>
+                </ul>
+              </div>
+
+              {/* Core values: Transform Me / Transform Us / 3Ts */}
+              <AiCorporatePhilosophy />
             </div>
           </div>
         )}

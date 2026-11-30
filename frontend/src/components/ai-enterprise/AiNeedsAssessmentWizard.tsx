@@ -194,7 +194,7 @@ export default function AiNeedsAssessmentWizard({
   }, [result?.suggestedDepartmentId]);
 
   return (
-    <div className="space-y-6 text-theme-text max-w-5xl mx-auto">
+    <div className="space-y-6 text-theme-text">
       {/* ------------------------------------------------------------- */}
       {/* TOP HERO BANNER (Hidden when embedded in preset matcher)      */}
       {/* ------------------------------------------------------------- */}

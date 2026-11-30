@@ -103,6 +103,7 @@ function SeatCard({ seat, now, onRequest }: { seat: AiSeat; now: Date; onRequest
           <div className="min-w-0">
             <h4 className="text-sm font-semibold text-theme-text truncate">{plan.name}</h4>
             <p className="text-xs text-theme-text-muted truncate">{seat.member_name} · {seat.department}</p>
+            {seat.email && <p className="text-[11px] text-theme-text-muted truncate">บัญชี: {seat.email}</p>}
           </div>
         </div>
         <span className={cn('inline-flex items-center px-2.5 py-1 rounded-full border text-xs font-semibold', status.badge)}>{status.label}</span>
@@ -183,7 +184,7 @@ export default function AiMyStatus({
   const hasActive = mySeats.some((s) => s.status === 'active');
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 animate-fade-in">
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-8 animate-fade-in">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-xl font-bold text-theme-text">สถานะของฉัน</h2>

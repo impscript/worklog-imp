@@ -8,7 +8,7 @@ export interface StepDetail {
   role: string;
   timeline: string;
   /** Optional shortcut shown under the step; the request step has none (the form opens from the page header). */
-  tabTarget?: 'dashboard' | 'evaluations' | 'status' | 'usage' | 'governance';
+  tabTarget?: 'dashboard' | 'status' | 'usage' | 'governance';
   actionLabel?: string;
   what: string;
   who: string;
@@ -53,8 +53,6 @@ export const LIFECYCLE_STEPS: StepDetail[] = [
     subtitle: 'Rubric 100 คะแนน (เกณฑ์ผ่าน ≥ 70)',
     role: 'คณะกรรมการ (AI CoE & IT)',
     timeline: 'ตัดรอบพิจารณาทุกวันที่ 15',
-    tabTarget: 'evaluations',
-    actionLabel: 'ดูเกณฑ์และบันทึกคะแนน CoE',
     what: 'คณะกรรมการพิจารณาความคุ้มค่าตาม 4 มิติเชิงลึก เพื่อจัดสรรสิทธิ์ที่มีจำกัดให้เกิดผลลัพธ์สูงสุดต่อองค์กร',
     who: 'คณะกรรมการ AI Center of Excellence (CoE), ทีม Process Improvement และตัวแทน IT',
     when: 'ประชุมพิจารณาทุกวันที่ 15 ของเดือนตามรอบวางบิล Supplier เพื่อส่งมอบสิทธิ์เริ่มสัญญาในรอบเดือนถัดไป',

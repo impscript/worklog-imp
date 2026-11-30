@@ -1,5 +1,8 @@
 import { useState, type ReactNode } from 'react';
-import { Target, Clock, CheckCircle2, ArrowRight, Workflow, Bot, Zap, Check, ShieldAlert, ShieldCheck, Sprout, Handshake } from 'lucide-react';
+import {
+  Target, Clock, ArrowRight, Workflow, Bot, Zap, Check, FilePlus2, ClipboardCheck, Rocket, BarChart3,
+  CalendarClock, UserRound, ListChecks, Flag,
+} from 'lucide-react';
 import { cn } from '../../lib/utils';
 import type { AiHubTab } from './aiHubTabs';
 import { LIFECYCLE_STEPS, type LifecycleStepId } from './aiLifecycleSteps';
@@ -7,7 +10,6 @@ import { AI_PLANS, AI_PLAN_IDS, formatUsd, type AiPlanId } from './aiPlans';
 import { LICENSING_ROUTES } from './aiDepartmentPresets';
 
 interface AiLifecycleGuideProps {
-  isAdmin: boolean;
   onNavigate: (tab: AiHubTab) => void;
 }
 
@@ -30,58 +32,6 @@ const FACTS: Partial<Record<LifecycleStepId, { label: string; value: string }[]>
     { label: 'การพิจารณา', value: 'ตรวจเป็นรายเดือน' },
     { label: 'ระงับสิทธิ์เมื่อ', value: 'เดือนที่ผ่านมาไม่ได้ใช้งานเลย แล้วโอนสิทธิ์ให้ Waiting List' },
   ],
-};
-
-/** Policy notes shown only on the step they apply to (not under every step). */
-const STEP_EXTRAS: Partial<Record<LifecycleStepId, ReactNode>> = {
-  intake: (
-    <div className="p-4 rounded-xl border border-amber-500/30 bg-amber-500/5 space-y-2.5">
-      <h5 className="text-xs font-bold text-theme-text flex items-center gap-1.5">
-        <ShieldAlert size={15} className="text-amber-500 shrink-0" />
-        <span>ข้อมูลที่ห้ามนำเข้าสู่ระบบ AI โดยเด็ดขาด</span>
-      </h5>
-      <ul className="text-xs text-theme-text-secondary space-y-1.5 list-disc list-inside leading-relaxed">
-        <li>รหัสผ่าน, API Keys, Private Keys, Credentials ในระบบทุกประเภท</li>
-        <li>ข้อมูลส่วนบุคคลตามกฎหมาย PDPA เช่น เลขบัตรประชาชน, ข้อมูลประวัติสุขภาพ, สแกนลายนิ้วมือ</li>
-        <li>ความลับทางการค้าขั้นสูงสุด (Trade Secrets) เช่น ข้อมูลดีล M&A หรือตัวเลขการประมูลงานที่ยังไม่เปิดเผย</li>
-      </ul>
-    </div>
-  ),
-  evaluation: (
-    <div className="p-4 rounded-xl border border-emerald-500/25 bg-emerald-500/5 space-y-1.5">
-      <h5 className="text-xs font-bold text-theme-text flex items-center gap-1.5">
-        <ShieldCheck size={15} className="text-emerald-500 shrink-0" />
-        <span>3Ts Foundation</span>
-      </h5>
-      <p className="text-xs font-semibold text-theme-text">Trust • Transparency • Transformation</p>
-      <p className="text-[11px] text-theme-text-muted leading-relaxed">
-        <strong>Trust:</strong> ปลอดภัย ไร้กังวลข้อมูลรั่วไหล · <strong>Transparency:</strong> ตรวจสอบสิทธิ์และเวลาที่ลดได้จริง ·{' '}
-        <strong>Transformation:</strong> ยกระดับกระบวนการทำงานทั้งองค์กร
-      </p>
-    </div>
-  ),
-  execution: (
-    <div className="p-4 rounded-xl border border-indigo-500/25 bg-indigo-500/5 space-y-1.5">
-      <h5 className="text-xs font-bold text-indigo-600 dark:text-indigo-400 flex items-center gap-1.5">
-        <Sprout size={15} className="shrink-0" />
-        <span>Transform Me · ยกระดับศักยภาพตนเอง</span>
-      </h5>
-      <p className="text-[11px] text-theme-text-muted leading-relaxed">
-        เปิดโอกาสให้พนักงานทุกคนฝึกใช้ AI ในการทำงานจริง เพิ่มขีดความสามารถเฉพาะทาง (Upskilling) และลดเวลาทำงานประจำซ้ำซ้อน
-      </p>
-    </div>
-  ),
-  review: (
-    <div className="p-4 rounded-xl border border-purple-500/25 bg-purple-500/5 space-y-1.5">
-      <h5 className="text-xs font-bold text-purple-600 dark:text-purple-400 flex items-center gap-1.5">
-        <Handshake size={15} className="shrink-0" />
-        <span>Transform Us · แบ่งปันข้ามหน่วยธุรกิจ</span>
-      </h5>
-      <p className="text-[11px] text-theme-text-muted leading-relaxed">
-        แต่ละ BU นำ Use Case จริงมาถ่ายทอดข้ามแผนก (BU Sharing &amp; KM Days) เพื่อสร้างวัฒนธรรม Continuous Improvement และ Self-Learning ที่ยั่งยืน
-      </p>
-    </div>
-  ),
 };
 
 const PLAN_ROUTE_ID = { team_standard: 'subscription_team', team_premium: 'subscription_premium' } as const;
@@ -110,7 +60,7 @@ const PLAN_LOOK: Record<AiPlanId, { icon: typeof Bot; iconBox: string; accent: s
 /** Product-style comparison of the two packages: white cards side by side, price first. */
 function PackagePicker() {
   return (
-    <div className="lg:col-span-5 rounded-2xl bg-white border border-slate-200 shadow-sm p-5 sm:p-7 text-slate-900">
+    <div className="lg:col-span-5 rounded-2xl bg-white p-5 sm:p-7 text-slate-900">
       <div className="text-center max-w-xl mx-auto">
         <p className="text-[11px] font-bold uppercase tracking-widest text-indigo-600">เลือกแพ็กเกจให้ตรงกับงาน</p>
         <h5 className="mt-1.5 text-xl sm:text-2xl font-bold tracking-tight text-slate-900">สองแพ็กเกจ เลือกตามลักษณะการใช้งานของคุณ</h5>
@@ -176,14 +126,81 @@ function PackagePicker() {
   );
 }
 
+type StepLook = {
+  icon: typeof FilePlus2;
+  solid: string; // filled badge
+  soft: string; // tinted badge / chip
+  text: string;
+  border: string;
+  band: string; // header gradient
+  line: string; // timeline rail
+};
+
+// Static class names so Tailwind can see them; one accent colour per step.
+const STEP_LOOK: Record<LifecycleStepId, StepLook> = {
+  intake: {
+    icon: FilePlus2,
+    solid: 'bg-indigo-600 text-white',
+    soft: 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400',
+    text: 'text-indigo-600 dark:text-indigo-400',
+    border: 'border-indigo-500/40',
+    band: 'from-indigo-500/10',
+    line: 'bg-indigo-500/25',
+  },
+  evaluation: {
+    icon: ClipboardCheck,
+    solid: 'bg-amber-500 text-white',
+    soft: 'bg-amber-500/10 text-amber-700 dark:text-amber-400',
+    text: 'text-amber-700 dark:text-amber-400',
+    border: 'border-amber-500/40',
+    band: 'from-amber-500/10',
+    line: 'bg-amber-500/25',
+  },
+  execution: {
+    icon: Rocket,
+    solid: 'bg-emerald-600 text-white',
+    soft: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400',
+    text: 'text-emerald-700 dark:text-emerald-400',
+    border: 'border-emerald-500/40',
+    band: 'from-emerald-500/10',
+    line: 'bg-emerald-500/25',
+  },
+  review: {
+    icon: BarChart3,
+    solid: 'bg-sky-600 text-white',
+    soft: 'bg-sky-500/10 text-sky-700 dark:text-sky-400',
+    text: 'text-sky-700 dark:text-sky-400',
+    border: 'border-sky-500/40',
+    band: 'from-sky-500/10',
+    line: 'bg-sky-500/25',
+  },
+};
+
+/** Small caption with a rule, used to split a step into clearly named sections. */
+function SectionLabel({ icon: Icon, children, className }: { icon: typeof Target; children: ReactNode; className?: string }) {
+  return (
+    <div className="flex items-center gap-2.5">
+      <h5 className={cn('inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider', className ?? 'text-theme-text-muted')}>
+        <Icon size={14} />
+        {children}
+      </h5>
+      <span aria-hidden="true" className="h-px flex-1 bg-theme-border/60" />
+    </div>
+  );
+}
+
 /** The four-step lifecycle (request → CoE review → use → monthly report), written as a section of the policy manual. */
-export default function AiLifecycleGuide({ isAdmin, onNavigate }: AiLifecycleGuideProps) {
+export default function AiLifecycleGuide({ onNavigate }: AiLifecycleGuideProps) {
   const [index, setIndex] = useState(0);
   const step = LIFECYCLE_STEPS[index] ?? LIFECYCLE_STEPS[0];
-  const canJump = !!step.tabTarget && (step.tabTarget !== 'evaluations' || isAdmin);
+  const look = STEP_LOOK[step.id];
+  const StepIcon = look.icon;
+  const canJump = !!step.tabTarget;
+  // Only steps with a rubric or key facts get a side column; the others use the full width for the text
+  const hasAside = step.id === 'evaluation' || !!FACTS[step.id];
 
   return (
-    <section aria-labelledby="lifecycle-heading" className="space-y-4">
+    <section aria-labelledby="lifecycle-heading" className="space-y-5">
       <div>
         <h3 id="lifecycle-heading" className="text-xs font-bold uppercase tracking-wider text-theme-text flex items-center gap-1.5">
           <Workflow size={16} className="text-indigo-500" />
@@ -194,10 +211,19 @@ export default function AiLifecycleGuide({ isAdmin, onNavigate }: AiLifecycleGui
         </p>
       </div>
 
-      {/* Step selector */}
-      <div role="tablist" aria-label="ขั้นตอนของวงจรการทำงาน" className="grid grid-cols-2 md:grid-cols-4 gap-2">
+      {/* Stepper: one stop per step, joined by a line on wide screens */}
+      <div role="tablist" aria-label="ขั้นตอนของวงจรการทำงาน" className="relative grid grid-cols-2 md:grid-cols-4 gap-3">
+        <span aria-hidden="true" className="hidden md:block absolute left-[12.5%] right-[12.5%] top-6 h-0.5 bg-theme-border/60" />
+        <span
+          aria-hidden="true"
+          className="hidden md:block absolute left-[12.5%] top-6 h-0.5 bg-indigo-500 transition-all duration-300"
+          style={{ width: `${(index / (LIFECYCLE_STEPS.length - 1)) * 75}%` }}
+        />
         {LIFECYCLE_STEPS.map((s, i) => {
           const active = i === index;
+          const done = i < index;
+          const l = STEP_LOOK[s.id];
+          const Icon = l.icon;
           return (
             <button
               key={s.id}
@@ -207,24 +233,26 @@ export default function AiLifecycleGuide({ isAdmin, onNavigate }: AiLifecycleGui
               aria-selected={active}
               aria-controls="lifecycle-panel"
               onClick={() => setIndex(i)}
-              className={cn(
-                'flex items-start gap-2.5 p-3 rounded-xl border text-left cursor-pointer transition-colors',
-                active
-                  ? 'border-indigo-500/50 bg-indigo-500/10'
-                  : 'border-theme-border/60 bg-theme-surface-secondary/40 hover:border-indigo-500/30'
-              )}
+              className="relative flex flex-col items-center text-center gap-2 px-1 cursor-pointer group"
             >
               <span
                 className={cn(
-                  'w-6 h-6 rounded-full text-[11px] font-bold inline-flex items-center justify-center shrink-0',
-                  active ? 'bg-indigo-600 text-white' : 'bg-theme-border/60 text-theme-text-muted'
+                  'relative z-10 w-12 h-12 rounded-full border-2 flex items-center justify-center transition-all',
+                  active
+                    ? cn(l.solid, 'border-transparent shadow-lg scale-105')
+                    : done
+                      ? 'bg-indigo-600 text-white border-transparent'
+                      : 'bg-theme-surface text-theme-text-muted border-theme-border group-hover:border-indigo-500/50'
                 )}
               >
-                {s.stepNumber}
+                {done ? <Check size={20} strokeWidth={3} /> : <Icon size={20} />}
               </span>
               <span className="min-w-0">
-                <span className={cn('block text-xs font-bold leading-snug', active ? 'text-theme-text' : 'text-theme-text-secondary')}>{s.title}</span>
-                <span className="block text-[11px] text-theme-text-muted mt-0.5 leading-snug">{s.subtitle}</span>
+                <span className={cn('block text-[10px] font-bold uppercase tracking-widest', active ? l.text : 'text-theme-text-muted')}>
+                  ขั้นที่ {s.stepNumber}
+                </span>
+                <span className={cn('block text-xs font-bold leading-snug mt-0.5', active ? 'text-theme-text' : 'text-theme-text-secondary')}>{s.title}</span>
+                <span className="hidden sm:block text-[11px] text-theme-text-muted mt-0.5 leading-snug">{s.subtitle}</span>
               </span>
             </button>
           );
@@ -236,100 +264,116 @@ export default function AiLifecycleGuide({ isAdmin, onNavigate }: AiLifecycleGui
         role="tabpanel"
         id="lifecycle-panel"
         aria-labelledby={`lifecycle-tab-${step.id}`}
-        className="grid grid-cols-1 lg:grid-cols-5 gap-4"
+        className={cn('rounded-2xl border bg-theme-surface shadow-sm overflow-hidden', look.border)}
       >
-        <div className="lg:col-span-3 space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h4 className="text-sm font-bold text-theme-text">
-              ขั้นที่ {step.stepNumber}: {step.title}
-            </h4>
-          </div>
-          <p className="text-[11px] text-theme-text-muted -mt-2">
-            ผู้รับผิดชอบ: <strong className="text-theme-text">{step.who}</strong>
-          </p>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div className="p-3.5 rounded-xl border border-theme-border/60 bg-theme-surface-secondary/50">
-              <span className="text-[11px] font-bold text-indigo-600 dark:text-indigo-400 flex items-center gap-1.5">
-                <Target size={13} /> เป้าหมายของขั้นตอนนี้
-              </span>
-              <p className="text-xs text-theme-text mt-1.5 leading-relaxed">{step.what}</p>
-            </div>
-            <div className="p-3.5 rounded-xl border border-theme-border/60 bg-theme-surface-secondary/50">
-              <span className="text-[11px] font-bold text-amber-700 dark:text-amber-400 flex items-center gap-1.5">
-                <Clock size={13} /> กำหนดการ
-              </span>
-              <p className="text-xs text-theme-text mt-1.5 leading-relaxed">{step.when}</p>
+        {/* Header band */}
+        <div className={cn('flex flex-wrap items-center justify-between gap-3 px-5 sm:px-6 py-4 bg-gradient-to-r to-transparent border-b border-theme-border/60', look.band)}>
+          <div className="flex items-center gap-3.5 min-w-0">
+            <span className={cn('w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 shadow-sm', look.solid)}>
+              <StepIcon size={22} />
+            </span>
+            <div className="min-w-0">
+              <p className={cn('text-[11px] font-bold uppercase tracking-widest', look.text)}>ขั้นที่ {step.stepNumber} จาก {LIFECYCLE_STEPS.length}</p>
+              <h4 className="text-base sm:text-lg font-bold text-theme-text leading-tight">{step.title}</h4>
+              <p className="text-xs text-theme-text-muted mt-0.5">{step.subtitle}</p>
             </div>
           </div>
-
-          <div>
-            <h5 className="text-xs font-bold text-theme-text flex items-center gap-1.5 mb-2">
-              <CheckCircle2 size={14} className="text-emerald-500" />
-              <span>ขั้นตอนการปฏิบัติ</span>
-            </h5>
-            <ol className="space-y-1.5">
-              {step.how.map((instruction, i) => (
-                <li key={i} className="flex items-start gap-2.5 text-xs text-theme-text leading-relaxed">
-                  <span className="w-5 h-5 rounded-full bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 text-[10px] font-bold flex items-center justify-center shrink-0 mt-0.5">
-                    {i + 1}
-                  </span>
-                  <span>{instruction}</span>
-                </li>
-              ))}
-            </ol>
-          </div>
-        </div>
-
-        <aside className="lg:col-span-2 space-y-3">
-          {step.id === 'evaluation' && (
-            <div className="p-4 rounded-xl border border-theme-border/60 bg-theme-surface-secondary/50 space-y-3">
-              <div className="flex items-center justify-between gap-2">
-                <h5 className="text-xs font-bold text-theme-text">เกณฑ์ 4 มิติ (เต็ม 100)</h5>
-                <span className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400">ผ่านที่ ≥ 70</span>
-              </div>
-              <div className="space-y-2.5">
-                {RUBRIC.map((r) => (
-                  <div key={r.label}>
-                    <div className="flex justify-between gap-2 text-[11px] text-theme-text-muted mb-1">
-                      <span>{r.label}</span>
-                      <span className="font-semibold text-theme-text shrink-0">{r.score} คะแนน</span>
-                    </div>
-                    <div className="h-1.5 rounded-full bg-theme-border/50 overflow-hidden">
-                      <div className={cn('h-full rounded-full', r.bar)} style={{ width: `${r.score}%` }} />
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {FACTS[step.id] && (
-            <dl className="p-4 rounded-xl border border-theme-border/60 bg-theme-surface-secondary/50 space-y-2.5">
-              {FACTS[step.id]!.map((f) => (
-                <div key={f.label}>
-                  <dt className="text-[11px] font-bold text-theme-text-muted">{f.label}</dt>
-                  <dd className="text-xs text-theme-text mt-0.5 leading-relaxed">{f.value}</dd>
-                </div>
-              ))}
-            </dl>
-          )}
-
-          {STEP_EXTRAS[step.id]}
-
           {canJump && step.tabTarget && (
             <button
               type="button"
               onClick={() => onNavigate(step.tabTarget as AiHubTab)}
-              className="w-full inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-lg border border-theme-border bg-theme-surface hover:bg-theme-surface-secondary text-xs font-semibold text-theme-text transition-colors cursor-pointer"
+              className={cn('inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold shadow-sm transition-opacity hover:opacity-90 cursor-pointer', look.solid)}
             >
               <span>{step.actionLabel}</span>
-              <ArrowRight size={13} />
+              <ArrowRight size={14} />
             </button>
           )}
-        </aside>
+        </div>
 
-        {step.id === 'intake' && <PackagePicker />}
+        <div className="p-5 sm:p-6 space-y-6">
+          {/* Who / when at a glance */}
+          <dl className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <div className="rounded-xl bg-theme-surface-secondary/60 p-3.5">
+              <dt className="flex items-center gap-1.5 text-[11px] font-bold text-theme-text-muted"><UserRound size={13} /> ผู้รับผิดชอบ</dt>
+              <dd className="mt-1 text-sm font-semibold text-theme-text leading-snug">{step.role}</dd>
+              <dd className="mt-0.5 text-[11px] text-theme-text-muted leading-relaxed">{step.who}</dd>
+            </div>
+            <div className="rounded-xl bg-theme-surface-secondary/60 p-3.5">
+              <dt className="flex items-center gap-1.5 text-[11px] font-bold text-theme-text-muted"><CalendarClock size={13} /> กำหนดการ</dt>
+              <dd className="mt-1 text-sm font-semibold text-theme-text leading-snug">{step.timeline}</dd>
+            </div>
+            <div className="rounded-xl bg-theme-surface-secondary/60 p-3.5">
+              <dt className="flex items-center gap-1.5 text-[11px] font-bold text-theme-text-muted"><Clock size={13} /> รายละเอียดเวลา</dt>
+              <dd className="mt-1 text-xs text-theme-text leading-relaxed">{step.when}</dd>
+            </div>
+          </dl>
+
+          <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
+            <div className={cn('space-y-6', hasAside ? 'lg:col-span-3' : 'lg:col-span-5')}>
+              <div className="space-y-2.5">
+                <SectionLabel icon={Target} className={look.text}>เป้าหมายของขั้นตอนนี้</SectionLabel>
+                <p className="text-sm text-theme-text leading-relaxed">{step.what}</p>
+              </div>
+
+              <div className="space-y-3">
+                <SectionLabel icon={ListChecks} className={look.text}>ขั้นตอนการปฏิบัติ</SectionLabel>
+                <ol className="relative">
+                  {step.how.map((instruction, i) => {
+                    const last = i === step.how.length - 1;
+                    return (
+                      <li key={i} className="relative flex items-start gap-3.5 pb-4 last:pb-0">
+                        {!last && <span aria-hidden="true" className={cn('absolute left-[13px] top-7 bottom-0 w-0.5', look.line)} />}
+                        <span className={cn('relative z-10 w-7 h-7 rounded-full text-xs font-bold flex items-center justify-center shrink-0', look.soft)}>{i + 1}</span>
+                        <span className="pt-0.5 text-sm text-theme-text leading-relaxed">{instruction}</span>
+                      </li>
+                    );
+                  })}
+                </ol>
+              </div>
+            </div>
+
+            {hasAside && (
+            <aside className="lg:col-span-2 space-y-3 lg:border-l lg:border-theme-border/60 lg:pl-6">
+              {step.id === 'evaluation' && (
+                <div className="space-y-3">
+                  <SectionLabel icon={ClipboardCheck} className={look.text}>เกณฑ์ 4 มิติ (เต็ม 100)</SectionLabel>
+                  <div className="rounded-xl bg-theme-surface-secondary/60 p-4 space-y-3">
+                    {RUBRIC.map((r) => (
+                      <div key={r.label}>
+                        <div className="flex justify-between gap-2 text-[11px] text-theme-text-muted mb-1">
+                          <span>{r.label}</span>
+                          <span className="font-semibold text-theme-text shrink-0">{r.score} คะแนน</span>
+                        </div>
+                        <div className="h-1.5 rounded-full bg-theme-border/50 overflow-hidden">
+                          <div className={cn('h-full rounded-full', r.bar)} style={{ width: `${r.score}%` }} />
+                        </div>
+                      </div>
+                    ))}
+                    <p className="pt-1 text-[11px] font-bold text-emerald-600 dark:text-emerald-400">ผ่านเกณฑ์ที่ ≥ 70 คะแนน</p>
+                  </div>
+                </div>
+              )}
+
+              {FACTS[step.id] && (
+                <div className="space-y-3">
+                  <SectionLabel icon={Flag} className={look.text}>สรุปสำคัญ</SectionLabel>
+                  <dl className="divide-y divide-theme-border/50 rounded-xl bg-theme-surface-secondary/60 px-4">
+                    {FACTS[step.id]!.map((f) => (
+                      <div key={f.label} className="py-3">
+                        <dt className="text-[11px] font-bold text-theme-text-muted">{f.label}</dt>
+                        <dd className="text-sm text-theme-text mt-0.5 leading-relaxed">{f.value}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                </div>
+              )}
+
+            </aside>
+            )}
+          </div>
+
+          {step.id === 'intake' && <PackagePicker />}
+        </div>
       </div>
     </section>
   );

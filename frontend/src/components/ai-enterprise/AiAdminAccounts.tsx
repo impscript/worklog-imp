@@ -167,6 +167,9 @@ function IssuePanel({
                     <span className="min-w-0">
                       <span className="block font-medium text-theme-text truncate">{m.name}{m.is_lead ? ' (ผู้ขอหลัก)' : ''}</span>
                       <span className="block text-[11px] text-theme-text-muted truncate">{m.emp_id || 'ไม่มีรหัสพนักงาน'} · {m.department}</span>
+                      <span className={cn('block text-[11px] truncate', m.claude_email ? 'text-indigo-600 dark:text-indigo-400' : 'text-amber-600 dark:text-amber-400')}>
+                        {m.claude_email || 'ผู้ขอยังไม่ระบุ Gmail'}
+                      </span>
                     </span>
                   </label>
                 );
@@ -302,7 +305,7 @@ export default function AiAdminAccounts({
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6 animate-fade-in">
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-6 animate-fade-in">
       <div>
         <div className="flex items-center gap-2">
           <span className="px-2.5 py-0.5 rounded text-[10px] font-mono font-bold bg-purple-500/10 text-purple-600 dark:text-purple-400 border border-purple-500/20">ADMIN ONLY</span>
@@ -452,6 +455,7 @@ export default function AiAdminAccounts({
                             <td className="px-3 py-2.5 align-top">
                               <span className="block font-medium text-theme-text">{s.member_name}</span>
                               <span className="block text-[11px] text-theme-text-muted">{s.emp_id}</span>
+                              {s.email && <span className="block text-[11px] text-theme-text-muted">{s.email}</span>}
                             </td>
                             <td className="px-3 py-2.5 align-top text-theme-text">{s.department}</td>
                             <td className="px-3 py-2.5 align-top">
@@ -538,6 +542,7 @@ export default function AiAdminAccounts({
                             <td className="px-3 py-2.5 align-top">
                               <span className="block font-medium text-theme-text">{seat.member_name}</span>
                               <span className="block text-[11px] text-theme-text-muted">{seat.emp_id}</span>
+                              {seat.email && <span className="block text-[11px] text-theme-text-muted">{seat.email}</span>}
                             </td>
                             <td className="px-3 py-2.5 align-top text-theme-text">{seat.department}</td>
                             <td className="px-3 py-2.5 align-top text-theme-text">{AI_PLANS[normalizePlan(seat.plan)].shortName}</td>

@@ -89,7 +89,7 @@ export default function AiHubHome({
   const firstName = (userName || '').trim().split(/\s+/)[0] || 'คุณ';
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 animate-fade-in">
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-8 animate-fade-in">
       {/* 1. Start here */}
       <section className="rounded-2xl border border-theme-border/80 bg-theme-surface shadow-sm overflow-hidden">
         <div className="grid grid-cols-1 lg:grid-cols-5">
