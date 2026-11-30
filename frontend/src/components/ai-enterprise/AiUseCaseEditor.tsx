@@ -17,12 +17,10 @@ import {
   type EstimateBasis,
   type FrequencyUnit,
 } from './aiRequestForm';
+import type { AiFunctionOption } from './aiFunctionOptions';
+import AiFunctionPicker from './AiFunctionPicker';
 
-export interface AiFunctionOption {
-  id: string;
-  label: string;
-  desc: string;
-}
+export type { AiFunctionOption };
 
 interface AiUseCaseEditorProps {
   tasks: AiUseCase[];
@@ -243,28 +241,14 @@ export default function AiUseCaseEditor({ tasks, members, onChange, functionOpti
 
                 <div>
                   <label className={cn(LABEL, 'mb-2 font-bold')}>ให้ AI ช่วยเรื่องอะไร * (เลือกได้มากกว่า 1 ข้อ)</label>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    {functionOptions.map((opt) => {
-                      const checked = t.ai_functions.includes(opt.id);
-                      return (
-                        <label
-                          key={opt.id}
-                          className="flex items-start gap-2.5 p-2.5 rounded-lg border text-xs cursor-pointer transition-colors bg-theme-surface-secondary/40 border-theme-border hover:bg-theme-surface-secondary"
-                        >
-                          <input
-                            type="checkbox"
-                            checked={checked}
-                            onChange={() => toggleFunction(t, opt.id)}
-                            className="mt-0.5 rounded text-indigo-600"
-                          />
-                          <span>
-                            <span className="block font-semibold">{opt.label}</span>
-                            <span className="block text-[11px] text-theme-text-muted mt-0.5">{opt.desc}</span>
-                          </span>
-                        </label>
-                      );
-                    })}
-                  </div>
+                  <AiFunctionPicker
+                    idPrefix={`fn-${t.id}`}
+                    options={functionOptions}
+                    selected={t.ai_functions}
+                    otherText={t.ai_function_other}
+                    onToggle={(fnId) => toggleFunction(t, fnId)}
+                    onOtherChange={(text) => update(t.id, { ai_function_other: text })}
+                  />
                 </div>
 
                 <div>

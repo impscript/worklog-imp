@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Target, Clock, CheckCircle2, Lightbulb, ArrowRight, Workflow, Bot, Zap, Check } from 'lucide-react';
+import { Target, Clock, CheckCircle2, ArrowRight, Workflow, Bot, Zap, Check } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import type { AiHubTab } from './aiHubTabs';
 import { LIFECYCLE_STEPS, type LifecycleStepId } from './aiLifecycleSteps';
@@ -21,7 +21,7 @@ const RUBRIC = [
 
 const FACTS: Partial<Record<LifecycleStepId, { label: string; value: string }[]>> = {
   execution: [
-    { label: 'ระยะสัญญา', value: 'Sandbox 1–3 เดือน' },
+    { label: 'ระยะสัญญา', value: 'Sandbox 1–3 เดือน (รอบมาตรฐาน 90 วัน ในกลุ่ม Seed Pool)' },
     { label: 'ที่ต้องบันทึก', value: 'ชั่วโมงที่ประหยัดได้จริงและภารกิจที่ทำร่วมกับ AI ใน Daily Worklog' },
     { label: 'หลักการ', value: 'ตรวจผลลัพธ์จาก AI ทุกครั้งก่อนส่งมอบงาน (Human-in-the-loop)' },
   ],
@@ -116,6 +116,10 @@ function PackagePicker() {
           );
         })}
       </div>
+
+      <p className="mt-5 text-center text-xs text-slate-500">
+        ขั้นต่ำ 2 ที่นั่งต่อองค์กร (นับรวมทั้งสองแพ็กเกจ) · ราคาไม่รวมภาษี · Claude Team ไม่นำข้อมูลองค์กรไปเทรนโมเดล
+      </p>
     </div>
   );
 }
@@ -187,9 +191,6 @@ export default function AiLifecycleGuide({ isAdmin, onNavigate }: AiLifecycleGui
             <h4 className="text-sm font-bold text-theme-text">
               ขั้นที่ {step.stepNumber}: {step.title}
             </h4>
-            {step.pillar3T.name !== 'Trust' && (
-              <span className={cn('px-2.5 py-0.5 rounded-full text-[11px] font-bold border', step.pillar3T.badgeClass)}>{step.pillar3T.name}</span>
-            )}
           </div>
           <p className="text-[11px] text-theme-text-muted -mt-2">
             ผู้รับผิดชอบ: <strong className="text-theme-text">{step.who}</strong>
@@ -260,16 +261,6 @@ export default function AiLifecycleGuide({ isAdmin, onNavigate }: AiLifecycleGui
                 </div>
               ))}
             </dl>
-          )}
-
-          {step.pillar3T.name !== 'Trust' && (
-            <div className="p-3.5 rounded-xl border border-purple-500/20 bg-purple-500/5 flex items-start gap-2.5">
-              <Lightbulb size={15} className="text-purple-500 shrink-0 mt-0.5" />
-              <div>
-                <span className="text-xs font-bold text-purple-600 dark:text-purple-400">หลักการ 3Ts: {step.pillar3T.name}</span>
-                <p className="text-[11px] text-theme-text-muted mt-0.5 leading-relaxed">{step.pillar3T.desc}</p>
-              </div>
-            </div>
           )}
 
           {canJump && step.tabTarget && (

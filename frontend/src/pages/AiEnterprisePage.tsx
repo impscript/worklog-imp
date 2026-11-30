@@ -5,7 +5,7 @@ import {
   FileCheck2, Building2, Sliders, Search,
   RotateCcw, Check, ShieldAlert,
   ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Laptop, Layers, Compass, Bot,
-  User, Globe, Activity, Send, Calculator, FlaskConical, ClipboardCheck, LockKeyhole
+  User, Globe, Activity, Send, Calculator
 } from 'lucide-react';
 import AppLayout from '../components/layout/AppLayout';
 import AiHubNav from '../components/ai-enterprise/AiHubNav';
@@ -32,6 +32,7 @@ import AiLifecycleGuide from '../components/ai-enterprise/AiLifecycleGuide';
 import AiTeamMemberPicker, { type AiTeamMember } from '../components/ai-enterprise/AiTeamMemberPicker';
 import AiUseCaseEditor from '../components/ai-enterprise/AiUseCaseEditor';
 import AiRequestSummary, { AiValueEstimateBox } from '../components/ai-enterprise/AiRequestSummary';
+import { AI_FUNCTION_OPTIONS } from '../components/ai-enterprise/aiFunctionOptions';
 import AiSupervisorPicker, { type AiSupervisor } from '../components/ai-enterprise/AiSupervisorPicker';
 import {
   buildLegacyFields,
@@ -125,14 +126,6 @@ export interface AiMonthlyReport {
   coe_decision: 'maintain' | 'scale' | 'warning' | 'revoke';
   created_at: string;
 }
-
-const AI_FUNCTION_OPTIONS = [
-  { id: 'synthesis', label: 'วิเคราะห์/สรุปเอกสารขนาดยาว (Document Synthesis)', desc: 'อ่านและสรุปรายงาน, สัญญา, TOR' },
-  { id: 'coding', label: 'ร่างเนื้อหา/ช่วยเขียนโค้ด (Drafting & Coding)', desc: 'เขียนโปรแกรม, เขียนอีเมล, สรุปข่าว' },
-  { id: 'translation', label: 'แปลภาษา & ปรับน้ำเสียง (Translation & Refinement)', desc: 'แปลเอกสารทางเทคนิค, เอกสารราชการ' },
-  { id: 'data_analysis', label: 'สกัดข้อมูล & วิเคราะห์สถิติ (Data Extraction)', desc: 'แปลงไฟล์ PDF/ภาพเป็นตาราง, หาความผิดปกติ' },
-  { id: 'automation', label: 'สร้าง Agent อัตโนมัติ (Autonomous Workflow)', desc: 'เชื่อมต่อ n8n, API, บ็อตตอบคำถาม' }
-];
 
 function splitDepartmentName(dept: string): { main: string; sub: string } {
   if (!dept) return { main: '', sub: '' };
@@ -1149,9 +1142,13 @@ export default function AiEnterprisePage() {
       }
 
       if (dbError) {
-        const needsMigration = /use_cases|supervisor_/.test(dbError);
+        const migrationHint = /allow_partial_allocation/.test(dbError)
+          ? ' (ต้องรัน migration 20261201110000 ก่อน)'
+          : /use_cases|supervisor_/.test(dbError)
+            ? ' (ต้องรัน migration 20261112090000 ก่อน)'
+            : '';
         showToast(
-          `ยังไม่ได้บันทึกลงฐานข้อมูล: ${dbError}${needsMigration ? ' (ต้องรัน migration 20261112090000 ก่อน)' : ''} คำขอแสดงในหน้านี้ชั่วคราวเท่านั้น`,
+          `ยังไม่ได้บันทึกลงฐานข้อมูล: ${dbError}${migrationHint} คำขอแสดงในหน้านี้ชั่วคราวเท่านั้น`,
           'warning',
           9000
         );
@@ -3782,96 +3779,6 @@ export default function AiEnterprisePage() {
               {/* Lifecycle: request → CoE review → use → monthly report */}
               <AiLifecycleGuide isAdmin={isAdmin} onNavigate={setActiveTab} />
 
-              {/* Three working rules, one panel */}
-              <div className="rounded-2xl border border-theme-border/70 bg-theme-surface shadow-sm overflow-hidden">
-                <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-theme-border/60">
-                  {[
-                    {
-                      icon: FlaskConical,
-                      tone: 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400',
-                      title: 'Sandbox 90 วัน (Seed Pool)',
-                      body: 'สิทธิ์เริ่มต้นจะถูกจัดสรรในกลุ่ม Seed Pool เป็นเวลา 90 วัน เพื่อทดสอบความคุ้มค่าจริงตามตัวชี้วัดที่ระบุในแบบฟอร์มขอใช้งาน AI',
-                    },
-                    {
-                      icon: ClipboardCheck,
-                      tone: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
-                      title: 'รายงานผลสัมฤทธิ์รายเดือน',
-                      body: 'ส่งรายงานผลสัมฤทธิ์ทุกวันที่ 25 ของเดือน และพิจารณาเป็นรายเดือน หากเดือนที่ผ่านมาไม่ได้ใช้งานเลย CoE จะระงับสิทธิ์',
-                    },
-                    {
-                      icon: LockKeyhole,
-                      tone: 'bg-rose-500/10 text-rose-600 dark:text-rose-400',
-                      title: 'Zero Data Retention & PDPA',
-                      body: 'Claude Team จะไม่นำข้อมูลองค์กรไปเทรนโมเดล และต้องปกปิด (Masking) ข้อมูลส่วนบุคคลก่อนส่งเสมอ',
-                    },
-                  ].map((rule, i) => (
-                    <div key={rule.title} className="p-5 flex items-start gap-3.5">
-                      <span className={cn('w-11 h-11 rounded-xl flex items-center justify-center shrink-0', rule.tone)}>
-                        <rule.icon size={22} />
-                      </span>
-                      <div className="min-w-0">
-                        <p className="text-[10px] font-bold uppercase tracking-widest text-theme-text-muted">ข้อ {i + 1}</p>
-                        <h4 className="text-sm font-bold text-theme-text mt-0.5">{rule.title}</h4>
-                        <p className="text-xs text-theme-text-muted leading-relaxed mt-1.5">{rule.body}</p>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              {/* Package comparison: the two Claude Team seats */}
-              <div className="space-y-3">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-theme-text flex items-center gap-1.5">
-                  <ShieldCheck size={16} className="text-emerald-500" />
-                  <span>ตารางเปรียบเทียบแพ็กเกจ Claude Team ที่ขอใช้ได้</span>
-                </h3>
-
-                <div className="overflow-x-auto border border-theme-border/60 rounded-xl">
-                  <table className="w-full text-left border-collapse text-xs">
-                    <thead>
-                      <tr className="border-b border-theme-border bg-theme-surface-secondary text-theme-text-muted font-semibold">
-                        <th className="py-2.5 px-4">หัวข้อ</th>
-                        {AI_PLAN_IDS.map((id) => (
-                          <th key={id} className="py-2.5 px-4 text-center">{AI_PLANS[id].name}</th>
-                        ))}
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-theme-border/40">
-                      <tr>
-                        <td className="py-2.5 px-4 font-medium">ราคาต่อที่นั่ง/เดือน (ไม่รวมภาษี)</td>
-                        {AI_PLAN_IDS.map((id) => (
-                          <td key={id} className="py-2.5 px-4 text-center">${AI_PLANS[id].priceAnnualUsd} (รายปี) / ${AI_PLANS[id].priceMonthlyUsd} (รายเดือน)</td>
-                        ))}
-                      </tr>
-                      <tr>
-                        <td className="py-2.5 px-4 font-medium">ปริมาณการใช้งาน</td>
-                        {AI_PLAN_IDS.map((id) => (
-                          <td key={id} className="py-2.5 px-4 text-center">{AI_PLANS[id].usageNote}</td>
-                        ))}
-                      </tr>
-                      <tr>
-                        <td className="py-2.5 px-4 font-medium">ต้องระบุหน้าที่ของ AI (AI JD) ในคำขอ</td>
-                        {AI_PLAN_IDS.map((id) => (
-                          <td key={id} className="py-2.5 px-4 text-center">{AI_PLANS[id].requiresAiJd ? 'ต้อง' : 'ไม่ต้อง'}</td>
-                        ))}
-                      </tr>
-                      <tr>
-                        <td className="py-2.5 px-4 font-medium">ข้อมูลองค์กรถูกนำไปเทรนโมเดล</td>
-                        {AI_PLAN_IDS.map((id) => (
-                          <td key={id} className="py-2.5 px-4 text-center font-bold text-emerald-500">ไม่</td>
-                        ))}
-                      </tr>
-                      <tr>
-                        <td className="py-2.5 px-4 font-medium">ขั้นต่ำของแพ็กเกจ Team</td>
-                        {AI_PLAN_IDS.map((id) => (
-                          <td key={id} className="py-2.5 px-4 text-center">2 ที่นั่งต่อองค์กร (นับรวมทั้งสองแบบ)</td>
-                        ))}
-                      </tr>
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-
               {/* Data Safety Rules Card */}
               <div className="p-5 rounded-xl bg-theme-surface-secondary/50 border border-theme-border space-y-3">
                 <h4 className="text-xs font-bold text-theme-text flex items-center gap-1.5">
@@ -3933,18 +3840,6 @@ export default function AiEnterprisePage() {
                   </div>
                 </div>
 
-                {/* Seat Rotation & Supplier Billing Policy */}
-                <div className="p-4 rounded-xl bg-theme-surface/50 border border-theme-border/60 text-xs text-theme-text-secondary flex flex-col sm:flex-row sm:items-center justify-between gap-3 mt-2">
-                  <div className="space-y-0.5">
-                    <strong className="text-theme-text block">รอบการตัดจ่ายและการจัดสรรสิทธิ์ (Seat Rotation & Billing Cycle):</strong>
-                    <span className="text-[11px] text-theme-text-muted">
-                      ระบบตัดรอบจัดสรรสิทธิ์ทุกวันที่ 15 ของเดือนตามรอบวางบิล Supplier หากสิทธิ์ใดไม่ได้ใช้งานเลยตลอดเดือนที่ผ่านมา สิทธิ์จะถูกระงับและโอนย้ายไปยัง Waiting List
-                    </span>
-                  </div>
-                  <span className="px-2.5 py-1 rounded text-[10px] font-mono font-bold bg-theme-surface-secondary border border-theme-border shrink-0 text-center">
-                    รอบตัดจ่ายทุกวันที่ 15
-                  </span>
-                </div>
               </div>
             </div>
           </div>

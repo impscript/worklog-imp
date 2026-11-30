@@ -14,11 +14,6 @@ export interface StepDetail {
   who: string;
   when: string;
   how: string[];
-  pillar3T: {
-    name: 'Trust' | 'Transparency' | 'Transformation';
-    desc: string;
-    badgeClass: string;
-  };
   sampleMetric: {
     label: string;
     value: string;
@@ -42,13 +37,8 @@ export const LIFECYCLE_STEPS: StepDetail[] = [
       'เลือกแพ็กเกจ: Claude Team Standard สำหรับงานประจำวัน หรือ Claude Team Premium หากใช้งานหนักต่อเนื่องทั้งวัน',
       'เขียนคำบรรยายหน้าที่ของ AI (AI JD) ให้ชัดเจนว่าจะให้ Claude ช่วยงานอะไร (ต้องระบุทุกแพ็กเกจ)',
       'ประเมินเวลาที่ใช้ปัจจุบัน (ชม./สัปดาห์) และคาดการณ์เวลาที่จะประหยัดได้จริง',
-      'กดยืนยันการประเมินความปลอดภัยข้อมูล (ไม่นำ PII / Customer Secrets ป้อนเข้าโมเดล)'
+      'ยืนยันการประเมินความปลอดภัยข้อมูล: ปกปิด (Masking) ข้อมูลส่วนบุคคลก่อนส่งเสมอ และไม่ป้อน PII / Customer Secrets (Claude Team ไม่นำข้อมูลองค์กรไปเทรนโมเดล)'
     ],
-    pillar3T: {
-      name: 'Trust',
-      desc: 'คัดกรองข้อมูลปลอดภัยตามระเบียบ WI-PI-AI-001 ไม่ใช้ข้อมูลลับลูกค้าและปฏิบัติตาม PDPA 100%',
-      badgeClass: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/25'
-    },
     sampleMetric: {
       label: 'แพ็กเกจที่เลือกได้',
       value: 'Standard / Premium',
@@ -67,7 +57,7 @@ export const LIFECYCLE_STEPS: StepDetail[] = [
     actionLabel: 'ดูเกณฑ์และบันทึกคะแนน CoE',
     what: 'คณะกรรมการพิจารณาความคุ้มค่าตาม 4 มิติเชิงลึก เพื่อจัดสรรสิทธิ์ที่มีจำกัดให้เกิดผลลัพธ์สูงสุดต่อองค์กร',
     who: 'คณะกรรมการ AI Center of Excellence (CoE), ทีม Process Improvement และตัวแทน IT',
-    when: 'ประชุมพิจารณาทุกวันที่ 15 ของเดือน เพื่อส่งมอบสิทธิ์เริ่มสัญญาในรอบเดือนถัดไป',
+    when: 'ประชุมพิจารณาทุกวันที่ 15 ของเดือนตามรอบวางบิล Supplier เพื่อส่งมอบสิทธิ์เริ่มสัญญาในรอบเดือนถัดไป',
     how: [
       'มิติที่ 1: ความชัดเจนของปัญหาและ As-Is Process (เต็ม 25 คะแนน)',
       'มิติที่ 2: ความคุ้มค่าทางธุรกิจและเป้าหมายชั่วโมงที่ประหยัดได้ (เต็ม 35 คะแนน)',
@@ -75,11 +65,6 @@ export const LIFECYCLE_STEPS: StepDetail[] = [
       'มิติที่ 4: ความปลอดภัยข้อมูลและความตระหนักด้าน PDPA (เต็ม 20 คะแนน)',
       'เกณฑ์การตัดสิน: ≥ 70 คะแนน อนุมัติสิทธิ์ Sandbox 1-3 เดือน / < 70 ส่งกลับปรับแก้โจทย์'
     ],
-    pillar3T: {
-      name: 'Transparency',
-      desc: 'เกณฑ์การให้คะแนนแบบเปิดเผย ตรวจสอบได้ ทุกแผนกใช้มาตรฐาน 100 คะแนนเดียวกัน',
-      badgeClass: 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border-indigo-500/25'
-    },
     sampleMetric: {
       label: 'เกณฑ์มาตรฐานการอนุมัติ (Pass Benchmark)',
       value: '70 / 100',
@@ -105,11 +90,6 @@ export const LIFECYCLE_STEPS: StepDetail[] = [
       'พนักงานบันทึกชั่วโมงที่ประหยัดได้จริงและภารกิจที่ทำร่วมกับ AI ใน Daily Worklog',
       'รักษาหลักการ Human-in-the-loop: ตรวจสอบความถูกต้องของผลลัพธ์จาก AI ทุกครั้งก่อนส่งมอบงานจริง'
     ],
-    pillar3T: {
-      name: 'Transformation',
-      desc: 'Transform Me: พนักงานยกระดับตนเอง เรียนรู้ Prompt Engineering และเพิ่ม Productivity จริง',
-      badgeClass: 'bg-purple-500/10 text-purple-600 dark:text-purple-400 border-purple-500/25'
-    },
     sampleMetric: {
       label: 'เวลาที่ประหยัดได้จริงเฉลี่ยต่อคน',
       value: '8.4 ชม./สัปดาห์',
@@ -135,11 +115,6 @@ export const LIFECYCLE_STEPS: StepDetail[] = [
       'CoE ทบทวนผลงาน: อัตราการใช้งานสม่ำเสมอ -> คงสิทธิ์ / สร้างผลงานโดดเด่น -> ขยายผล Scale',
       'พิจารณาเป็นรายเดือน: หากเดือนที่ผ่านมาไม่ได้ใช้งานเลย สิทธิ์จะถูกระงับและโอนให้ทีมใน Waiting List'
     ],
-    pillar3T: {
-      name: 'Transformation',
-      desc: 'Transform Us: แบ่งปัน Use Case ที่สำเร็จให้เพื่อนร่วมงาน และหมุนเวียนทรัพยากรให้เกิดประโยชน์สูงสุด',
-      badgeClass: 'bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/25'
-    },
     sampleMetric: {
       label: 'อัตราการหมุนเวียนสิทธิ์คุ้มค่า (Seat Health)',
       value: '91.8%',

@@ -1,4 +1,5 @@
 import type { AiTeamMember } from './AiTeamMemberPicker';
+import { OTHER_FUNCTION_ID } from './aiFunctionOptions';
 
 export type FrequencyUnit = 'day' | 'week' | 'month';
 export type EstimateBasis = 'measured' | 'sandbox' | 'experience';
@@ -10,6 +11,8 @@ export interface AiUseCase {
   owner_key: string;
   as_is_process: string;
   ai_functions: string[];
+  /** Free text for the "other" choice in ai_functions. */
+  ai_function_other: string;
   frequency_count: number;
   frequency_unit: FrequencyUnit;
   minutes_before: number;
@@ -71,6 +74,7 @@ export function emptyUseCase(ownerKey = ''): AiUseCase {
     owner_key: ownerKey,
     as_is_process: '',
     ai_functions: [],
+    ai_function_other: '',
     frequency_count: 1,
     frequency_unit: 'week',
     minutes_before: 60,
@@ -160,6 +164,9 @@ export function validateUseCase(t: AiUseCase, members: AiTeamMember[], index: nu
   }
   if (t.ai_functions.length === 0) {
     issues.push({ code: 'task-functions', message: `${label}: กรุณาเลือกอย่างน้อย 1 อย่างที่ให้ AI ช่วย`, targetId: target });
+  }
+  if (t.ai_functions.includes(OTHER_FUNCTION_ID) && !t.ai_function_other.trim()) {
+    issues.push({ code: 'task-function-other', message: `${label}: กรุณาระบุสิ่งที่ให้ AI ช่วยในช่อง "อื่นๆ"`, targetId: target });
   }
   if (!(t.frequency_count > 0)) {
     issues.push({ code: 'task-frequency', message: `${label}: ความถี่ต้องมากกว่า 0`, targetId: target });
@@ -403,7 +410,14 @@ export function buildLegacyFields(tasks: AiUseCase[], members: AiTeamMember[]): 
     as_is_process,
     work_frequency,
     as_is_hours_per_week: summary.hoursBeforePerWeek,
-    ai_functions: Array.from(new Set(tasks.flatMap((t) => t.ai_functions))),
+    // 'other' is replaced by what the requester typed so legacy readers of ai_functions see real text
+    ai_functions: Array.from(
+      new Set(
+        tasks.flatMap((t) =>
+          t.ai_functions.map((id) => (id === OTHER_FUNCTION_ID ? `อื่นๆ: ${t.ai_function_other.trim()}` : id))
+        )
+      )
+    ),
     target_hours_saved_per_week: summary.hoursSavedPerWeek,
   };
 }
@@ -414,6 +428,7 @@ export function serializeUseCases(tasks: AiUseCase[]) {
     ...t,
     title: t.title.trim(),
     as_is_process: t.as_is_process.trim(),
+    ai_function_other: t.ai_functions.includes(OTHER_FUNCTION_ID) ? t.ai_function_other.trim() : '',
     hours_before_per_week: round2(hoursBeforePerWeek(t)),
     hours_saved_per_week: round2(hoursSavedPerWeek(t)),
     basis_factor: basisFactor(t.basis),
