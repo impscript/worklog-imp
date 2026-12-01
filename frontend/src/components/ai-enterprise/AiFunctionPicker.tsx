@@ -128,7 +128,7 @@ export default function AiFunctionPicker({ idPrefix, options, selected, otherTex
                 onClick={() => setTab(g)}
                 className={cn(
                   'shrink-0 inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium cursor-pointer transition-colors',
-                  active ? 'bg-theme-text text-theme-surface' : 'text-theme-text-muted hover:bg-theme-surface-secondary hover:text-theme-text'
+                  active ? 'bg-indigo-600 text-white' : 'text-theme-text-muted hover:bg-theme-surface-secondary hover:text-theme-text'
                 )}
               >
                 {g === ALL_TAB ? 'ทั้งหมด' : AI_FUNCTION_GROUP_SHORT[g] ?? g}

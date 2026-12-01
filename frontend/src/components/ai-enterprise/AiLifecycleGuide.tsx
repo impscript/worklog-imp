@@ -39,19 +39,19 @@ const PLAN_ROUTE_ID = { team_standard: 'subscription_team', team_premium: 'subsc
 const PLAN_LOOK: Record<AiPlanId, { icon: typeof Bot; iconBox: string; accent: string; button: string; ring: string; ribbon: string; ribbonText: string }> = {
   team_standard: {
     icon: Bot,
-    iconBox: 'bg-indigo-50 text-indigo-600',
-    accent: 'text-indigo-600',
+    iconBox: 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400',
+    accent: 'text-indigo-600 dark:text-indigo-400',
     button: 'bg-indigo-600 text-white',
-    ring: 'border-slate-200',
-    ribbon: 'bg-indigo-50 text-indigo-700 border-indigo-200',
+    ring: 'border-theme-border',
+    ribbon: 'bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 border-indigo-500/30',
     ribbonText: 'เริ่มต้นแนะนำ',
   },
   team_premium: {
     icon: Zap,
-    iconBox: 'bg-violet-50 text-violet-600',
-    accent: 'text-violet-600',
+    iconBox: 'bg-violet-500/10 text-violet-600 dark:text-violet-400',
+    accent: 'text-violet-600 dark:text-violet-400',
     button: 'bg-violet-600 text-white',
-    ring: 'border-violet-300 shadow-lg shadow-violet-500/10',
+    ring: 'border-violet-500/50 shadow-lg shadow-violet-500/10',
     ribbon: 'bg-violet-600 text-white border-violet-600',
     ribbonText: 'สำหรับงานหนัก',
   },
@@ -60,11 +60,11 @@ const PLAN_LOOK: Record<AiPlanId, { icon: typeof Bot; iconBox: string; accent: s
 /** Product-style comparison of the two packages: white cards side by side, price first. */
 function PackagePicker() {
   return (
-    <div className="lg:col-span-5 rounded-2xl bg-white p-5 sm:p-7 text-slate-900">
+    <div className="lg:col-span-5 rounded-2xl bg-theme-surface p-5 sm:p-7 text-theme-text">
       <div className="text-center max-w-xl mx-auto">
         <p className="text-[11px] font-bold uppercase tracking-widest text-indigo-600">เลือกแพ็กเกจให้ตรงกับงาน</p>
-        <h5 className="mt-1.5 text-xl sm:text-2xl font-bold tracking-tight text-slate-900">สองแพ็กเกจ เลือกตามลักษณะการใช้งานของคุณ</h5>
-        <p className="mt-1.5 text-xs sm:text-sm text-slate-500">ทุกคำขอต้องระบุหน้าที่ของ AI (AI JD) ให้ชัดเจน ไม่ว่าจะเลือกแพ็กเกจใด</p>
+        <h5 className="mt-1.5 text-xl sm:text-2xl font-bold tracking-tight text-theme-text">สองแพ็กเกจ เลือกตามลักษณะการใช้งานของคุณ</h5>
+        <p className="mt-1.5 text-xs sm:text-sm text-theme-text-muted">ทุกคำขอต้องระบุหน้าที่ของ AI (AI JD) ให้ชัดเจน ไม่ว่าจะเลือกแพ็กเกจใด</p>
       </div>
 
       <div className="mt-6 grid grid-cols-1 md:grid-cols-2 gap-5">
@@ -74,7 +74,7 @@ function PackagePicker() {
           const Icon = look.icon;
           const route = LICENSING_ROUTES.find((r) => r.id === PLAN_ROUTE_ID[planId]);
           return (
-            <article key={planId} className={cn('relative flex flex-col rounded-2xl border-2 bg-white p-5 sm:p-6', look.ring)}>
+            <article key={planId} className={cn('relative flex flex-col rounded-2xl border-2 bg-theme-surface p-5 sm:p-6', look.ring)}>
               <span className={cn('absolute -top-3 left-5 px-3 py-0.5 rounded-full border text-[11px] font-bold', look.ribbon)}>{look.ribbonText}</span>
 
               <div className="flex items-center gap-3">
@@ -82,31 +82,31 @@ function PackagePicker() {
                   <Icon size={22} />
                 </span>
                 <div className="min-w-0">
-                  <h6 className="text-base font-bold text-slate-900 leading-tight">{plan.name}</h6>
-                  <p className="text-xs text-slate-500">{plan.tagline}</p>
+                  <h6 className="text-base font-bold text-theme-text leading-tight">{plan.name}</h6>
+                  <p className="text-xs text-theme-text-muted">{plan.tagline}</p>
                 </div>
               </div>
 
               <div className="mt-5">
                 <div className="flex items-baseline gap-1.5">
-                  <span className="text-4xl font-extrabold tracking-tight text-slate-900 tabular-nums">{formatUsd(plan.priceAnnualUsd)}</span>
-                  <span className="text-sm text-slate-500">/ ที่นั่ง / เดือน</span>
+                  <span className="text-4xl font-extrabold tracking-tight text-theme-text tabular-nums">{formatUsd(plan.priceAnnualUsd)}</span>
+                  <span className="text-sm text-theme-text-muted">/ ที่นั่ง / เดือน</span>
                 </div>
-                <p className="mt-1 text-xs text-slate-500">
+                <p className="mt-1 text-xs text-theme-text-muted">
                   วางบิลรายปี · หรือ {formatUsd(plan.priceMonthlyUsd)} / เดือน หากวางบิลรายเดือน
                 </p>
               </div>
 
-              <p className={cn('mt-4 inline-flex self-start rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold', look.accent)}>{plan.usageNote}</p>
+              <p className={cn('mt-4 inline-flex self-start rounded-full bg-theme-surface-secondary px-3 py-1 text-xs font-semibold', look.accent)}>{plan.usageNote}</p>
 
-              <p className="mt-4 text-sm text-slate-600 leading-relaxed">
-                <span className="font-semibold text-slate-900">เหมาะกับ </span>
+              <p className="mt-4 text-sm text-theme-text-secondary leading-relaxed">
+                <span className="font-semibold text-theme-text">เหมาะกับ </span>
                 {plan.bestFor}
               </p>
 
-              <ul className="mt-4 space-y-2 border-t border-slate-100 pt-4">
+              <ul className="mt-4 space-y-2 border-t border-theme-border/60 pt-4">
                 {(route?.pros ?? []).map((pro) => (
-                  <li key={pro} className="flex items-start gap-2.5 text-sm text-slate-700 leading-snug">
+                  <li key={pro} className="flex items-start gap-2.5 text-sm text-theme-text leading-snug">
                     <span className={cn('mt-0.5 w-5 h-5 rounded-full flex items-center justify-center shrink-0', look.button)}>
                       <Check size={12} strokeWidth={3} />
                     </span>
@@ -119,7 +119,7 @@ function PackagePicker() {
         })}
       </div>
 
-      <p className="mt-5 text-center text-xs text-slate-500">
+      <p className="mt-5 text-center text-xs text-theme-text-muted">
         ขั้นต่ำ 2 ที่นั่งต่อองค์กร (นับรวมทั้งสองแพ็กเกจ) · ราคาไม่รวมภาษี · Claude Team ไม่นำข้อมูลองค์กรไปเทรนโมเดล
       </p>
     </div>

@@ -62,21 +62,21 @@ export default function AiSupervisorPicker({ value, onChange, blockedEmpIds, blo
 
   if (value) {
     return (
-      <div className="relative flex items-center justify-between gap-3 p-3.5 pl-5 rounded-2xl border border-slate-200 bg-white shadow-sm text-xs overflow-hidden">
+      <div className="relative flex items-center justify-between gap-3 p-3.5 pl-5 rounded-2xl border border-theme-border bg-theme-surface shadow-sm text-xs overflow-hidden">
         <span aria-hidden="true" className="absolute inset-y-0 left-0 w-1.5 bg-gradient-to-b from-indigo-500 to-violet-500" />
         <div className="flex items-center gap-3 min-w-0">
           <span className="relative w-11 h-11 rounded-full bg-gradient-to-br from-indigo-500 to-violet-500 text-white text-base font-bold inline-flex items-center justify-center shrink-0">
             {value.name.trim().charAt(0)}
-            <span className="absolute -bottom-0.5 -right-0.5 w-5 h-5 rounded-full bg-emerald-500 border-2 border-white inline-flex items-center justify-center">
+            <span className="absolute -bottom-0.5 -right-0.5 w-5 h-5 rounded-full bg-emerald-500 border-2 border-theme-surface inline-flex items-center justify-center">
               <UserCheck size={10} strokeWidth={3} />
             </span>
           </span>
           <div className="min-w-0">
             <div className="flex items-center gap-2 min-w-0">
-              <span className="text-sm font-bold text-slate-900 truncate">{value.name}</span>
-              <span className="shrink-0 px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-[10px] font-bold">หัวหน้างาน</span>
+              <span className="text-sm font-bold text-theme-text truncate">{value.name}</span>
+              <span className="shrink-0 px-2 py-0.5 rounded-full bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 text-[10px] font-bold">หัวหน้างาน</span>
             </div>
-            <div className="mt-0.5 text-[11px] text-slate-500 truncate">
+            <div className="mt-0.5 text-[11px] text-theme-text-muted truncate">
               {value.emp_id ? `รหัส ${value.emp_id} · ` : ''}
               {value.department}
               {value.position ? ` · ${value.position}` : ''}
@@ -89,7 +89,7 @@ export default function AiSupervisorPicker({ value, onChange, blockedEmpIds, blo
         <button
           type="button"
           onClick={() => onChange(null)}
-          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-600 hover:text-rose-600 hover:border-rose-200 hover:bg-rose-50 cursor-pointer shrink-0 transition-colors"
+          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-theme-border bg-theme-surface text-xs font-medium text-theme-text-secondary hover:text-rose-600 dark:hover:text-rose-300 hover:border-rose-500/40 hover:bg-rose-500/10 cursor-pointer shrink-0 transition-colors"
         >
           <X size={13} /> เปลี่ยน
         </button>
