@@ -235,6 +235,8 @@ export default function AiAdminAccounts({
   const [view, setView] = useState<View>('queue');
   const [openIssueId, setOpenIssueId] = useState<string | null>(null);
   const [reasonFor, setReasonFor] = useState<{ seatId: string; kind: 'suspended' | 'revoked' } | null>(null);
+  // seat (revoked) the admin chose to issue again
+  const [reissueFor, setReissueFor] = useState<string | null>(null);
   const [busySeat, setBusySeat] = useState<string | null>(null);
   const [statusFilter, setStatusFilter] = useState<'all' | AiSeatStatus>('all');
   const [planFilter, setPlanFilter] = useState<'all' | AiPlanId>('all');
@@ -296,8 +298,13 @@ export default function AiAdminAccounts({
           </button>
         )}
         {seat.status !== 'revoked' && (
-          <button type="button" disabled={busy} className={cn(btn, 'text-rose-700 dark:text-rose-300')} onClick={() => setReasonFor({ seatId: seat.id, kind: 'revoked' })}>
+          <button type="button" disabled={busy} className={cn(btn, 'text-rose-700 dark:text-rose-300')} onClick={() => { setReissueFor(null); setReasonFor({ seatId: seat.id, kind: 'revoked' }); }}>
             <Ban size={12} /> เพิกถอน
+          </button>
+        )}
+        {seat.status === 'revoked' && requests.some((r) => r.id === seat.request_id) && (
+          <button type="button" disabled={busy} className={btn} onClick={() => { setReasonFor(null); setReissueFor(reissueFor === seat.id ? null : seat.id); }}>
+            <KeyRound size={12} /> ออกบัญชีใหม่
           </button>
         )}
       </div>
@@ -448,7 +455,7 @@ export default function AiAdminAccounts({
                     return (
                       <FragmentRow
                         key={s.id}
-                        open={reasonOpen}
+                        open={reasonOpen || reissueFor === s.id}
                         colSpan={8}
                         summary={
                           <>
@@ -486,13 +493,24 @@ export default function AiAdminAccounts({
                           </>
                         }
                         detail={
-                          reasonFor && (
-                            <ReasonPanel
-                              kind={reasonFor.kind}
-                              busy={busySeat === s.id}
-                              onConfirm={(note) => void changeStatus(s, reasonFor.kind, note)}
-                              onCancel={() => setReasonFor(null)}
-                            />
+                          reissueFor === s.id ? (
+                            (() => {
+                              const req = requests.find((r) => r.id === s.request_id);
+                              if (!req) return null;
+                              // only this person is offered: everyone else on the request counts as handled
+                              const everyone = asArray<AiTeamMember>(req.team_members).map(memberKey);
+                              const handled = new Set(everyone.filter((k) => k !== s.emp_id));
+                              return <IssuePanel request={req} takenKeys={handled} now={now} onIssue={onIssue} onClose={() => setReissueFor(null)} />;
+                            })()
+                          ) : (
+                            reasonFor && (
+                              <ReasonPanel
+                                kind={reasonFor.kind}
+                                busy={busySeat === s.id}
+                                onConfirm={(note) => void changeStatus(s, reasonFor.kind, note)}
+                                onCancel={() => setReasonFor(null)}
+                              />
+                            )
                           )
                         }
                       />

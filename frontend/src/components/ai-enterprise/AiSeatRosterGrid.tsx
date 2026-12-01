@@ -41,6 +41,8 @@ interface AiRequestForRoster {
   requested_seats: number;
   ai_tool?: string;
   team_members?: AiTeamMember[];
+  /** People whose Claude account was revoked (employee code, or name when there is no code). Their slot is free again. */
+  released_members?: string[];
   monthly_reports?: Array<{
     month: string;
     actual_active_days?: number;
@@ -114,7 +116,10 @@ export default function AiSeatRosterGrid({
         healthStatus = activeDays >= 1 ? 'healthy' : 'risk';
       }
 
-      members.forEach(member => {
+      const released = new Set(req.released_members || []);
+      members
+        .filter(member => !released.has(member.emp_id || member.name))
+        .forEach(member => {
         if (currentSlot <= totalQuota) {
           list.push({
             slotNumber: currentSlot,

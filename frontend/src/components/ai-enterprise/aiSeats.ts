@@ -212,15 +212,21 @@ export interface AwaitingRequest<T> {
   taken: Set<string>;
 }
 
-/** Approved requests that still have people without an account, oldest first. */
+/**
+ * Approved requests that still have people who never received an account, oldest first.
+ * Someone whose account was revoked is not waiting: the admin withdrew it on purpose, so they stay out of the queue
+ * until the admin chooses "issue again" on that seat in the registry.
+ */
 export function awaitingAccountRequests<
   T extends { id: string; status: string; created_at: string; requester_name: string; department: string; team_members?: unknown }
 >(requests: T[], seats: AiSeat[]): AwaitingRequest<T>[] {
   return requests
     .filter((r) => r.status === 'approved_sandbox')
     .map((request) => {
-      const live = seats.filter((s) => s.request_id === request.id && s.status !== 'revoked');
-      const taken = new Set(live.map((s) => s.emp_id));
+      const mine = seats.filter((s) => s.request_id === request.id);
+      const live = mine.filter((s) => s.status !== 'revoked');
+      // every seat ever issued for this request counts as handled, revoked ones included
+      const taken = new Set(mine.map((s) => s.emp_id));
       const listed = asArray<AiTeamMember>(request.team_members);
       const people: AiTeamMember[] =
         listed.length > 0 ? listed : [{ emp_id: '', name: request.requester_name, department: request.department, is_lead: true }];
@@ -229,6 +235,16 @@ export function awaitingAccountRequests<
     })
     .filter((q) => q.waiting.length > 0)
     .sort((a, b) => new Date(a.request.created_at).getTime() - new Date(b.request.created_at).getTime());
+}
+
+/**
+ * People of one request whose account was revoked and who have no live account since. Keyed like the roster does:
+ * employee code, or the name when the seat has no code. Someone issued again (a live seat exists) is not released.
+ */
+export function releasedMembers(seatsOfRequest: AiSeat[]): string[] {
+  const key = (s: AiSeat) => s.emp_id || s.member_name;
+  const live = new Set(seatsOfRequest.filter((s) => s.status !== 'revoked').map(key));
+  return Array.from(new Set(seatsOfRequest.filter((s) => s.status === 'revoked' && !live.has(key(s))).map(key)));
 }
 
 export interface SeatCostSummary {

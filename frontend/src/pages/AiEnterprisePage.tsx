@@ -19,6 +19,7 @@ import {
   WEEKS_PER_MONTH,
   awaitingAccountRequests,
   findGhostSeats,
+  releasedMembers,
   memberLatestUsage,
   monthKey,
   requestIsIdle,
@@ -622,6 +623,14 @@ export default function AiEnterprisePage() {
     }
   }, [activeEvalRequestId, applyEvaluationData, evaluations]);
 
+  // Seats still held by a request: what it asked for minus the people whose account was revoked
+  const releasedCount = useMemo(() => {
+    const m = new Map<string, number>();
+    requests.forEach((r) => m.set(r.id, releasedMembers(seats.filter((s) => s.request_id === r.id)).length));
+    return m;
+  }, [requests, seats]);
+  const heldSeats = useCallback((r: AiRequest) => Math.max(0, (r.requested_seats || 1) - (releasedCount.get(r.id) || 0)), [releasedCount]);
+
   // Memoized requests for the 20-seat interactive roster
   const requestsForRoster = useMemo(() => {
     return requests.map(r => ({
@@ -634,6 +643,8 @@ export default function AiEnterprisePage() {
       requested_seats: r.requested_seats,
       ai_tool: AI_PLANS[normalizePlan(r.tier)].name,
       team_members: r.team_members,
+      // revoked and not issued again: the slot goes back to the pool
+      released_members: releasedMembers(seats.filter((s) => s.request_id === r.id)),
       monthly_reports: requestUsageByMonth(
         asArray<AiTeamMember>(r.team_members).map((m) => m.emp_id),
         r.department,
@@ -644,13 +655,13 @@ export default function AiEnterprisePage() {
         hours_saved_monthly: Math.round(u.hoursSaved)
       }))
     }));
-  }, [requests, deptUsage]);
+  }, [requests, deptUsage, seats]);
 
   // Calculations for Metrics Dashboard
   const metrics = useMemo(() => {
     const totalRequests = requests.length;
     const approvedRequests = requests.filter(r => r.status === 'approved_sandbox' || r.status === 'completed');
-    const totalAllocatedSeats = approvedRequests.reduce((sum, r) => sum + (r.requested_seats || 1), 0);
+    const totalAllocatedSeats = approvedRequests.reduce((sum, r) => sum + heldSeats(r), 0);
     
     // Total Hours Saved / Week
     // From the monthly department reports once any exist, otherwise the hours the requests promised
@@ -679,7 +690,7 @@ export default function AiEnterprisePage() {
       monthlyCostSavings,
       deptMap
     };
-  }, [requests, deptUsage]);
+  }, [requests, deptUsage, heldSeats]);
 
   // Effective Perspective derived from user session if set to 'auto'
   const effectivePerspective: 'my_impact' | 'department' | 'enterprise_coe' = useMemo(() => {
@@ -973,7 +984,7 @@ export default function AiEnterprisePage() {
   // Department Metrics (Team Productivity)
   const deptMetrics = useMemo(() => {
     const approved = myDeptRequests.filter(r => r.status === 'approved_sandbox' || r.status === 'completed');
-    const allocatedSeats = approved.reduce((sum, r) => sum + (r.requested_seats || 1), 0);
+    const allocatedSeats = approved.reduce((sum, r) => sum + heldSeats(r), 0);
     const deptName = myDeptRequests[0]?.department || sessionUser?.department || '';
     const deptReports = deptUsage.filter(rep => sameDepartment(rep.department, deptName));
     const weeklyHours = deptReports.length > 0
@@ -992,7 +1003,7 @@ export default function AiEnterprisePage() {
       pendingCount,
       approvedCount: approved.length
     };
-  }, [myDeptRequests, deptUsage, sessionUser?.department]);
+  }, [myDeptRequests, deptUsage, sessionUser?.department, heldSeats]);
 
   // Filtered requests list
   const filteredRequests = useMemo(() => {
