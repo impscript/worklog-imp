@@ -215,6 +215,8 @@ export default function AiEnterprisePage() {
   const [formDept, setFormDept] = useState(sessionUser?.department || '');
   const [formPosition, setFormPosition] = useState(sessionUser?.position || '');
   const [formSeats, setFormSeats] = useState(1);
+  // What is typed in the seats box. Kept as text so the field can be emptied while typing a new number.
+  const [seatsDraft, setSeatsDraft] = useState<string | null>(null);
   const [formTeamMembers, setFormTeamMembers] = useState<AiTeamMember[]>(() => {
     if (sessionUser) {
       return [
@@ -2977,8 +2979,19 @@ export default function AiEnterprisePage() {
                           type="number"
                           min="1"
                           max="10"
-                          value={formSeats}
-                          onChange={(e) => setFormSeats(Number(e.target.value))}
+                          inputMode="numeric"
+                          value={seatsDraft ?? String(formSeats)}
+                          onChange={(e) => {
+                            const raw = e.target.value;
+                            setSeatsDraft(raw);
+                            const n = parseInt(raw, 10);
+                            if (Number.isFinite(n) && n >= 1) setFormSeats(n);
+                          }}
+                          onBlur={() => {
+                            // Leaving the box with nothing (or 0) valid typed restores the last good number
+                            setSeatsDraft(null);
+                            setFormSeats((n) => Math.min(Math.max(n, 1), 10));
+                          }}
                           className="w-full text-xs py-2 px-3 rounded-lg bg-theme-surface-secondary border border-theme-border text-theme-text font-mono font-bold focus:outline-none focus:border-indigo-500"
                         />
                       </div>
