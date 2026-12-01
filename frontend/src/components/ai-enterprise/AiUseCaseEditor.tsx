@@ -16,6 +16,7 @@ import {
   type AiUseCase,
   type EstimateBasis,
   type FrequencyUnit,
+  type UseCaseMode,
 } from './aiRequestForm';
 import type { AiFunctionOption } from './aiFunctionOptions';
 import AiFunctionPicker from './AiFunctionPicker';
@@ -42,6 +43,15 @@ const UNIT_OPTION_LABEL: Record<FrequencyUnit, string> = {
 const INPUT =
   'w-full text-sm py-2 px-3 rounded-lg bg-theme-surface border border-theme-border text-theme-text focus:outline-none focus:border-indigo-500';
 const LABEL = 'block text-xs font-medium text-theme-text mb-1';
+
+/** Minutes stored, hours shown (one decimal). */
+function hoursValue(minutes: number): number | '' {
+  return Number.isFinite(minutes) ? Math.round(minutes / 6) / 10 : '';
+}
+
+function hoursToMinutes(hours: number): number {
+  return Number.isFinite(hours) ? Math.round(hours * 60) : Number.NaN;
+}
 
 function numberValue(n: number): number | '' {
   return Number.isFinite(n) ? n : '';
@@ -76,6 +86,17 @@ export default function AiUseCaseEditor({ tasks, members, onChange, functionOpti
   const removeTask = (id: string) => {
     if (tasks.length <= 1) return;
     onChange(tasks.filter((t) => t.id !== id));
+  };
+
+  // Switching the way time is entered resets the three numbers to sensible starting values for that mode
+  const setMode = (t: AiUseCase, mode: UseCaseMode) => {
+    if (t.mode === mode) return;
+    update(
+      t.id,
+      mode === 'allday'
+        ? { mode, frequency_count: 5, frequency_unit: 'week', minutes_before: 360, minutes_after: 240 }
+        : { mode, frequency_count: 1, frequency_unit: 'week', minutes_before: 60, minutes_after: 30 }
+    );
   };
 
   const toggleFunction = (t: AiUseCase, fnId: string) => {
@@ -252,9 +273,91 @@ export default function AiUseCaseEditor({ tasks, members, onChange, functionOpti
                 </div>
 
                 <div>
-                  <p className={cn(LABEL, 'mb-2 font-bold')}>ประเมินเวลา</p>
+                  <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                    <p className={cn(LABEL, 'font-bold mb-0')}>ประเมินเวลา</p>
+                    <div role="group" aria-label="ลักษณะการใช้งาน" className="inline-flex p-0.5 rounded-lg bg-theme-surface-secondary border border-theme-border">
+                      {([
+                        { id: 'occasion', label: 'ทำเป็นครั้งๆ' },
+                        { id: 'allday', label: 'ใช้ต่อเนื่องทั้งวัน' },
+                      ] as const).map((m) => (
+                        <button
+                          key={m.id}
+                          type="button"
+                          aria-pressed={t.mode === m.id}
+                          onClick={() => setMode(t, m.id)}
+                          className={cn(
+                            'px-3 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer',
+                            t.mode === m.id ? 'bg-indigo-600 text-white shadow-sm' : 'text-theme-text-muted hover:text-theme-text'
+                          )}
+                        >
+                          {m.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
                   {/* @container: the layout follows the width of this card, not the viewport */}
                   <div className="@container space-y-3">
+                    {t.mode === 'allday' ? (
+                      <>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                      <div className="min-w-0">
+                        <label className={cn(LABEL, 'whitespace-nowrap')}>ทำงานนี้กี่วันต่อสัปดาห์ *</label>
+                        <div className="relative">
+                          <input
+                            type="number"
+                            inputMode="numeric"
+                            min="1"
+                            max="7"
+                            step="1"
+                            value={numberValue(t.frequency_count)}
+                            onChange={(e) => update(t.id, { frequency_count: parseNumber(e.target.value), frequency_unit: 'week' })}
+                            className={cn(INPUT, 'pr-24 font-mono')}
+                            aria-label="จำนวนวันต่อสัปดาห์ที่ทำงานนี้"
+                          />
+                          <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[11px] text-theme-text-muted">วัน/สัปดาห์</span>
+                        </div>
+                      </div>
+                      <div className="min-w-0">
+                        <label className={cn(LABEL, 'whitespace-nowrap')}>ใช้เวลากับงานนี้วันละ (ตอนนี้) *</label>
+                        <div className="relative">
+                          <input
+                            type="number"
+                            inputMode="decimal"
+                            min="0"
+                            max="24"
+                            step="0.5"
+                            value={hoursValue(t.minutes_before)}
+                            onChange={(e) => update(t.id, { minutes_before: hoursToMinutes(parseNumber(e.target.value)) })}
+                            className={cn(INPUT, 'pr-16 font-mono')}
+                            aria-label="ชั่วโมงต่อวันที่ใช้กับงานนี้ตอนนี้"
+                          />
+                          <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[11px] text-theme-text-muted">ชม./วัน</span>
+                        </div>
+                      </div>
+                      <div className="min-w-0">
+                        <label className={cn(LABEL, 'whitespace-nowrap')}>เมื่อมี AI เหลือวันละ *</label>
+                        <div className="relative">
+                          <input
+                            type="number"
+                            inputMode="decimal"
+                            min="0"
+                            max="24"
+                            step="0.5"
+                            value={hoursValue(t.minutes_after)}
+                            onChange={(e) => update(t.id, { minutes_after: hoursToMinutes(parseNumber(e.target.value)) })}
+                            className={cn(INPUT, 'pr-16 font-mono')}
+                            aria-label="ชั่วโมงต่อวันที่คาดว่าเหลือเมื่อมี AI"
+                          />
+                          <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[11px] text-theme-text-muted">ชม./วัน</span>
+                        </div>
+                      </div>
+                    </div>
+                    <p className="text-[11px] text-theme-text-muted leading-relaxed">
+                      เหมาะกับงานที่ใช้ AI ต่อเนื่องตลอดวัน ไม่ต้องนับเป็นครั้ง ให้ประเมินเวลารวมของงานนี้ใน 1 วันทำงาน
+                      ถ้าทั้งวันมีหลายงานที่ต่างกัน ให้กด "เพิ่มงาน" แยกทีละงาน
+                    </p>
+                      </>
+                    ) : (
                     <div className="grid grid-cols-2 @xl:grid-cols-[1.5fr_1fr_1fr] gap-3">
                       <div className="col-span-2 @xl:col-span-1 min-w-0">
                         <label className={cn(LABEL, 'whitespace-nowrap')}>ทำบ่อยแค่ไหน *</label>
@@ -315,6 +418,7 @@ export default function AiUseCaseEditor({ tasks, members, onChange, functionOpti
                         </div>
                       </div>
                     </div>
+                    )}
 
                     <div className="max-w-sm">
                       <label className={cn(LABEL, 'whitespace-nowrap')}>ตัวเลขนี้มาจาก</label>

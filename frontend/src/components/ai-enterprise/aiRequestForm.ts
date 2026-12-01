@@ -4,10 +4,14 @@ import { isGmail, normalizeGmail } from './aiGmail';
 
 export type FrequencyUnit = 'day' | 'week' | 'month';
 export type EstimateBasis = 'measured' | 'sandbox' | 'experience';
+/** 'occasion': work done a number of times (count + minutes each). 'allday': AI is used through the working day (days per week + hours per day). */
+export type UseCaseMode = 'occasion' | 'allday';
 
 /** One piece of work the requester wants AI to help with. Numbers are per week for the owner. */
 export interface AiUseCase {
   id: string;
+  /** Older saved requests have no mode; treat them as 'occasion'. */
+  mode: UseCaseMode;
   title: string;
   owner_key: string;
   as_is_process: string;
@@ -71,6 +75,7 @@ export function newUseCaseId(): string {
 export function emptyUseCase(ownerKey = ''): AiUseCase {
   return {
     id: newUseCaseId(),
+    mode: 'occasion',
     title: '',
     owner_key: ownerKey,
     as_is_process: '',
@@ -96,6 +101,15 @@ export function timesPerWeek(t: Pick<AiUseCase, 'frequency_count' | 'frequency_u
   if (t.frequency_unit === 'day') return n * WORKDAYS_PER_WEEK;
   if (t.frequency_unit === 'month') return n / WEEKS_PER_MONTH;
   return n;
+}
+
+/** "5 วัน/สัปดาห์ · วันละ 6 ชม. → 4 ชม." or "2 ครั้งต่อสัปดาห์ · 60 → 20 นาที/ครั้ง" */
+export function describeTiming(t: Pick<AiUseCase, 'mode' | 'frequency_count' | 'frequency_unit' | 'minutes_before' | 'minutes_after'>): string {
+  const hours = (min: number) => `${Math.round((min / 60) * 10) / 10}`;
+  if (t.mode === 'allday') {
+    return `${t.frequency_count} วัน/สัปดาห์ · วันละ ${hours(t.minutes_before)} → ${hours(t.minutes_after)} ชม.`;
+  }
+  return `${t.frequency_count} ครั้ง${FREQUENCY_UNIT_LABEL[t.frequency_unit] ?? ''} · ${t.minutes_before} → ${t.minutes_after} นาที/ครั้ง`;
 }
 
 export function hoursBeforePerWeek(t: AiUseCase): number {
@@ -170,7 +184,16 @@ export function validateUseCase(t: AiUseCase, members: AiTeamMember[], index: nu
     issues.push({ code: 'task-function-other', message: `${label}: กรุณาระบุสิ่งที่ให้ AI ช่วยในช่อง "อื่นๆ"`, targetId: target });
   }
   if (!(t.frequency_count > 0)) {
-    issues.push({ code: 'task-frequency', message: `${label}: ความถี่ต้องมากกว่า 0`, targetId: target });
+    issues.push({
+      code: 'task-frequency',
+      message: t.mode === 'allday' ? `${label}: ระบุจำนวนวันต่อสัปดาห์ที่ทำงานนี้ (อย่างน้อย 1 วัน)` : `${label}: ความถี่ต้องมากกว่า 0`,
+      targetId: target,
+    });
+  } else if (t.mode === 'allday' && t.frequency_count > 7) {
+    issues.push({ code: 'task-days', message: `${label}: ทำงานนี้ได้ไม่เกิน 7 วันต่อสัปดาห์`, targetId: target });
+  }
+  if (t.mode === 'allday' && t.minutes_before > 24 * 60) {
+    issues.push({ code: 'task-hours', message: `${label}: เวลาต่อวันต้องไม่เกิน 24 ชั่วโมง`, targetId: target });
   }
   if (!(t.minutes_before > 0)) {
     issues.push({ code: 'task-before', message: `${label}: เวลาที่ใช้ตอนนี้ต้องมากกว่า 0 นาที`, targetId: target });
@@ -200,6 +223,13 @@ export function warnUseCase(t: AiUseCase, index: number): FormIssue[] {
         targetId: `req-task-${t.id}`,
       });
     }
+  }
+  if (t.mode === 'allday' && t.minutes_before > 12 * 60) {
+    issues.push({
+      code: 'task-day-long',
+      message: `${label}: ใช้เวลากับงานนี้เกิน 12 ชม./วัน ตรวจตัวเลขอีกครั้ง`,
+      targetId: `req-task-${t.id}`,
+    });
   }
   if (hoursSavedPerWeek(t) > 20) {
     issues.push({
@@ -417,7 +447,7 @@ export function buildLegacyFields(tasks: AiUseCase[], members: AiTeamMember[]): 
 
   const dominant = [...tasks].sort((a, b) => timesPerWeek(b) - timesPerWeek(a))[0];
   const work_frequency: LegacyRequestFields['work_frequency'] =
-    dominant?.frequency_unit === 'day' ? 'daily' : dominant?.frequency_unit === 'month' ? 'monthly' : 'weekly';
+    dominant?.mode === 'allday' || dominant?.frequency_unit === 'day' ? 'daily' : dominant?.frequency_unit === 'month' ? 'monthly' : 'weekly';
 
   const summary = summarize(tasks, members);
   return {

@@ -36,6 +36,7 @@ import AiRequestSelect from '../components/ai-enterprise/AiRequestSelect';
 import AiRequestHistory, { type HistoryStatusFilter } from '../components/ai-enterprise/AiRequestHistory';
 import AiLifecycleGuide from '../components/ai-enterprise/AiLifecycleGuide';
 import AiCorporatePhilosophy from '../components/ai-enterprise/AiCorporatePhilosophy';
+import AiEvaluationBrief from '../components/ai-enterprise/AiEvaluationBrief';
 import AiTeamMemberPicker, { type AiTeamMember } from '../components/ai-enterprise/AiTeamMemberPicker';
 import AiUseCaseEditor from '../components/ai-enterprise/AiUseCaseEditor';
 import AiRequestSummary, { AiValueEstimateBox } from '../components/ai-enterprise/AiRequestSummary';
@@ -3153,16 +3154,16 @@ export default function AiEnterprisePage() {
               <div className="border-b border-theme-border/60 pb-5 mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
                   <div className="flex items-center gap-2">
-                    <span className="px-2.5 py-0.5 rounded text-[10px] font-mono font-bold bg-purple-500/10 text-purple-600 dark:text-purple-400 border border-purple-500/20">
-                      CoE SCORING RUBRIC
+                    <span className="px-2.5 py-0.5 rounded text-[10px] font-bold bg-purple-500/10 text-purple-600 dark:text-purple-400 border border-purple-500/20">
+                      คณะกรรมการ CoE
                     </span>
-                    <span className="text-xs text-theme-text-muted">เกณฑ์ผ่านการคัดเลือก 70/100 คะแนน</span>
+                    <span className="text-xs text-theme-text-muted">ผ่านเกณฑ์ที่ 70 จาก 100 คะแนน</span>
                   </div>
                   <h2 className="text-lg font-bold text-theme-text mt-2">
-                    เครื่องมือกลั่นกรองคำขอและประเมินคะแนน 4 มิติ
+                    การพิจารณาคำขอและประเมินความคุ้มค่า
                   </h2>
                   <p className="text-xs text-theme-text-muted mt-1">
-                    ประเมินคำขอตามเกณฑ์มาตรฐานเพื่ออนุมัติสิทธิ์ Sandbox 90 วัน หรือจัดเข้า Waiting List
+                    คณะกรรมการพิจารณาคำขอตามเกณฑ์มาตรฐาน 4 ด้าน เพื่ออนุมัติสิทธิ์ทดลองใช้ 90 วัน หรือจัดเข้ารายชื่อรอ
                   </p>
                 </div>
 
@@ -3173,52 +3174,16 @@ export default function AiEnterprisePage() {
                 </div>
               </div>
 
-              {/* Selected Request Summary Banner */}
+              {/* Request details: headings with their detail, in reading order */}
               {(() => {
                 const currentReq = requests.find(r => r.id === activeEvalRequestId);
                 if (!currentReq) return null;
-                const existingEval = evaluations.find(e => e.request_id === currentReq.id);
                 return (
-                  <div className="p-4 rounded-xl bg-theme-surface-secondary/70 border border-theme-border/60 mb-6 space-y-2.5">
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                      <div>
-                        <div className="font-bold text-sm text-theme-text">{currentReq.title}</div>
-                        <div className="text-xs text-theme-text-muted mt-0.5">
-                          ผู้ยื่น: {currentReq.requester_name} ({currentReq.department}) • สิทธิ์ที่ขอ: {currentReq.requested_seats} Seats
-                        </div>
-                      </div>
-                      <div className="text-right">
-                        <span className="text-xs font-mono font-bold text-indigo-500">
-                          Target: {currentReq.target_hours_saved_per_week} ชม./สัปดาห์
-                        </span>
-                      </div>
-                    </div>
-                    <div className="text-xs text-theme-text-secondary bg-theme-surface p-2.5 rounded-lg border border-theme-border/40">
-                      <strong>As-Is Process:</strong> {currentReq.as_is_process}
-                    </div>
-                    {existingEval ? (
-                      <div className="p-2.5 rounded-lg bg-emerald-500/10 border border-emerald-500/25 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
-                        <div className="flex items-center gap-2 text-emerald-600 dark:text-emerald-400 font-medium">
-                          <CheckCircle2 size={15} />
-                          <span>
-                            คำขอนี้เคยได้รับการประเมินแล้ว: <strong>{existingEval.total_score}/100 คะแนน</strong> (มติ: {
-                              existingEval.decision === 'approve_sandbox' ? 'อนุมัติ Sandbox 90 วัน' :
-                              existingEval.decision === 'waiting_list' ? 'รอคิว Waiting List' :
-                              existingEval.decision === 'revision_needed' ? 'ส่งกลับปรับแก้' : 'ไม่อนุมัติ'
-                            })
-                          </span>
-                        </div>
-                        <span className="text-[11px] text-theme-text-muted">
-                          ประเมินเมื่อ {new Date(existingEval.evaluated_at).toLocaleDateString('th-TH')}
-                        </span>
-                      </div>
-                    ) : (
-                      <div className="p-2 rounded-lg bg-indigo-500/10 border border-indigo-500/20 flex items-center gap-2 text-xs text-indigo-600 dark:text-indigo-400">
-                        <Clock size={14} />
-                        <span>คำขอนี้ยังไม่เคยได้รับการประเมินคะแนน (กำลังรอการพิจารณารอบแรก)</span>
-                      </div>
-                    )}
-                  </div>
+                  <AiEvaluationBrief
+                    key={currentReq.id}
+                    request={currentReq}
+                    evaluation={evaluations.find(e => e.request_id === currentReq.id) ?? null}
+                  />
                 );
               })()}
 
