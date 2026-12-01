@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import {
   Calculator,
   Scale,
@@ -12,14 +12,18 @@ import {
   Zap,
   ArrowRight,
   RotateCw,
-  Building2,
   Lock,
   Laptop,
   Layers,
   Check,
   AlertTriangle,
+  ListChecks,
+  Lightbulb,
+  Target,
+  Cpu,
 } from 'lucide-react';
 import { cn } from '../../lib/utils';
+import { AI_PLANS } from './aiPlans';
 import {
   DEPARTMENT_AI_PRESETS,
   type DepartmentAiPreset,
@@ -32,7 +36,6 @@ export interface AiDepartmentPresetMatcherProps {
   onApplyPreset: (preset: DepartmentAiPreset) => void;
 }
 
-// Icon mapping for 8 departments
 const ICON_MAP = {
   Calculator,
   Scale,
@@ -44,160 +47,42 @@ const ICON_MAP = {
   ShieldCheck
 };
 
-// Department semantic color palettes for the 8 Corporate Departments
-const DEPT_THEMES: Record<
-  DepartmentColorTheme,
-  {
-    border: string;
-    borderHover: string;
-    bgTint: string;
-    iconBg: string;
-    iconColor: string;
-    badgeBg: string;
-    badgeText: string;
-    badgeBorder: string;
-    titleHover: string;
-    accentText: string;
-    selectedGradient: string;
-    selectedRing: string;
-    selectedShadow: string;
-  }
-> = {
-  emerald: {
-    border: 'border-emerald-500/25 dark:border-emerald-500/30',
-    borderHover: 'hover:border-emerald-500/60 hover:shadow-emerald-500/10',
-    bgTint: 'bg-emerald-500/[0.03] dark:bg-emerald-500/[0.05]',
-    iconBg: 'bg-emerald-500/10 dark:bg-emerald-500/20',
-    iconColor: 'text-emerald-600 dark:text-emerald-400',
-    badgeBg: 'bg-emerald-500/15',
-    badgeText: 'text-emerald-700 dark:text-emerald-300',
-    badgeBorder: 'border-emerald-500/30',
-    titleHover: 'group-hover:text-emerald-600 dark:group-hover:text-emerald-400',
-    accentText: 'text-emerald-600 dark:text-emerald-400',
-    selectedGradient: 'bg-gradient-to-br from-emerald-600 via-emerald-700 to-teal-800 border-emerald-400',
-    selectedRing: 'ring-2 ring-emerald-500/50',
-    selectedShadow: 'shadow-md shadow-emerald-700/30'
-  },
-  amber: {
-    border: 'border-amber-500/25 dark:border-amber-500/30',
-    borderHover: 'hover:border-amber-500/60 hover:shadow-amber-500/10',
-    bgTint: 'bg-amber-500/[0.03] dark:bg-amber-500/[0.05]',
-    iconBg: 'bg-amber-500/10 dark:bg-amber-500/20',
-    iconColor: 'text-amber-600 dark:text-amber-400',
-    badgeBg: 'bg-amber-500/15',
-    badgeText: 'text-amber-700 dark:text-amber-300',
-    badgeBorder: 'border-amber-500/30',
-    titleHover: 'group-hover:text-amber-600 dark:group-hover:text-amber-400',
-    accentText: 'text-amber-600 dark:text-amber-400',
-    selectedGradient: 'bg-gradient-to-br from-amber-600 via-amber-700 to-orange-800 border-amber-400',
-    selectedRing: 'ring-2 ring-amber-500/50',
-    selectedShadow: 'shadow-md shadow-amber-700/30'
-  },
-  indigo: {
-    border: 'border-indigo-500/25 dark:border-indigo-500/30',
-    borderHover: 'hover:border-indigo-500/60 hover:shadow-indigo-500/10',
-    bgTint: 'bg-indigo-500/[0.03] dark:bg-indigo-500/[0.05]',
-    iconBg: 'bg-indigo-500/10 dark:bg-indigo-500/20',
-    iconColor: 'text-indigo-600 dark:text-indigo-400',
-    badgeBg: 'bg-indigo-500/15',
-    badgeText: 'text-indigo-700 dark:text-indigo-300',
-    badgeBorder: 'border-indigo-500/30',
-    titleHover: 'group-hover:text-indigo-600 dark:group-hover:text-indigo-400',
-    accentText: 'text-indigo-600 dark:text-indigo-400',
-    selectedGradient: 'bg-gradient-to-br from-indigo-600 via-indigo-700 to-slate-900 border-indigo-400',
-    selectedRing: 'ring-2 ring-indigo-500/50',
-    selectedShadow: 'shadow-md shadow-indigo-700/30'
-  },
-  rose: {
-    border: 'border-rose-500/25 dark:border-rose-500/30',
-    borderHover: 'hover:border-rose-500/60 hover:shadow-rose-500/10',
-    bgTint: 'bg-rose-500/[0.03] dark:bg-rose-500/[0.05]',
-    iconBg: 'bg-rose-500/10 dark:bg-rose-500/20',
-    iconColor: 'text-rose-600 dark:text-rose-400',
-    badgeBg: 'bg-rose-500/15',
-    badgeText: 'text-rose-700 dark:text-rose-300',
-    badgeBorder: 'border-rose-500/30',
-    titleHover: 'group-hover:text-rose-600 dark:group-hover:text-rose-400',
-    accentText: 'text-rose-600 dark:text-rose-400',
-    selectedGradient: 'bg-gradient-to-br from-rose-600 via-rose-700 to-pink-900 border-rose-400',
-    selectedRing: 'ring-2 ring-rose-500/50',
-    selectedShadow: 'shadow-md shadow-rose-700/30'
-  },
-  cyan: {
-    border: 'border-cyan-500/25 dark:border-cyan-500/30',
-    borderHover: 'hover:border-cyan-500/60 hover:shadow-cyan-500/10',
-    bgTint: 'bg-cyan-500/[0.03] dark:bg-cyan-500/[0.05]',
-    iconBg: 'bg-cyan-500/10 dark:bg-cyan-500/20',
-    iconColor: 'text-cyan-600 dark:text-cyan-400',
-    badgeBg: 'bg-cyan-500/15',
-    badgeText: 'text-cyan-700 dark:text-cyan-300',
-    badgeBorder: 'border-cyan-500/30',
-    titleHover: 'group-hover:text-cyan-600 dark:group-hover:text-cyan-400',
-    accentText: 'text-cyan-600 dark:text-cyan-400',
-    selectedGradient: 'bg-gradient-to-br from-cyan-600 via-teal-700 to-blue-900 border-cyan-400',
-    selectedRing: 'ring-2 ring-cyan-500/50',
-    selectedShadow: 'shadow-md shadow-cyan-700/30'
-  },
-  purple: {
-    border: 'border-purple-500/25 dark:border-purple-500/30',
-    borderHover: 'hover:border-purple-500/60 hover:shadow-purple-500/10',
-    bgTint: 'bg-purple-500/[0.03] dark:bg-purple-500/[0.05]',
-    iconBg: 'bg-purple-500/10 dark:bg-purple-500/20',
-    iconColor: 'text-purple-600 dark:text-purple-400',
-    badgeBg: 'bg-purple-500/15',
-    badgeText: 'text-purple-700 dark:text-purple-300',
-    badgeBorder: 'border-purple-500/30',
-    titleHover: 'group-hover:text-purple-600 dark:group-hover:text-purple-400',
-    accentText: 'text-purple-600 dark:text-purple-400',
-    selectedGradient: 'bg-gradient-to-br from-purple-600 via-purple-700 to-indigo-900 border-purple-400',
-    selectedRing: 'ring-2 ring-purple-500/50',
-    selectedShadow: 'shadow-md shadow-purple-700/30'
-  },
-  blue: {
-    border: 'border-blue-500/25 dark:border-blue-500/30',
-    borderHover: 'hover:border-blue-500/60 hover:shadow-blue-500/10',
-    bgTint: 'bg-blue-500/[0.03] dark:bg-blue-500/[0.05]',
-    iconBg: 'bg-blue-500/10 dark:bg-blue-500/20',
-    iconColor: 'text-blue-600 dark:text-blue-400',
-    badgeBg: 'bg-blue-500/15',
-    badgeText: 'text-blue-700 dark:text-blue-300',
-    badgeBorder: 'border-blue-500/30',
-    titleHover: 'group-hover:text-blue-600 dark:group-hover:text-blue-400',
-    accentText: 'text-blue-600 dark:text-blue-400',
-    selectedGradient: 'bg-gradient-to-br from-blue-600 via-blue-700 to-indigo-900 border-blue-400',
-    selectedRing: 'ring-2 ring-blue-500/50',
-    selectedShadow: 'shadow-md shadow-blue-700/30'
-  },
-  orange: {
-    border: 'border-orange-500/25 dark:border-orange-500/30',
-    borderHover: 'hover:border-orange-500/60 hover:shadow-orange-500/10',
-    bgTint: 'bg-orange-500/[0.03] dark:bg-orange-500/[0.05]',
-    iconBg: 'bg-orange-500/10 dark:bg-orange-500/20',
-    iconColor: 'text-orange-600 dark:text-orange-400',
-    badgeBg: 'bg-orange-500/15',
-    badgeText: 'text-orange-700 dark:text-orange-300',
-    badgeBorder: 'border-orange-500/30',
-    titleHover: 'group-hover:text-orange-600 dark:group-hover:text-orange-400',
-    accentText: 'text-orange-600 dark:text-orange-400',
-    selectedGradient: 'bg-gradient-to-br from-orange-600 via-amber-700 to-yellow-900 border-orange-400',
-    selectedRing: 'ring-2 ring-orange-500/50',
-    selectedShadow: 'shadow-md shadow-orange-700/30'
-  }
+// One accent colour per department, used sparingly: icon tile, the selected marker and the section captions.
+const DEPT_THEMES: Record<DepartmentColorTheme, { iconBg: string; iconColor: string; bar: string; soft: string }> = {
+  emerald: { iconBg: 'bg-emerald-500/10', iconColor: 'text-emerald-600 dark:text-emerald-400', bar: 'bg-emerald-500', soft: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300' },
+  amber: { iconBg: 'bg-amber-500/10', iconColor: 'text-amber-600 dark:text-amber-400', bar: 'bg-amber-500', soft: 'bg-amber-500/10 text-amber-700 dark:text-amber-300' },
+  indigo: { iconBg: 'bg-indigo-500/10', iconColor: 'text-indigo-600 dark:text-indigo-400', bar: 'bg-indigo-500', soft: 'bg-indigo-500/10 text-indigo-700 dark:text-indigo-300' },
+  rose: { iconBg: 'bg-rose-500/10', iconColor: 'text-rose-600 dark:text-rose-400', bar: 'bg-rose-500', soft: 'bg-rose-500/10 text-rose-700 dark:text-rose-300' },
+  cyan: { iconBg: 'bg-cyan-500/10', iconColor: 'text-cyan-600 dark:text-cyan-400', bar: 'bg-cyan-500', soft: 'bg-cyan-500/10 text-cyan-700 dark:text-cyan-300' },
+  purple: { iconBg: 'bg-purple-500/10', iconColor: 'text-purple-600 dark:text-purple-400', bar: 'bg-purple-500', soft: 'bg-purple-500/10 text-purple-700 dark:text-purple-300' },
+  blue: { iconBg: 'bg-blue-500/10', iconColor: 'text-blue-600 dark:text-blue-400', bar: 'bg-blue-500', soft: 'bg-blue-500/10 text-blue-700 dark:text-blue-300' },
+  orange: { iconBg: 'bg-orange-500/10', iconColor: 'text-orange-600 dark:text-orange-400', bar: 'bg-orange-500', soft: 'bg-orange-500/10 text-orange-700 dark:text-orange-300' },
 };
+
+/** A captioned block with a rule, so a long recommendation reads as separate, named parts. */
+function Section({ icon: Icon, title, children }: { icon: typeof Target; title: string; children: ReactNode }) {
+  return (
+    <section className="space-y-3">
+      <div className="flex items-center gap-2.5">
+        <h5 className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-theme-text-muted">
+          <Icon size={14} />
+          {title}
+        </h5>
+        <span aria-hidden="true" className="h-px flex-1 bg-theme-border/60" />
+      </div>
+      {children}
+    </section>
+  );
+}
 
 export default function AiDepartmentPresetMatcher({
   onApplyPreset
 }: AiDepartmentPresetMatcherProps) {
-  // Mode switcher: 'presets' (8 Department Cards & Pricing) vs 'wizard' (5-Step Assessment)
+  // 'wizard' = 5 short questions, 'presets' = recommendations by department
   const [activeMode, setActiveMode] = useState<'wizard' | 'presets'>('presets');
-
-  // Selected department preset (default to accounting_finance)
   const [selectedDeptId, setSelectedDeptId] = useState<string>('accounting_finance');
-
-  // Active tab within department inspector: 'blueprint' (recommended models) vs 'security' (multi-device & ToS)
   const [inspectorTab, setInspectorTab] = useState<'blueprint' | 'security'>('blueprint');
-
-  // Success indicator when user clicks Apply Preset
+  // Shows a "done" state on the apply button for a moment
   const [appliedDeptId, setAppliedDeptId] = useState<string | null>(null);
 
   const selectedPreset =
@@ -205,6 +90,8 @@ export default function AiDepartmentPresetMatcher({
 
   const DeptIcon = ICON_MAP[selectedPreset.iconName] || Briefcase;
   const selectedTheme = DEPT_THEMES[selectedPreset.colorTheme] || DEPT_THEMES.indigo;
+  const selectedPlan = AI_PLANS[selectedPreset.prefillForm.tier];
+  const applied = appliedDeptId === selectedPreset.id;
 
   const handleApply = (preset: DepartmentAiPreset) => {
     setAppliedDeptId(preset.id);
@@ -235,56 +122,66 @@ export default function AiDepartmentPresetMatcher({
     onApplyPreset(tailoredPreset);
   };
 
+  const applyButton = (compact = false) => (
+    <button
+      type="button"
+      onClick={() => handleApply(selectedPreset)}
+      className={cn(
+        'inline-flex items-center justify-center gap-2 rounded-xl text-white font-bold shadow-sm transition-all cursor-pointer active:scale-95',
+        compact ? 'px-4 py-2 text-xs' : 'px-5 py-3 text-sm',
+        applied ? 'bg-emerald-600 ring-2 ring-emerald-500/40' : 'bg-indigo-600 hover:bg-indigo-500'
+      )}
+    >
+      {applied ? (
+        <>
+          <Check size={16} />
+          <span>ดึงข้อมูลเข้าแบบฟอร์มแล้ว</span>
+        </>
+      ) : (
+        <>
+          <Zap size={15} className="text-amber-300" />
+          <span>ใช้ชุดนี้กรอกแบบฟอร์มขอใช้งาน AI</span>
+          <ArrowRight size={14} />
+        </>
+      )}
+    </button>
+  );
+
   return (
-    <div className="space-y-8 text-theme-text">
-      {/* ------------------------------------------------------------- */}
-      {/* MODE SWITCHER: Smart Wizard vs 8 Department Presets           */}
-      {/* ------------------------------------------------------------- */}
-      <div className="flex flex-col sm:flex-row items-center justify-between gap-4 p-2 rounded-2xl bg-theme-surface/70 border border-theme-border/80 backdrop-blur-md shadow-sm">
-        <div className="flex items-center gap-1.5 p-1 rounded-xl bg-theme-bg-page border border-theme-border/60 w-full sm:w-auto">
-          <button
-            type="button"
-            onClick={() => setActiveMode('wizard')}
-            className={cn(
-              "flex-1 sm:flex-none px-4 py-2 rounded-lg text-xs font-bold flex items-center justify-center gap-2 transition-all cursor-pointer",
-              activeMode === 'wizard'
-                ? "bg-indigo-600 text-white shadow-sm shadow-indigo-600/30"
-                : "text-theme-text-muted hover:text-theme-text hover:bg-theme-surface/40"
-            )}
-          >
-            <Sparkles size={14} className={activeMode === 'wizard' ? "text-amber-300" : "text-indigo-400"} />
-            <span>1. ทำแบบประเมิน (5 คำถามสั้นๆ)</span>
-            <span
+    <div className="space-y-6 text-theme-text">
+      {/* Two ways in: answer 5 questions, or browse by department */}
+      <div role="tablist" aria-label="วิธีเลือกแพ็กเกจ" className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        {([
+          { id: 'wizard', icon: Sparkles, title: 'ทำแบบประเมิน', desc: '5 คำถามสั้นๆ ใช้เวลา 1-2 นาที ระบบคำนวณแพ็กเกจและจำนวนที่นั่งให้', badge: 'แนะนำ' },
+          { id: 'presets', icon: Briefcase, title: 'ดูคำแนะนำตามฝ่ายงาน', desc: 'เลือกฝ่ายของคุณเพื่อดูแพ็กเกจ ที่นั่ง และตัวอย่างการใช้งานที่เหมาะ', badge: '' },
+        ] as const).map((m) => {
+          const active = activeMode === m.id;
+          const Icon = m.icon;
+          return (
+            <button
+              key={m.id}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => setActiveMode(m.id)}
               className={cn(
-                "text-[10px] font-bold px-2 py-0.5 rounded-md tracking-wide transition-colors",
-                activeMode === 'wizard'
-                  ? "bg-white/20 text-white border border-white/30"
-                  : "bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border border-indigo-500/30"
+                'flex items-start gap-3.5 p-4 rounded-2xl border-2 text-left transition-all cursor-pointer',
+                active ? 'border-indigo-500 bg-indigo-500/5 shadow-sm' : 'border-theme-border/70 bg-theme-surface hover:border-indigo-500/40'
               )}
             >
-              แนะนำ
-            </span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveMode('presets')}
-            className={cn(
-              "flex-1 sm:flex-none px-4 py-2 rounded-lg text-xs font-bold flex items-center justify-center gap-2 transition-all cursor-pointer",
-              activeMode === 'presets'
-                ? "bg-indigo-600 text-white shadow-sm shadow-indigo-600/30"
-                : "text-theme-text-muted hover:text-theme-text hover:bg-theme-surface/40"
-            )}
-          >
-            <Building2 size={14} className={activeMode === 'presets' ? "text-white" : "text-theme-text-muted"} />
-            <span>2. ดูคำแนะนำตามฝ่ายงาน (Department Blueprint)</span>
-          </button>
-        </div>
-
-        {activeMode === 'wizard' && (
-          <div className="text-[11px] text-theme-text-muted hidden md:flex items-center gap-2 px-3">
-            <span>💡 ใช้เวลา 1-2 นาที ระบบจะคำนวณแพ็กเกจและจำนวนที่นั่งที่เหมาะสมให้ทันที</span>
-          </div>
-        )}
+              <span className={cn('w-10 h-10 rounded-xl flex items-center justify-center shrink-0', active ? 'bg-indigo-600 text-white' : 'bg-theme-surface-secondary text-theme-text-muted')}>
+                <Icon size={18} />
+              </span>
+              <span className="min-w-0">
+                <span className="flex items-center gap-2">
+                  <span className="text-sm font-bold text-theme-text">{m.title}</span>
+                  {m.badge && <span className="px-2 py-0.5 rounded-full bg-indigo-600 text-white text-[10px] font-bold">{m.badge}</span>}
+                </span>
+                <span className="block text-xs text-theme-text-muted mt-0.5 leading-relaxed">{m.desc}</span>
+              </span>
+            </button>
+          );
+        })}
       </div>
 
       {activeMode === 'wizard' ? (
@@ -298,496 +195,248 @@ export default function AiDepartmentPresetMatcher({
           }}
         />
       ) : (
-        <>
-      {/* ------------------------------------------------------------- */}
-      {/* SECTION 1: 8 Department Presets Hub & Model Recommendations   */}
-      {/* ------------------------------------------------------------- */}
-      <section className="space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-theme-border/60 pb-3">
-          <div>
-            <div className="flex items-center gap-2">
-              <Building2 size={18} className="text-indigo-500" />
-              <h3 className="text-base sm:text-lg font-bold text-theme-text">
-                1. เลือกฝ่ายงานของคุณเพื่อดูคำแนะนำ
-              </h3>
-            </div>
-            <p className="text-xs text-theme-text-muted mt-0.5">
-              คลิกเลือกฝ่ายงานของคุณเพื่อดูโมเดลที่แนะนำ, งบประมาณรายเดือน, จำนวนที่นั่งที่เหมาะสม และวิธีกรอกแบบฟอร์มขอจัดสรรสิทธิ์
-            </p>
-          </div>
-          <div className="flex items-center gap-2">
-            <span className="text-[11px] font-mono text-theme-text-muted bg-theme-bg-page/70 px-2.5 py-1 rounded-md border border-theme-border/50">
-              Corporate Presets
-            </span>
-          </div>
-        </div>
-
-        {/* 8 Department Cards (2 Rows of 4 Columns - Full Readability, No Truncation, Semantic Colors) */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5">
-          {DEPARTMENT_AI_PRESETS.map((preset) => {
-            const IconComp = ICON_MAP[preset.iconName] || Briefcase;
-            const isSelected = selectedDeptId === preset.id;
-            const deptTheme = DEPT_THEMES[preset.colorTheme] || DEPT_THEMES.indigo;
-
-            return (
-              <button
-                key={preset.id}
-                onClick={() => setSelectedDeptId(preset.id)}
-                className={cn(
-                  'p-3.5 rounded-2xl border text-left transition-all duration-200 flex items-center cursor-pointer group active:scale-[0.98]',
-                  isSelected
-                    ? cn(deptTheme.selectedGradient, deptTheme.selectedRing, deptTheme.selectedShadow, 'text-white border-t-white/30')
-                    : cn('bg-theme-surface/75 hover:bg-theme-surface text-theme-text', deptTheme.border, deptTheme.borderHover, deptTheme.bgTint, 'shadow-2xs hover:shadow-xs')
-                )}
-              >
-                <div className="flex items-center gap-3 w-full">
-                  <span
-                    className={cn(
-                      'w-11 h-11 rounded-xl flex items-center justify-center shrink-0 transition-colors shadow-2xs',
-                      isSelected
-                        ? 'bg-white/20 text-white'
-                        : cn(deptTheme.iconBg, deptTheme.iconColor)
-                    )}
-                  >
-                    <IconComp size={22} />
-                  </span>
-                  <div className="min-w-0">
-                    <h4
+        <div className="grid grid-cols-1 lg:grid-cols-[17rem_minmax(0,1fr)] gap-6 items-start">
+          {/* Department list: stays beside the detail so switching is one click */}
+          <nav aria-label="ฝ่ายงาน" className="lg:sticky lg:top-4 space-y-2">
+            <p className="px-1 text-[11px] font-bold uppercase tracking-wider text-theme-text-muted">เลือกฝ่ายงานของคุณ</p>
+            <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-2">
+              {DEPARTMENT_AI_PRESETS.map((preset) => {
+                const IconComp = ICON_MAP[preset.iconName] || Briefcase;
+                const theme = DEPT_THEMES[preset.colorTheme] || DEPT_THEMES.indigo;
+                const isSelected = selectedDeptId === preset.id;
+                const plan = AI_PLANS[preset.prefillForm.tier];
+                return (
+                  <li key={preset.id}>
+                    <button
+                      type="button"
+                      aria-current={isSelected ? 'true' : undefined}
+                      onClick={() => setSelectedDeptId(preset.id)}
                       className={cn(
-                        'text-sm font-bold leading-snug',
-                        isSelected ? 'text-white' : cn('text-theme-text', deptTheme.titleHover)
+                        'relative w-full flex items-center gap-3 p-3 pl-4 rounded-xl border text-left transition-all cursor-pointer overflow-hidden',
+                        isSelected
+                          ? 'bg-theme-surface border-theme-border shadow-sm'
+                          : 'bg-transparent border-transparent hover:bg-theme-surface/70 hover:border-theme-border/60'
                       )}
                     >
-                      {preset.deptName}
-                    </h4>
-                    <p
-                      className={cn(
-                        'text-xs leading-tight mt-0.5',
-                        isSelected ? 'text-white/85' : 'text-theme-text-muted'
-                      )}
-                    >
-                      {preset.deptNameEn.split('(')[0].trim()}
-                    </p>
+                      {isSelected && <span aria-hidden="true" className={cn('absolute left-0 inset-y-0 w-1', theme.bar)} />}
+                      <span className={cn('w-9 h-9 rounded-lg flex items-center justify-center shrink-0', theme.iconBg, theme.iconColor)}>
+                        <IconComp size={18} />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className={cn('block text-[13px] leading-snug', isSelected ? 'font-bold text-theme-text' : 'font-semibold text-theme-text-secondary')}>
+                          {preset.deptName}
+                        </span>
+                        <span className="block text-[11px] text-theme-text-muted mt-0.5">
+                          {plan.shortName} · {preset.recommendedSeats} ที่นั่ง
+                        </span>
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </nav>
+
+          {/* Detail of the chosen department */}
+          <div className="min-w-0 rounded-2xl border border-theme-border/80 bg-theme-surface shadow-sm">
+            <div className="p-5 sm:p-6 pb-0">
+              <div className="flex items-start gap-4">
+                <span className={cn('w-12 h-12 rounded-2xl flex items-center justify-center shrink-0', selectedTheme.iconBg, selectedTheme.iconColor)}>
+                  <DeptIcon size={24} />
+                </span>
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className={cn('px-2 py-0.5 rounded-md text-[11px] font-mono font-bold', selectedTheme.soft)}>{selectedPreset.deptCode}</span>
+                    <h4 className="text-lg font-bold text-theme-text leading-tight">{selectedPreset.deptName}</h4>
                   </div>
+                  <p className="text-xs text-theme-text-muted mt-1">
+                    {selectedPreset.deptNameEn} · พนักงานจริง{' '}
+                    <strong className="text-theme-text tabular-nums">{selectedPreset.headcountActual}</strong> คน (OC{' '}
+                    <span className="tabular-nums">{selectedPreset.headcountOc}</span>)
+                  </p>
                 </div>
-              </button>
-            );
-          })}
-        </div>
-
-        {/* ------------------------------------------------------------- */}
-        {/* TACTILE 3D FLIP CARD: Department AI Inspector                */}
-        {/* ------------------------------------------------------------- */}
-        <div className={cn(
-          "rounded-2xl border bg-gradient-to-br from-theme-bg-page via-theme-surface to-theme-bg-page shadow-sm overflow-hidden transition-all duration-300",
-          selectedTheme.border
-        )}>
-          {/* Card Top Control Bar */}
-          <div className="p-4 border-b border-theme-border/60 bg-theme-surface/60 flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <div className={cn(
-                "w-10 h-10 rounded-xl border flex items-center justify-center transition-colors",
-                selectedTheme.iconBg,
-                selectedTheme.iconColor,
-                selectedTheme.badgeBorder
-              )}>
-                <DeptIcon size={20} />
               </div>
-              <div>
-                <div className="flex items-center gap-2">
-                  <span className={cn(
-                    "text-xs font-mono font-bold px-2 py-0.5 rounded border",
-                    selectedTheme.badgeBg,
-                    selectedTheme.badgeText,
-                    selectedTheme.badgeBorder
-                  )}>
-                    {selectedPreset.deptCode}
-                  </span>
-                  <h4 className="text-base sm:text-lg font-bold text-theme-text">
-                    {selectedPreset.deptName}
-                  </h4>
-                </div>
-                <p className="text-xs text-theme-text-muted mt-0.5">
-                  {selectedPreset.deptNameEn} • Manpower รวมจริง:{' '}
-                  <strong className="text-theme-text font-mono tabular-nums">
-                    {selectedPreset.headcountActual}
-                  </strong>{' '}
-                  คน (OC: <span className="font-mono tabular-nums">{selectedPreset.headcountOc}</span>)
-                </p>
+
+              <div role="tablist" aria-label="หัวข้อคำแนะนำ" className="mt-5 flex gap-1 border-b border-theme-border/70 overflow-x-auto">
+                {([
+                  { id: 'blueprint', label: 'คำแนะนำสำหรับฝ่ายนี้', icon: Sparkles },
+                  { id: 'security', label: 'ใช้หลายเครื่อง & ความปลอดภัย', icon: Laptop },
+                ] as const).map((t) => {
+                  const active = inspectorTab === t.id;
+                  const Icon = t.icon;
+                  return (
+                    <button
+                      key={t.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={active}
+                      onClick={() => setInspectorTab(t.id)}
+                      className={cn(
+                        'shrink-0 -mb-px inline-flex items-center gap-1.5 px-4 py-2.5 border-b-2 text-xs font-bold transition-colors cursor-pointer',
+                        active ? 'border-indigo-600 text-indigo-600 dark:text-indigo-400 dark:border-indigo-400' : 'border-transparent text-theme-text-muted hover:text-theme-text'
+                      )}
+                    >
+                      <Icon size={14} />
+                      {t.label}
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
-            {/* Tactile Segmented Pill Control */}
-            <div className="flex items-center p-1 bg-theme-bg-page/80 rounded-xl border border-theme-border/60">
-              <button
-                type="button"
-                onClick={() => setInspectorTab('blueprint')}
-                className={cn(
-                  'px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer',
-                  inspectorTab === 'blueprint'
-                    ? 'bg-indigo-600 text-white shadow-xs'
-                    : 'text-theme-text-muted hover:text-theme-text'
-                )}
-              >
-                <Sparkles size={13} className={inspectorTab === 'blueprint' ? 'text-amber-300' : 'text-indigo-400'} />
-                <span>โมเดล &amp; สิทธิ์ที่แนะนำ</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setInspectorTab('security')}
-                className={cn(
-                  'px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer',
-                  inspectorTab === 'security'
-                    ? 'bg-indigo-600 text-white shadow-xs'
-                    : 'text-theme-text-muted hover:text-theme-text'
-                )}
-              >
-                <Laptop size={13} className={inspectorTab === 'security' ? 'text-white' : 'text-amber-500'} />
-                <span>วิธีใช้หลายเครื่อง &amp; ความปลอดภัย</span>
-              </button>
-            </div>
-          </div>
-
-          {/* Card Body: Front vs Back View */}
-          <div className="p-5 md:p-6 transition-all duration-300">
-            {inspectorTab === 'blueprint' ? (
-              /* ======================================================= */
-              /* FRONT VIEW: AI Model & Licensing Blueprint              */
-              /* ======================================================= */
-              <div className="space-y-6">
-                {/* Highlight Stats Row */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                  <div className="p-3.5 rounded-xl bg-theme-bg-page/70 border border-theme-border/60">
-                    <span className="text-xs font-semibold uppercase tracking-wider text-theme-text-muted block">
-                      รูปแบบสิทธิ์ที่แนะนำ
-                    </span>
-                    <p className="text-xs font-bold text-indigo-600 dark:text-indigo-400 mt-1 line-clamp-1">
-                      {selectedPreset.licensingType}
-                    </p>
-                  </div>
-
-                  <div className="p-3.5 rounded-xl bg-theme-bg-page/70 border border-theme-border/60">
-                    <span className="text-xs font-semibold uppercase tracking-wider text-theme-text-muted block">
-                      ประมาณการต้นทุน
-                    </span>
-                    <p className="text-xs font-bold font-mono text-theme-text mt-1 tabular-nums">
-                      {selectedPreset.estimatedCostPerSeat}
-                    </p>
-                  </div>
-
-                  <div className="p-3.5 rounded-xl bg-theme-bg-page/70 border border-theme-border/60">
-                    <span className="text-xs font-semibold uppercase tracking-wider text-theme-text-muted block">
-                      โควตาที่นั่งที่แนะนำ (Sandbox)
-                    </span>
-                    <div className="flex items-center gap-1.5 mt-1">
-                      <span className="text-base font-black font-mono text-theme-text tabular-nums">
-                        {selectedPreset.recommendedSeats}
-                      </span>
-                      <span className="text-xs text-theme-text-muted">ที่นั่ง (Seats)</span>
-                      <span className="text-xs px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-semibold border border-emerald-500/20 ml-auto">
-                        สัญญาทดลอง 1-3 เดือน
-                      </span>
+            <div className="p-5 sm:p-6 space-y-7">
+              {inspectorTab === 'blueprint' ? (
+                <>
+                  {/* The answer first: package, seats, cost, time saved */}
+                  <dl className="grid grid-cols-2 lg:grid-cols-4 rounded-2xl border border-theme-border/70 bg-theme-surface-secondary/40 divide-x divide-y lg:divide-y-0 divide-theme-border/60 overflow-hidden">
+                    <div className="p-4">
+                      <dt className="text-[11px] font-semibold text-theme-text-muted">แพ็กเกจที่แนะนำ</dt>
+                      <dd className="mt-1 text-sm font-bold text-indigo-600 dark:text-indigo-400 leading-snug">{selectedPlan.name}</dd>
                     </div>
-                  </div>
-
-                  <div className="p-3.5 rounded-xl bg-theme-bg-page/70 border border-theme-border/60">
-                    <span className="text-xs font-semibold uppercase tracking-wider text-theme-text-muted block">
-                      เป้าหมายประหยัดเวลาต่อสัปดาห์
-                    </span>
-                    <div className="flex items-center gap-1.5 mt-1">
-                      <span className="text-base font-black font-mono text-emerald-500 tabular-nums">
-                        {selectedPreset.prefillForm.targetHoursSaved}
-                      </span>
-                      <span className="text-xs text-theme-text-muted">ชม./สัปดาห์/คน</span>
-                      <span className="text-[10px] text-theme-text-muted ml-auto font-mono">
-                        (จากเดิม {selectedPreset.prefillForm.asIsHours} ชม.)
-                      </span>
+                    <div className="p-4">
+                      <dt className="text-[11px] font-semibold text-theme-text-muted">จำนวนที่นั่ง</dt>
+                      <dd className="mt-1 flex items-baseline gap-1">
+                        <span className="text-2xl font-black text-theme-text tabular-nums leading-none">{selectedPreset.recommendedSeats}</span>
+                        <span className="text-xs text-theme-text-muted">ที่นั่ง</span>
+                      </dd>
+                      <dd className="text-[11px] text-theme-text-muted mt-1">ทดลอง 1-3 เดือน</dd>
                     </div>
-                  </div>
-                </div>
-
-                {/* Primary vs Secondary Models */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {/* Primary Model */}
-                  <div className="p-4 rounded-xl bg-indigo-500/5 border border-indigo-500/25 space-y-2">
-                    <div className="flex items-center justify-between">
-                      <span className="px-2 py-0.5 rounded-md text-xs font-semibold bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border border-indigo-500/30">
-                        โมเดลหลัก (Primary Flagship)
-                      </span>
-                      <span className="text-xs font-mono text-indigo-600 dark:text-indigo-400 font-semibold">
-                        ความแม่นยำสูงสุด
-                      </span>
+                    <div className="p-4">
+                      <dt className="text-[11px] font-semibold text-theme-text-muted">ต้นทุนโดยประมาณ</dt>
+                      <dd className="mt-1 text-sm font-bold text-theme-text tabular-nums leading-snug">{selectedPreset.estimatedCostPerSeat}</dd>
                     </div>
-                    <h5 className="text-sm sm:text-base font-bold text-theme-text">
-                      {selectedPreset.primaryModel}
-                    </h5>
-                    <p className="text-xs text-theme-text-muted leading-relaxed">
-                      ใช้สำหรับการคิดวิเคราะห์ลึก ตรวจสอบความถูกต้องของตัวเลข สัญญา และข้อกฎหมายที่มีความเสี่ยงสูง
-                    </p>
-                  </div>
-
-                  {/* Secondary Model */}
-                  <div className="p-4 rounded-xl bg-purple-500/5 border border-purple-500/25 space-y-2">
-                    <div className="flex items-center justify-between">
-                      <span className="px-2 py-0.5 rounded-md text-xs font-semibold bg-purple-500/15 text-purple-700 dark:text-purple-300 border border-purple-500/30">
-                        โมเดลรอง (Secondary Routine)
-                      </span>
-                      <span className="text-xs font-mono text-purple-600 dark:text-purple-400 font-semibold">
-                        ประหยัดโควตา & รวดเร็ว
-                      </span>
+                    <div className="p-4">
+                      <dt className="text-[11px] font-semibold text-theme-text-muted">เป้าหมายประหยัดเวลา</dt>
+                      <dd className="mt-1 flex items-baseline gap-1">
+                        <span className="text-2xl font-black text-emerald-600 dark:text-emerald-400 tabular-nums leading-none">{selectedPreset.prefillForm.targetHoursSaved}</span>
+                        <span className="text-xs text-theme-text-muted">ชม./สัปดาห์</span>
+                      </dd>
+                      <dd className="text-[11px] text-theme-text-muted mt-1">จากเดิม {selectedPreset.prefillForm.asIsHours} ชม.</dd>
                     </div>
-                    <h5 className="text-sm sm:text-base font-bold text-theme-text">
-                      {selectedPreset.secondaryModel}
-                    </h5>
-                    <p className="text-xs text-theme-text-muted leading-relaxed">
-                      ใช้สำหรับงานร่างอีเมลทั่วไป สรุปย่อข้อความ แปลภาษาเบื้องต้น เพื่อช่วยเซฟโควตาข้อความรายวันของทีม
-                    </p>
-                  </div>
-                </div>
+                  </dl>
 
-                {/* Characteristics & Why This Fits */}
-                <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
-                  <div className="md:col-span-6 p-4 rounded-xl bg-theme-bg-page/50 border border-theme-border/60 space-y-2">
-                    <span className="text-xs font-semibold uppercase tracking-wider text-theme-text-muted flex items-center gap-1.5">
-                      <Briefcase size={12} className="text-indigo-500" />
-                      ลักษณะงานและกระบวนการสำคัญของฝ่าย
-                    </span>
-                    <ul className="space-y-1.5 pt-1">
-                      {selectedPreset.workCharacteristics.map((char, cIdx) => (
-                        <li key={cIdx} className="text-xs text-theme-text flex items-start gap-2">
-                          <span className="w-1.5 h-1.5 rounded-full bg-indigo-500 shrink-0 mt-1.5" />
-                          <span className="leading-relaxed">{char}</span>
+                  <div className="grid grid-cols-1 xl:grid-cols-2 gap-7">
+                    <Section icon={Target} title="เหตุผลที่เหมาะกับฝ่ายนี้">
+                      <p className="text-sm text-theme-text leading-relaxed">{selectedPreset.whyThisFits}</p>
+                      <div className="rounded-xl bg-emerald-500/5 border border-emerald-500/20 p-3.5">
+                        <p className="text-[11px] font-bold text-emerald-700 dark:text-emerald-300">ผลประโยชน์ที่คาดว่าจะได้</p>
+                        <p className="text-xs text-theme-text mt-1 leading-relaxed">{selectedPreset.prefillForm.expectedBenefits}</p>
+                      </div>
+                    </Section>
+
+                    <Section icon={ListChecks} title="งานหลักของฝ่าย">
+                      <ul className="space-y-2">
+                        {selectedPreset.workCharacteristics.map((char, i) => (
+                          <li key={i} className="flex items-start gap-2.5 text-sm text-theme-text leading-relaxed">
+                            <span className={cn('mt-2 w-1.5 h-1.5 rounded-full shrink-0', selectedTheme.bar)} />
+                            <span>{char}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </Section>
+                  </div>
+
+                  <Section icon={Cpu} title="โมเดลที่แนะนำ">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                      <div className="rounded-xl border border-theme-border/70 p-4">
+                        <p className="text-[11px] font-bold text-indigo-600 dark:text-indigo-400">โมเดลหลัก · งานที่ต้องแม่นยำ</p>
+                        <p className="text-sm font-semibold text-theme-text mt-1 leading-snug">{selectedPreset.primaryModel}</p>
+                      </div>
+                      <div className="rounded-xl border border-theme-border/70 p-4">
+                        <p className="text-[11px] font-bold text-purple-600 dark:text-purple-400">โมเดลรอง · งานทั่วไป ประหยัดโควตา</p>
+                        <p className="text-sm font-semibold text-theme-text mt-1 leading-snug">{selectedPreset.secondaryModel}</p>
+                      </div>
+                    </div>
+                  </Section>
+
+                  <Section icon={Lightbulb} title="เทคนิคสำหรับผู้ใช้ในฝ่าย">
+                    <ol className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                      {selectedPreset.proTricks.map((trick, i) => (
+                        <li key={i} className="rounded-xl bg-amber-500/5 border border-amber-500/20 p-3.5 text-xs text-theme-text leading-relaxed">
+                          <span className="mb-2 w-6 h-6 rounded-full bg-amber-500/20 text-amber-700 dark:text-amber-300 text-[11px] font-bold flex items-center justify-center">{i + 1}</span>
+                          {trick}
                         </li>
                       ))}
-                    </ul>
-                  </div>
-
-                  <div className="md:col-span-6 p-4 rounded-xl bg-theme-bg-page/50 border border-theme-border/60 space-y-2">
-                    <span className="text-xs font-semibold uppercase tracking-wider text-theme-text-muted flex items-center gap-1.5">
-                      <Sparkles size={12} className="text-purple-500" />
-                      เหตุผลที่ชุดนี้เหมาะสมที่สุด (Why This Fits)
-                    </span>
-                    <p className="text-xs text-theme-text leading-relaxed pt-1">
-                      {selectedPreset.whyThisFits}
-                    </p>
-
-                    <div className="mt-3 pt-3 border-t border-theme-border/50">
-                      <span className="text-xs font-semibold uppercase tracking-wider text-emerald-600 dark:text-emerald-400 block mb-1">
-                        ผลประโยชน์ที่คาดว่าจะได้รับ (Expected Benefits):
-                      </span>
-                      <p className="text-xs text-theme-text-muted leading-relaxed">
-                        {selectedPreset.prefillForm.expectedBenefits}
-                      </p>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Pro Tricks (Actionable Tips) */}
-                <div className="p-4 rounded-xl bg-amber-500/5 border border-amber-500/20 space-y-2">
-                  <span className="text-xs font-semibold uppercase tracking-wider text-amber-700 dark:text-amber-300 flex items-center gap-1.5">
-                    <Zap size={12} />
-                    เทคนิคขั้นสูงสำหรับผู้ใช้งานในฝ่าย (Pro Tricks for Power Users)
-                  </span>
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5 pt-1">
-                    {selectedPreset.proTricks.map((trick, tIdx) => (
-                      <div
-                        key={tIdx}
-                        className="p-2.5 rounded-lg bg-theme-surface/80 border border-amber-500/15 text-xs text-theme-text leading-relaxed flex items-start gap-2"
-                      >
-                        <span className="w-4 h-4 rounded-full bg-amber-500/20 text-amber-600 dark:text-amber-400 font-mono text-[10px] font-bold flex items-center justify-center shrink-0 mt-0.5">
-                          {tIdx + 1}
-                        </span>
-                        <span>{trick}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                {/* PRIMARY CTA: 1-Click Apply Preset */}
-                <div className="pt-2 flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-theme-border/60">
-                  <div className="text-xs text-theme-text-muted text-center sm:text-left">
-                    <span>
-                      กดปุ่มเพื่อดึงค่าทั้งหมดของฝ่าย <strong>{selectedPreset.deptName}</strong> ไปกรอกในแบบฟอร์มขอจัดสรรสิทธิ์
-                    </span>
-                  </div>
-
-                  <button
-                    onClick={() => handleApply(selectedPreset)}
-                    className={cn(
-                      'w-full sm:w-auto px-5 py-3 rounded-xl text-white text-xs font-bold shadow-md flex items-center justify-center gap-2 transition-all cursor-pointer active:scale-95',
-                      appliedDeptId === selectedPreset.id
-                        ? 'bg-emerald-600 shadow-emerald-600/30 ring-2 ring-emerald-500/40'
-                        : 'bg-indigo-600 hover:bg-indigo-500 shadow-indigo-600/25 hover:shadow-indigo-600/35'
-                    )}
-                  >
-                    {appliedDeptId === selectedPreset.id ? (
-                      <>
-                        <Check size={16} />
-                        <span>ดึงข้อมูลเข้าแบบฟอร์มขอใช้งาน AIสำเร็จแล้ว!</span>
-                      </>
-                    ) : (
-                      <>
-                        <Zap size={15} className="text-amber-300" />
-                        <span>ใช้ชุด Preset นี้กรอกแบบฟอร์มขอใช้งาน AIอัตโนมัติ (1-Click Apply)</span>
-                        <ArrowRight size={14} />
-                      </>
-                    )}
-                  </button>
-                </div>
-              </div>
-            ) : (
-              /* ======================================================= */
-              /* BACK VIEW: Multi-Device ToS, Shared Projects & ZDR Setup */
-              /* ======================================================= */
-              <div className="space-y-6">
-                {/* Back View Header */}
-                <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-start gap-3">
-                  <ShieldCheck size={22} className="text-amber-500 shrink-0 mt-0.5" />
-                  <div>
-                    <h5 className="text-sm sm:text-base font-bold text-theme-text">
-                      ข้อกำหนดการใช้งานหลายเครื่อง (Multi-Device ToS) และคลังความรู้กลาง (Shared Projects)
-                    </h5>
-                    <p className="text-xs text-theme-text-muted mt-1 leading-relaxed">
-                      แนวทางปฏิบัติที่ถูกต้องตามเงื่อนไขการให้บริการของ Anthropic / OpenAI
-                      ป้องกันไม่ให้บัญชีถูกระงับสิทธิ์ และเทคนิคการแชร์ความรู้ข้ามเครื่องอย่างปลอดภัย
+                    </ol>
+                  </Section>
+                </>
+              ) : (
+                <>
+                  <div className="rounded-xl bg-amber-500/10 border border-amber-500/30 p-4 flex items-start gap-3">
+                    <ShieldCheck size={20} className="text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+                    <p className="text-sm text-theme-text leading-relaxed">
+                      <strong>1 บัญชี = 1 คน</strong> ใช้ได้หลายเครื่องของตัวเอง แต่ห้ามแชร์รหัสให้คนอื่น หากต้องการใช้ความรู้ร่วมกัน ให้ใช้ Shared Project แทน
                     </p>
                   </div>
-                </div>
 
-                {/* 1 Account vs Concurrent Sharing Rule */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {/* What is Allowed */}
-                  <div className="p-4 rounded-xl bg-emerald-500/5 border border-emerald-500/25 space-y-2">
-                    <span className="text-xs font-semibold uppercase tracking-wider text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5">
-                      <Check size={14} className="text-emerald-500" />
-                      สิ่งที่ทำได้ตามเงื่อนไข (Supported & Allowed)
-                    </span>
-                    <ul className="space-y-2 pt-1 text-xs text-theme-text">
-                      <li className="flex items-start gap-2">
-                        <Laptop size={14} className="text-emerald-500 shrink-0 mt-0.5" />
-                        <span>
-                          <strong>1 ผู้ถือครองสิทธิ์ (Named User)</strong> สามารถล็อกอินข้ามอุปกรณ์ส่วนตัวได้ ทั้งโน้ตบุ๊กทำงาน คอมพิวเตอร์ตั้งโต๊ะ และสมาร์ตโฟน
-                        </span>
-                      </li>
-                      <li className="flex items-start gap-2">
-                        <RotateCw size={14} className="text-emerald-500 shrink-0 mt-0.5" />
-                        <span>
-                          ประวัติการแชตและโครงการ (Projects) ซิงค์ข้ามอุปกรณ์อัตโนมัติแบบเรียลไทม์
-                        </span>
-                      </li>
-                    </ul>
-                  </div>
-
-                  {/* What is Prohibited */}
-                  <div className="p-4 rounded-xl bg-rose-500/5 border border-rose-500/25 space-y-2">
-                    <span className="text-xs font-semibold uppercase tracking-wider text-rose-600 dark:text-rose-400 flex items-center gap-1.5">
-                      <AlertTriangle size={14} className="text-rose-500" />
-                      สิ่งที่เป็นข้อห้ามเด็ดขาด (Strictly Prohibited by ToS)
-                    </span>
-                    <ul className="space-y-2 pt-1 text-xs text-theme-text">
-                      <li className="flex items-start gap-2">
-                        <Users size={14} className="text-rose-500 shrink-0 mt-0.5" />
-                        <span>
-                          <strong>ห้ามแชร์ Username/Password บัญชีเดียวกัน</strong> ให้เพื่อนร่วมงานหลายคนล็อกอินใช้งานพร้อมกัน (ระบบตรวจจับ Concurrent Sessions และตัดการเชื่อมต่อทันที)
-                        </span>
-                      </li>
-                      <li className="flex items-start gap-2">
-                        <Lock size={14} className="text-rose-500 shrink-0 mt-0.5" />
-                        <span>
-                          การแชร์รหัสอาจทำให้องค์กรถูกระงับ Workspace และผิดระเบียบความมั่นคงปลอดภัยสารสนเทศ WI-PI-AI-001
-                        </span>
-                      </li>
-                    </ul>
-                  </div>
-                </div>
-
-                {/* Specific Department Sharing Rule */}
-                <div className="p-4 rounded-xl bg-theme-bg-page/70 border border-theme-border/70 space-y-2">
-                  <span className="text-xs font-semibold uppercase tracking-wider text-indigo-600 dark:text-indigo-400 flex items-center gap-1.5">
-                    <Building2 size={12} />
-                    แนวทางการบริหารสิทธิ์เฉพาะของฝ่าย {selectedPreset.deptName}
-                  </span>
-                  <p className="text-xs text-theme-text leading-relaxed">
-                    {selectedPreset.deviceAndSharingRule}
-                  </p>
-                </div>
-
-                {/* Step-by-Step Shared Projects Guide */}
-                <div className="p-4 rounded-xl bg-indigo-500/5 border border-indigo-500/20 space-y-3">
-                  <div className="flex items-center gap-2">
-                    <Layers size={15} className="text-indigo-500" />
-                    <h6 className="text-xs font-bold text-theme-text">
-                      ขั้นตอนการตั้งค่า Shared Projects เพื่อแชร์ความรู้โดยไม่ต้องแชร์รหัสผ่าน
-                    </h6>
-                  </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    <div className="p-3 rounded-lg bg-theme-surface/80 border border-indigo-500/15 space-y-1">
-                      <span className="text-xs font-mono font-bold text-indigo-600 dark:text-indigo-400 block">
-                        STEP 01
-                      </span>
-                      <h6 className="text-xs font-bold text-theme-text">สร้าง Shared Project</h6>
-                      <p className="text-[11px] text-theme-text-muted leading-relaxed">
-                        กดสร้าง Project ใน Claude Team เช่น &ldquo;Holding &amp; IP Accounting Hub&rdquo; และกำหนดสิทธิ์การเข้าถึงให้สมาชิกในฝ่าย
-                      </p>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="rounded-xl border border-emerald-500/25 bg-emerald-500/5 p-4 space-y-2.5">
+                      <h5 className="text-xs font-bold text-emerald-700 dark:text-emerald-300 flex items-center gap-1.5"><Check size={14} /> ทำได้</h5>
+                      <ul className="space-y-2.5 text-xs text-theme-text leading-relaxed">
+                        <li className="flex items-start gap-2">
+                          <Laptop size={14} className="text-emerald-500 shrink-0 mt-0.5" />
+                          <span>ผู้ถือสิทธิ์แต่ละคนล็อกอินได้หลายอุปกรณ์ของตนเอง ทั้งโน้ตบุ๊กทำงาน คอมพิวเตอร์ตั้งโต๊ะ และสมาร์ตโฟน</span>
+                        </li>
+                        <li className="flex items-start gap-2">
+                          <RotateCw size={14} className="text-emerald-500 shrink-0 mt-0.5" />
+                          <span>ประวัติการแชตและโครงการซิงค์ข้ามอุปกรณ์ให้อัตโนมัติ</span>
+                        </li>
+                      </ul>
                     </div>
-
-                    <div className="p-3 rounded-lg bg-theme-surface/80 border border-indigo-500/15 space-y-1">
-                      <span className="text-xs font-mono font-bold text-indigo-600 dark:text-indigo-400 block">
-                        STEP 02
-                      </span>
-                      <h6 className="text-xs font-bold text-theme-text">อัปโหลดผังข้อมูลกลาง</h6>
-                      <p className="text-[11px] text-theme-text-muted leading-relaxed">
-                        อัปโหลดผังบัญชี (COA), เทมเพลตสัญญา, หรือระเบียบ SOP เข้า Project Knowledge ไม่ต้องแนบไฟล์ซ้ำทุกครั้ง
-                      </p>
-                    </div>
-
-                    <div className="p-3 rounded-lg bg-theme-surface/80 border border-indigo-500/15 space-y-1">
-                      <span className="text-xs font-mono font-bold text-indigo-600 dark:text-indigo-400 block">
-                        STEP 03
-                      </span>
-                      <h6 className="text-xs font-bold text-theme-text">สมาชิกดึงใช้ร่วมกัน</h6>
-                      <p className="text-[11px] text-theme-text-muted leading-relaxed">
-                        สมาชิกทุกคนในโปรเจกต์สามารถเปิดแชตเพื่อสอบถามข้อมูลจากฐานความรู้เดียวกันได้จากเครื่องของตนเอง
-                      </p>
+                    <div className="rounded-xl border border-rose-500/25 bg-rose-500/5 p-4 space-y-2.5">
+                      <h5 className="text-xs font-bold text-rose-700 dark:text-rose-300 flex items-center gap-1.5"><AlertTriangle size={14} /> ห้ามเด็ดขาด</h5>
+                      <ul className="space-y-2.5 text-xs text-theme-text leading-relaxed">
+                        <li className="flex items-start gap-2">
+                          <Users size={14} className="text-rose-500 shrink-0 mt-0.5" />
+                          <span><strong>ห้ามแชร์ชื่อผู้ใช้และรหัสผ่านบัญชีเดียวกัน</strong> ให้เพื่อนร่วมงานหลายคนใช้พร้อมกัน ระบบตรวจจับและตัดการเชื่อมต่อ</span>
+                        </li>
+                        <li className="flex items-start gap-2">
+                          <Lock size={14} className="text-rose-500 shrink-0 mt-0.5" />
+                          <span>การแชร์รหัสอาจทำให้องค์กรถูกระงับ Workspace และผิดระเบียบ WI-PI-AI-001</span>
+                        </li>
+                      </ul>
                     </div>
                   </div>
-                </div>
 
-                {/* Zero Data Retention & Privacy Note */}
-                <div className="p-4 rounded-xl bg-theme-bg-page/70 border border-theme-border/70 space-y-2">
-                  <span className="text-xs font-semibold uppercase tracking-wider text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5">
-                    <ShieldCheck size={12} />
-                    การรับประกันความปลอดภัยข้อมูล &amp; Zero Data Training
-                  </span>
-                  <p className="text-xs text-theme-text leading-relaxed">
-                    {selectedPreset.zdrAndPrivacyNote}
-                  </p>
-                </div>
+                  <Section icon={Briefcase} title={`แนวทางเฉพาะของ ${selectedPreset.deptName}`}>
+                    <p className="text-sm text-theme-text leading-relaxed">{selectedPreset.deviceAndSharingRule}</p>
+                  </Section>
 
-                {/* Back View Bottom Action */}
-                <div className="pt-2 flex items-center justify-between border-t border-theme-border/60">
-                  <button
-                    type="button"
-                    onClick={() => setInspectorTab('blueprint')}
-                    className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:text-indigo-500 flex items-center gap-1 cursor-pointer"
-                  >
-                    <span>← กลับไปดูโมเดลที่แนะนำ</span>
-                  </button>
+                  <Section icon={Layers} title="แชร์ความรู้โดยไม่แชร์รหัสผ่าน (Shared Project)">
+                    <ol className="relative">
+                      {[
+                        { t: 'สร้าง Shared Project', d: 'กดสร้าง Project ใน Claude Team เช่น "Holding & IP Accounting Hub" และกำหนดสิทธิ์ให้สมาชิกในฝ่าย' },
+                        { t: 'อัปโหลดข้อมูลกลาง', d: 'ใส่ผังบัญชี เทมเพลตสัญญา หรือ SOP ไว้ใน Project Knowledge ไม่ต้องแนบไฟล์ซ้ำทุกครั้ง' },
+                        { t: 'สมาชิกใช้ร่วมกัน', d: 'ทุกคนในโปรเจกต์เปิดแชตถามจากฐานความรู้เดียวกันได้จากเครื่องของตนเอง' },
+                      ].map((step, i, arr) => (
+                        <li key={step.t} className="relative flex items-start gap-3.5 pb-4 last:pb-0">
+                          {i < arr.length - 1 && <span aria-hidden="true" className="absolute left-[13px] top-7 bottom-0 w-0.5 bg-indigo-500/25" />}
+                          <span className="relative z-10 w-7 h-7 rounded-full bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 text-xs font-bold flex items-center justify-center shrink-0">{i + 1}</span>
+                          <span className="pt-0.5">
+                            <span className="block text-sm font-semibold text-theme-text">{step.t}</span>
+                            <span className="block text-xs text-theme-text-muted mt-0.5 leading-relaxed">{step.d}</span>
+                          </span>
+                        </li>
+                      ))}
+                    </ol>
+                  </Section>
 
-                  <button
-                    onClick={() => handleApply(selectedPreset)}
-                    className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm transition-all cursor-pointer active:scale-95"
-                  >
-                    <Zap size={14} className="text-amber-300" />
-                    <span>นำค่า Preset นี้ไปกรอกแบบฟอร์มขอใช้งาน AIทันที</span>
-                  </button>
-                </div>
-              </div>
-            )}
+                  <Section icon={ShieldCheck} title="ความปลอดภัยของข้อมูล">
+                    <p className="text-sm text-theme-text leading-relaxed">{selectedPreset.zdrAndPrivacyNote}</p>
+                  </Section>
+                </>
+              )}
+            </div>
+
+            {/* Action bar: always within reach while reading a long recommendation */}
+            <div className="sticky bottom-0 flex flex-col sm:flex-row items-center justify-between gap-3 px-5 sm:px-6 py-3.5 border-t border-theme-border/70 bg-theme-surface/95 backdrop-blur rounded-b-2xl">
+              <p className="text-xs text-theme-text-muted text-center sm:text-left">
+                ดึงค่าของ <strong className="text-theme-text">{selectedPreset.deptName}</strong> ไปกรอกแบบฟอร์มให้ก่อน แล้วแก้ไขเพิ่มได้
+              </p>
+              {applyButton(inspectorTab === 'security')}
+            </div>
           </div>
         </div>
-      </section>
-        </>
       )}
     </div>
   );
