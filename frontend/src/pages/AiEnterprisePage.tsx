@@ -3,7 +3,7 @@ import {
   Sparkles, PlusCircle, CheckCircle2, Clock, ShieldCheck,
   TrendingUp, Users, Award, BookOpen, AlertCircle,
   FileCheck2, Building2, Sliders, Search,
-  RotateCcw, Check, ShieldAlert,
+  Check, ShieldAlert,
   ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Laptop, Layers, Compass, Bot,
   User, Globe, Activity, Send, Calculator
 } from 'lucide-react';
@@ -12,15 +12,21 @@ import AiHubNav from '../components/ai-enterprise/AiHubNav';
 import { AI_HUB_TABS, ADMIN_ONLY_TABS, type AiHubTab } from '../components/ai-enterprise/aiHubTabs';
 import AiHubHome from '../components/ai-enterprise/AiHubHome';
 import AiMyStatus from '../components/ai-enterprise/AiMyStatus';
-import AiDeptUsage, { type DeptUsageSaveInput } from '../components/ai-enterprise/AiDeptUsage';
+import AiDeptUsage, { type DeptUsageSaveInput, type WorklogSyncResult } from '../components/ai-enterprise/AiDeptUsage';
 import AiAdminAccounts, { type IssueSeatsInput } from '../components/ai-enterprise/AiAdminAccounts';
 import { AI_PLANS, AI_PLAN_IDS, normalizePlan, type AiPlanId } from '../components/ai-enterprise/aiPlans';
 import {
+  WEEKS_PER_MONTH,
   awaitingAccountRequests,
   findGhostSeats,
+  memberLatestUsage,
   monthKey,
+  requestIsIdle,
+  requestUsageByMonth,
   sameDepartment,
   seatEndDate,
+  totalDeptUsage,
+  weeklyHoursSaved,
   type AiDeptUsageReport,
   type AiSeat,
   type AiSeatStatus,
@@ -141,7 +147,6 @@ function splitDepartmentName(dept: string): { main: string; sub: string } {
   return { main: dept, sub: '' };
 }
 
-const isReportableRequest = (r: AiRequest) => r.status === 'approved_sandbox' || r.status === 'completed';
 
 export default function AiEnterprisePage() {
   const { showToast, showConfirm } = useNotification();
@@ -297,7 +302,9 @@ export default function AiEnterprisePage() {
       // Ignore errors
     }
 
-    const tabParam = searchParams.get('tab');
+    // ?tab=reports was the old per-request report form; it now lives in the department report
+    const rawTab = searchParams.get('tab');
+    const tabParam = rawTab === 'reports' ? 'usage' : rawTab;
     if (tabParam && (AI_HUB_TABS as string[]).includes(tabParam)) {
       setActiveTab(tabParam as AiHubTab);
       if (hasGraduation && tabParam === 'request') {
@@ -310,20 +317,6 @@ export default function AiEnterprisePage() {
       }
     }
   }, [searchParams, showToast, sessionLeadKey]);
-
-  // Form states: Monthly Report FM-002
-  const [reportRequestId, setReportRequestId] = useState('');
-  const [reportMonth, setReportMonth] = useState(() => {
-    const d = new Date();
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-  });
-  const [reportActiveDays, setReportActiveDays] = useState(15);
-  const [reportActualHoursSaved, setReportActualHoursSaved] = useState(4);
-  const [reportTurnaround, setReportTurnaround] = useState('');
-  const [reportErrorRate, setReportErrorRate] = useState('');
-  const [reportDeliverables, setReportDeliverables] = useState('');
-  const [isSyncingWorklog, setIsSyncingWorklog] = useState(false);
-  const [isSubmittingReport, setIsSubmittingReport] = useState(false);
 
   // Evaluation Rubric Interactive states
   const [selectedEvalRequestId, setSelectedEvalRequestId] = useState('');
@@ -626,13 +619,6 @@ export default function AiEnterprisePage() {
     }
   }, [activeEvalRequestId, applyEvaluationData, evaluations]);
 
-  // Derived effective report request id
-  const activeReportRequestId = useMemo(() => {
-    if (reportRequestId) return reportRequestId;
-    const approved = requests.find(r => r.status === 'approved_sandbox');
-    return approved ? approved.id : (requests[0]?.id || '');
-  }, [reportRequestId, requests]);
-
   // Memoized requests for the 20-seat interactive roster
   const requestsForRoster = useMemo(() => {
     return requests.map(r => ({
@@ -645,15 +631,17 @@ export default function AiEnterprisePage() {
       requested_seats: r.requested_seats,
       ai_tool: AI_PLANS[normalizePlan(r.tier)].name,
       team_members: r.team_members,
-      monthly_reports: reports
-        .filter(rep => rep.request_id === r.id)
-        .map(rep => ({
-          month: rep.report_month,
-          actual_active_days: rep.active_days,
-          hours_saved_monthly: Math.round(rep.actual_hours_saved_per_week * 4.2)
-        }))
+      monthly_reports: requestUsageByMonth(
+        asArray<AiTeamMember>(r.team_members).map((m) => m.emp_id),
+        r.department,
+        deptUsage
+      ).map((u) => ({
+        month: u.month,
+        actual_active_days: u.activeDays,
+        hours_saved_monthly: Math.round(u.hoursSaved)
+      }))
     }));
-  }, [requests, reports]);
+  }, [requests, deptUsage]);
 
   // Calculations for Metrics Dashboard
   const metrics = useMemo(() => {
@@ -662,8 +650,9 @@ export default function AiEnterprisePage() {
     const totalAllocatedSeats = approvedRequests.reduce((sum, r) => sum + (r.requested_seats || 1), 0);
     
     // Total Hours Saved / Week
-    const totalWeeklyHoursSaved = reports.length > 0
-      ? reports.reduce((sum, rep) => sum + (Number(rep.actual_hours_saved_per_week) || 0), 0)
+    // From the monthly department reports once any exist, otherwise the hours the requests promised
+    const totalWeeklyHoursSaved = deptUsage.length > 0
+      ? weeklyHoursSaved(deptUsage)
       : approvedRequests.reduce((sum, r) => sum + (Number(r.target_hours_saved_per_week) || 0), 0);
 
     const totalMonthlyHoursSaved = Math.round(totalWeeklyHoursSaved * 4.2);
@@ -687,7 +676,7 @@ export default function AiEnterprisePage() {
       monthlyCostSavings,
       deptMap
     };
-  }, [requests, reports]);
+  }, [requests, deptUsage]);
 
   // Effective Perspective derived from user session if set to 'auto'
   const effectivePerspective: 'my_impact' | 'department' | 'enterprise_coe' = useMemo(() => {
@@ -746,14 +735,20 @@ export default function AiEnterprisePage() {
     return list;
   }, [requests, isMyDeptRequest]);
 
-  // Ghost seats (Approved requests with 0 active days or missing reports)
+  // Idle approved requests: nobody on the request shows an active day in the latest department reports
   const ghostSeats = useMemo(() => {
-    return requests.filter(r => {
-      if (r.status !== 'approved_sandbox') return false;
-      const rep = reports.find(rp => rp.request_id === r.id);
-      return !rep || rep.active_days === 0;
-    });
-  }, [requests, reports]);
+    return requests.filter(r =>
+      r.status === 'approved_sandbox' &&
+      requestIsIdle(asArray<AiTeamMember>(r.team_members).map((m) => m.emp_id), r.department, r.updated_at || r.created_at, deptUsage, now)
+    );
+  }, [requests, deptUsage, now]);
+
+  // Latest monthly reports shown on the dashboard
+  const recentUsageReports = useMemo(
+    () => [...deptUsage].sort((a, b) => b.report_month.localeCompare(a.report_month)).slice(0, 3),
+    [deptUsage]
+  );
+  const requestTitles = useMemo(() => Object.fromEntries(requests.map((r) => [r.id, r.title])) as Record<string, string>, [requests]);
 
   // ---- Accounts (seats) and department usage -------------------------------------------------
   const isMySeat = useCallback((s: AiSeat) => {
@@ -898,6 +893,7 @@ export default function AiEnterprisePage() {
   const handleSaveDeptUsage = async (input: DeptUsageSaveInput): Promise<boolean> => {
     const submitterName = sessionUser?.name || sessionUser?.full_name || 'ไม่ระบุ';
     const nowIso = new Date().toISOString();
+    const prior = input.existingId ? deptUsage.find((r) => r.id === input.existingId) : undefined;
     const body = {
       workspace_id: sessionUser?.activeWorkspaceId ?? null,
       department: input.department,
@@ -907,15 +903,20 @@ export default function AiEnterprisePage() {
       member_usage: input.member_usage,
       highlights: input.highlights || null,
       challenges: input.challenges || null,
+      // Two optional measures live in columns from migration 20261201120000. Send them only when there is a value to
+      // save (or an old value to clear) so a report without them still saves before that migration is applied.
+      ...(input.turnaround || prior?.turnaround_time_reduction ? { turnaround_time_reduction: input.turnaround || null } : {}),
+      ...(input.errorRate || prior?.error_rate_reduction ? { error_rate_reduction: input.errorRate || null } : {}),
       updated_at: nowIso,
     };
+    const migrationHint = (msg?: string) => (/turnaround_time_reduction|error_rate_reduction/.test(msg || '') ? ' (ต้องรัน migration 20261201120000 ก่อน)' : '');
     const upsertLocal = (saved: AiDeptUsageReport) =>
       setDeptUsage((prev) => [saved, ...prev.filter((r) => r.id !== saved.id && !(sameDepartment(r.department, saved.department) && r.report_month === saved.report_month))]);
 
     if (input.existingId && !input.existingId.startsWith('local-usage-')) {
       const { data, error } = await supabase.from('tb_ai_enterprise_dept_usage').update(body).eq('id', input.existingId).select().single();
       if (error || !data) {
-        showToast(`อัปเดตรายงานไม่สำเร็จ: ${error?.message || 'ไม่พบรายงานเดิม'}`, 'error', 8000);
+        showToast(`อัปเดตรายงานไม่สำเร็จ: ${error?.message || 'ไม่พบรายงานเดิม'}${migrationHint(error?.message)}`, 'error', 8000);
         return false;
       }
       upsertLocal({ ...(data as AiDeptUsageReport), member_usage: asArray(data.member_usage) });
@@ -935,7 +936,7 @@ export default function AiEnterprisePage() {
           showToast('มีคนในแผนกส่งรายงานเดือนนี้ไปก่อนแล้ว กำลังโหลดข้อมูลล่าสุด กรุณาตรวจแล้วกดอัปเดต', 'warning', 8000);
           void fetchData();
         } else {
-          showToast(`ส่งรายงานไม่สำเร็จ: ${error?.message || 'ไม่ทราบสาเหตุ'}`, 'error', 8000);
+          showToast(`ส่งรายงานไม่สำเร็จ: ${error?.message || 'ไม่ทราบสาเหตุ'}${migrationHint(error?.message)}`, 'error', 8000);
         }
         return false;
       }
@@ -948,31 +949,32 @@ export default function AiEnterprisePage() {
   // Personal Metrics (My Impact)
   const myMetrics = useMemo(() => {
     const activeReq = myRequests.find(r => r.status === 'approved_sandbox') || myRequests[0];
-    const userReports = reports.filter(rep => myRequests.some(r => r.id === rep.request_id));
-    const weeklyHours = userReports.length > 0
-      ? userReports.reduce((sum, rep) => sum + (Number(rep.actual_hours_saved_per_week) || 0), 0)
+    // My own row in the most recent department report; before the first report, what my request promised
+    const mine = memberLatestUsage(deptUsage, sessionEmpId);
+    const weeklyHours = mine
+      ? Math.round((mine.hours / WEEKS_PER_MONTH) * 10) / 10
       : (Number(activeReq?.target_hours_saved_per_week) || 0);
     const monthlyHours = Math.round(weeklyHours * 4.2);
     const monthlySavings = monthlyHours * 300;
-    const latestReport = userReports[0];
 
     return {
       activeRequest: activeReq,
       weeklyHours,
       monthlyHours,
       monthlySavings,
-      activeDays: latestReport ? latestReport.active_days : null,
+      activeDays: mine ? mine.days : null,
       totalRequests: myRequests.length
     };
-  }, [myRequests, reports]);
+  }, [myRequests, deptUsage, sessionEmpId]);
 
   // Department Metrics (Team Productivity)
   const deptMetrics = useMemo(() => {
     const approved = myDeptRequests.filter(r => r.status === 'approved_sandbox' || r.status === 'completed');
     const allocatedSeats = approved.reduce((sum, r) => sum + (r.requested_seats || 1), 0);
-    const deptReports = reports.filter(rep => myDeptRequests.some(r => r.id === rep.request_id));
+    const deptName = myDeptRequests[0]?.department || sessionUser?.department || '';
+    const deptReports = deptUsage.filter(rep => sameDepartment(rep.department, deptName));
     const weeklyHours = deptReports.length > 0
-      ? deptReports.reduce((sum, rep) => sum + (Number(rep.actual_hours_saved_per_week) || 0), 0)
+      ? weeklyHoursSaved(deptReports)
       : approved.reduce((sum, r) => sum + (Number(r.target_hours_saved_per_week) || 0), 0);
     const monthlyHours = Math.round(weeklyHours * 4.2);
     const monthlySavings = monthlyHours * 300;
@@ -987,7 +989,7 @@ export default function AiEnterprisePage() {
       pendingCount,
       approvedCount: approved.length
     };
-  }, [myDeptRequests, reports]);
+  }, [myDeptRequests, deptUsage, sessionUser?.department]);
 
   // Filtered requests list
   const filteredRequests = useMemo(() => {
@@ -1189,54 +1191,37 @@ export default function AiEnterprisePage() {
     }
   };
 
-  // Action: Auto-sync Worklog to FM-002
-  const handleAutoSyncWorklog = async () => {
-    setIsSyncingWorklog(true);
+  // Look up each person's AI work in the Daily Worklog for a month (read only; nothing is saved here)
+  const handleSyncWorklogUsage = async (month: string, empIds: string[]): Promise<WorklogSyncResult> => {
+    const warn = (message: string): WorklogSyncResult => ({ found: {}, message, tone: 'warning' });
     try {
-      const req = requests.find((r) => r.id === activeReportRequestId);
-      if (!req) {
-        showToast('กรุณาเลือกโครงการ AI ที่ต้องการรายงานผลก่อน', 'warning');
-        return;
-      }
-
-      // Month range [first day, first day of next month) so 28/29/30/31-day months all work
-      const [yearStr, monthStr] = reportMonth.split('-');
+      const [yearStr, monthStr] = month.split('-');
       const year = Number(yearStr);
-      const month = Number(monthStr);
-      if (!year || !month) {
-        showToast('กรุณาเลือกรอบเดือนที่รายงานก่อน', 'warning');
-        return;
-      }
-      const startOfMonth = `${reportMonth}-01`;
-      const nextMonth = new Date(year, month, 1);
-      const startOfNextMonth = `${nextMonth.getFullYear()}-${String(nextMonth.getMonth() + 1).padStart(2, '0')}-01`;
+      const monthNo = Number(monthStr);
+      if (!year || !monthNo) return warn('รอบเดือนไม่ถูกต้อง');
+      const startOfMonth = `${month}-01`;
+      const next = new Date(year, monthNo, 1);
+      const startOfNextMonth = `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, '0')}-01`;
 
-      // 1. Whose work counts: the requester and every named member of this request.
-      //    Worklog rows are keyed by users.id, so employee codes are resolved through the users table.
-      const empIds = asArray<AiTeamMember>(req.team_members).map((m) => m.emp_id).filter(Boolean);
-      const userIds = new Set<string>();
-      if (req.user_id) userIds.add(String(req.user_id));
-      if (empIds.length > 0) {
-        const { data: memberUsers, error: userErr } = await supabase.from('users').select('id, emp_id').in('emp_id', empIds);
-        if (userErr) throw userErr;
-        (memberUsers || []).forEach((u) => {
-          if (u.id) userIds.add(String(u.id));
-        });
-      }
-      if (userIds.size === 0) {
-        showToast('ไม่พบบัญชีผู้ใช้ของคณะทำงานในระบบ Worklog ระบบไม่ได้เปลี่ยนตัวเลขให้ กรุณากรอกเอง', 'warning');
-        return;
-      }
+      // Worklog rows are keyed by users.id, so employee codes are resolved through the users table
+      const ids = empIds.filter(Boolean);
+      if (ids.length === 0) return warn('ไม่มีรายชื่อให้ดึงข้อมูล');
+      const { data: users, error: userErr } = await supabase.from('users').select('id, emp_id').in('emp_id', ids);
+      if (userErr) throw userErr;
+      const empByUser = new Map<string, string>();
+      (users || []).forEach((u) => {
+        if (u.id && u.emp_id) empByUser.set(String(u.id), String(u.emp_id));
+      });
+      if (empByUser.size === 0) return warn('ไม่พบบัญชีผู้ใช้ของคนในรายชื่อในระบบ Worklog ระบบไม่ได้เปลี่ยนตัวเลขให้ กรุณากรอกเอง');
 
-      // 2. Their worklogs for the month (paged: a response is capped at 1,000 rows)
-      type WorklogRow = { id: string | number; work_date: string; project_name: string | null; description: string | null; total_hours: number | string | null };
+      type WorklogRow = { user_id: string | null; work_date: string; project_name: string | null; description: string | null; total_hours: number | string | null };
       const logs: WorklogRow[] = [];
       const PAGE = 1000;
       for (let from = 0; ; from += PAGE) {
         const { data, error } = await supabase
           .from('col_worklog')
-          .select('id, work_date, project_name, description, total_hours')
-          .in('user_id', Array.from(userIds))
+          .select('id, user_id, work_date, project_name, description, total_hours')
+          .in('user_id', Array.from(empByUser.keys()))
           .gte('work_date', startOfMonth)
           .lt('work_date', startOfNextMonth)
           .order('id', { ascending: true })
@@ -1245,99 +1230,40 @@ export default function AiEnterprisePage() {
         logs.push(...((data || []) as WorklogRow[]));
         if (!data || data.length < PAGE) break;
       }
-
-      // Never invent numbers: the report is evidence for keeping or suspending a seat
       if (logs.length === 0) {
-        showToast(`ไม่พบบันทึก Worklog ของคณะทำงาน ${userIds.size} คนในเดือน ${reportMonth} ระบบไม่ได้เปลี่ยนตัวเลขให้ กรุณาตรวจสอบหรือกรอกเอง`, 'info');
-        return;
+        return { found: {}, tone: 'info', message: `ไม่พบบันทึก Worklog ของคนในรายชื่อในเดือน ${month} ระบบไม่ได้เปลี่ยนตัวเลขให้ กรุณากรอกเอง` };
       }
 
-      // 3. Only AI work counts: a "[AI] ..." project, or a description/project that names an AI tool or this request
+      // Only AI work counts: a "[AI] ..." project, or a project / description that names an AI tool
       const aiWord = /\b(ai|claude|chatgpt|copilot|gemini|deepseek)\b/i;
-      const requestTitle = req.title.trim().toLowerCase();
-      const aiLogs = logs.filter((l) => {
+      const perPerson = new Map<string, { dates: Set<string>; hours: number }>();
+      logs.forEach((l) => {
+        const empId = l.user_id ? empByUser.get(String(l.user_id)) : undefined;
+        if (!empId) return;
         const project = (l.project_name || '').trim();
-        const desc = (l.description || '').toLowerCase();
-        return project.startsWith('[AI]') || aiWord.test(project) || aiWord.test(desc) || (requestTitle.length > 2 && desc.includes(requestTitle));
+        const desc = l.description || '';
+        if (!(project.startsWith('[AI]') || aiWord.test(project) || aiWord.test(desc))) return;
+        const row = perPerson.get(empId) || { dates: new Set<string>(), hours: 0 };
+        row.dates.add(String(l.work_date).slice(0, 10));
+        row.hours += Number(l.total_hours) || 0;
+        perPerson.set(empId, row);
       });
-      if (aiLogs.length === 0) {
-        showToast(
-          `พบบันทึก Worklog ${logs.length} รายการในเดือน ${reportMonth} แต่ไม่มีรายการที่ระบุว่าเป็นงาน AI (โครงการ [AI] หรือคำอธิบายที่มีคำว่า AI / Claude / ChatGPT / Copilot) ระบบไม่ได้เปลี่ยนตัวเลขให้ กรุณากรอกเอง`,
-          'info'
-        );
-        return;
+      if (perPerson.size === 0) {
+        return {
+          found: {},
+          tone: 'info',
+          message: `พบบันทึก Worklog ${logs.length} รายการในเดือน ${month} แต่ไม่มีรายการที่ระบุว่าเป็นงาน AI (โครงการ [AI] หรือคำอธิบายที่มีคำว่า AI / Claude / ChatGPT / Copilot) ระบบไม่ได้เปลี่ยนตัวเลขให้ กรุณากรอกเอง`,
+        };
       }
 
-      const uniqueDays = new Set(aiLogs.map((l) => String(l.work_date).slice(0, 10))).size;
-      const matchingHours = Math.round(aiLogs.reduce((acc, l) => acc + (Number(l.total_hours) || 0), 0) * 10) / 10;
-      setReportActiveDays(uniqueDays);
-
-      const estSaved = (matchingHours * 0.4).toFixed(1);
-      setReportActualHoursSaved(Math.max(1, Number(estSaved)));
-      showToast(
-        userIds.size > 1
-          ? `ดึงข้อมูลจาก Worklog สำเร็จ! พบงาน AI ของคณะทำงาน ${userIds.size} คน รวม ${uniqueDays} วัน (${matchingHours} ชม.)`
-          : `ดึงข้อมูลจาก Worklog สำเร็จ! พบงาน AI รวม ${uniqueDays} วัน (${matchingHours} ชม.)`,
-        'success'
-      );
+      // Hours saved is an estimate: 40% of the time logged on AI work (the same rule the old form used)
+      const found: WorklogSyncResult['found'] = {};
+      perPerson.forEach((v, empId) => {
+        found[empId] = { days: v.dates.size, hours: Math.round(v.hours * 0.4 * 10) / 10 };
+      });
+      return { found, tone: 'success', message: `ดึงข้อมูลสำเร็จ พบงาน AI ของ ${perPerson.size} คน (คนที่ไม่พบข้อมูลยังไม่ถูกเปลี่ยน) ชั่วโมงที่ประหยัดเป็นค่าประมาณ ตรวจและแก้ไขก่อนส่ง` };
     } catch {
-      showToast('ไม่สามารถดึงข้อมูล Worklog ได้ กรุณาระบุตัวเลขด้วยตนเอง', 'warning');
-    } finally {
-      setIsSyncingWorklog(false);
-    }
-  };
-
-  // Action: Handle Submit Monthly Report (FM-002)
-  const handleSubmitMonthlyReport = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!activeReportRequestId) {
-      showToast('กรุณาเลือกโครงการ AI ที่ต้องการรายงานผล', 'warning');
-      return;
-    }
-    if (!reportDeliverables.trim()) {
-      showToast('กรุณาระบุชิ้นงานสำคัญ (Key Deliverables)', 'warning');
-      return;
-    }
-
-    setIsSubmittingReport(true);
-    try {
-      const newRep: Partial<AiMonthlyReport> = {
-        request_id: activeReportRequestId,
-        workspace_id: sessionUser?.activeWorkspaceId || null,
-        user_id: sessionUser?.id || null,
-        report_month: reportMonth,
-        active_days: Number(reportActiveDays),
-        actual_hours_saved_per_week: Number(reportActualHoursSaved),
-        turnaround_time_reduction: reportTurnaround.trim(),
-        error_rate_reduction: reportErrorRate.trim(),
-        key_deliverables: reportDeliverables.trim(),
-        coe_decision: 'maintain'
-      };
-
-      const { data, error } = await supabase
-        .from('tb_ai_enterprise_monthly_reports')
-        .insert([newRep])
-        .select()
-        .single();
-
-      if (error) {
-        const localRep: AiMonthlyReport = {
-          ...newRep,
-          id: `rep-${Date.now()}`,
-          created_at: new Date().toISOString()
-        } as AiMonthlyReport;
-        setReports(prev => [localRep, ...prev]);
-      } else if (data) {
-        setReports(prev => [data, ...prev]);
-      }
-
-      showToast('ส่งรายงานผลสัมฤทธิ์รายเดือนเรียบร้อยแล้ว', 'success');
-      setReportDeliverables('');
-      setActiveTab('home');
-    } catch (err) {
-      showToast('เกิดข้อผิดพลาดในการส่งรายงาน: ' + String(err), 'error');
-    } finally {
-      setIsSubmittingReport(false);
+      return warn('ไม่สามารถดึงข้อมูล Worklog ได้ กรุณาระบุตัวเลขด้วยตนเอง');
     }
   };
 
@@ -1578,7 +1504,9 @@ export default function AiEnterprisePage() {
             loading={loading}
             now={now}
             onSave={handleSaveDeptUsage}
-            onOpenLegacyReports={() => setActiveTab('reports')}
+            onSyncWorklog={handleSyncWorklogUsage}
+            legacyReports={reports}
+            requestTitles={requestTitles}
           />
         )}
 
@@ -1890,10 +1818,7 @@ export default function AiEnterprisePage() {
                       </Link>
                       <button
                         type="button"
-                        onClick={() => {
-                          if (myMetrics.activeRequest) setReportRequestId(myMetrics.activeRequest.id);
-                          setActiveTab('reports');
-                        }}
+                        onClick={() => setActiveTab('usage')}
                         className="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white flex items-center gap-1.5 shadow-xs transition-all cursor-pointer"
                       >
                         <Send size={13} />
@@ -2058,7 +1983,7 @@ export default function AiEnterprisePage() {
                         </h4>
                         <button
                           type="button"
-                          onClick={() => setActiveTab('reports')}
+                          onClick={() => setActiveTab('usage')}
                           className="text-xs text-indigo-500 hover:text-indigo-400 font-medium flex items-center gap-1 cursor-pointer"
                         >
                           <span>ดูรายงานผลงานรายเดือน</span>
@@ -2224,7 +2149,7 @@ export default function AiEnterprisePage() {
                     <div className="mt-4 pt-3 border-t border-theme-border/40">
                       <button
                         type="button"
-                        onClick={() => setActiveTab('reports')}
+                        onClick={() => setActiveTab('usage')}
                         className="w-full py-2 rounded-xl text-xs font-bold bg-theme-surface-secondary hover:bg-theme-surface-tertiary border border-theme-border text-theme-text flex items-center justify-center gap-1 transition-all cursor-pointer"
                       >
                         <span>ดูรายงานผลงานรายเดือนของฝ่าย →</span>
@@ -2308,7 +2233,7 @@ export default function AiEnterprisePage() {
                     <span>ผลงานและผลสัมฤทธิ์ล่าสุด (Latest Deliverables)</span>
                   </h3>
                   <button
-                    onClick={() => setActiveTab('reports')}
+                    onClick={() => setActiveTab('usage')}
                     className="text-xs text-indigo-500 hover:text-indigo-400 font-medium flex items-center gap-1"
                   >
                     <span>ดูรายงานทั้งหมด</span>
@@ -2317,35 +2242,33 @@ export default function AiEnterprisePage() {
                 </div>
 
                 <div className="space-y-3">
-                  {reports.length === 0 ? (
+                  {recentUsageReports.length === 0 ? (
                     <div className="text-center py-8 text-xs text-theme-text-muted">
-                      ยังไม่มีรายงานผลงานประจำเดือนที่ส่งเข้ามา
+                      ยังไม่มีรายงานผลการใช้งานประจำเดือนที่ส่งเข้ามา
                     </div>
                   ) : (
-                    reports.slice(0, 3).map((rep) => {
-                      const req = requests.find(r => r.id === rep.request_id);
+                    recentUsageReports.map((rep) => {
+                      const t = totalDeptUsage(rep.member_usage || []);
                       return (
                         <div key={rep.id} className="p-4 rounded-xl bg-theme-surface-secondary/50 border border-theme-border/60 hover:border-theme-border transition-all">
                           <div className="flex items-start justify-between gap-2">
                             <div>
                               <div className="flex items-center gap-2">
-                                <span className="font-bold text-xs text-theme-text">
-                                  {req ? req.title : 'โครงการ AI'}
-                                </span>
+                                <span className="font-bold text-xs text-theme-text">{rep.department}</span>
                                 <span className="px-2 py-0.5 rounded text-[10px] bg-indigo-500/10 text-indigo-500 font-mono">
                                   {rep.report_month}
                                 </span>
                               </div>
                               <p className="text-xs text-theme-text-secondary mt-1">
-                                {rep.key_deliverables}
+                                {rep.highlights || '—'}
                               </p>
                             </div>
                             <div className="text-right shrink-0">
                               <span className="text-xs font-mono font-bold text-emerald-500">
-                                +{rep.actual_hours_saved_per_week} ชม./สัปดาห์
+                                +{t.hoursSaved} ชม./เดือน
                               </span>
                               <div className="text-[10px] text-theme-text-muted">
-                                ใช้งาน {rep.active_days} วัน
+                                ใช้งาน {t.reportingMembers} คน · {t.activeDays} วัน
                               </div>
                             </div>
                           </div>
@@ -2645,10 +2568,7 @@ export default function AiEnterprisePage() {
                                   <div className="flex items-center justify-end gap-2 whitespace-nowrap">
                                     <button
                                       type="button"
-                                      onClick={() => {
-                                        setReportRequestId(req.id);
-                                        setActiveTab('reports');
-                                      }}
+                                      onClick={() => setActiveTab('usage')}
                                       className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white transition-all cursor-pointer shadow-2xs shrink-0 active:scale-95 flex items-center gap-1"
                                       title="บันทึกผลงานประจำเดือน"
                                     >
@@ -2774,10 +2694,7 @@ export default function AiEnterprisePage() {
                             <div className="flex items-center gap-2 pt-1">
                               <button
                                 type="button"
-                                onClick={() => {
-                                  setReportRequestId(req.id);
-                                  setActiveTab('reports');
-                                }}
+                                onClick={() => setActiveTab('usage')}
                                 className="flex-1 py-2 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white text-center transition-all cursor-pointer shadow-2xs flex items-center justify-center gap-1"
                               >
                                 <Send size={12} />
@@ -3212,266 +3129,6 @@ export default function AiEnterprisePage() {
                   </button>
                 </div>
               </form>
-            </div>
-          </div>
-        )}
-
-        {/* Tab 4: Monthly Deliverable & Impact Report (FM-PI-AI-002) */}
-        {activeTab === 'reports' && (
-          <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 animate-fade-in space-y-5">
-            <div className="bg-theme-surface border border-theme-border/80 rounded-2xl shadow-sm p-6 sm:p-8">
-              <div className="border-b border-theme-border/60 pb-5 mb-6">
-                <div className="flex items-center gap-2">
-                  <span className="text-xs text-theme-text-muted">กำหนดส่งทุกวันที่ 25 ของทุกเดือน</span>
-                </div>
-                <h2 className="text-lg font-bold text-theme-text mt-2">
-                  แบบฟอร์มรายงานผลสัมฤทธิ์ประจำเดือน (Monthly Impact & Deliverable Report)
-                </h2>
-                <p className="text-xs text-theme-text-muted mt-1">
-                  สำหรับผู้ได้รับสิทธิ์ Sandbox ใช้รายงานผลผลิต ชิ้นงานที่สำเร็จ และเวลาที่ประหยัดได้จริง เพื่อพิจารณาต่ออายุสิทธิ์
-                </p>
-              </div>
-
-              <form onSubmit={handleSubmitMonthlyReport} className="space-y-6">
-                {/* Select Project & Month */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-xs font-medium text-theme-text mb-1">
-                      เลือกโครงการ AI ที่ต้องการรายงานผล *
-                    </label>
-                    <AiRequestSelect
-                      requests={requests}
-                      value={activeReportRequestId}
-                      onChange={setReportRequestId}
-                      isFirstGroup={isReportableRequest}
-                      groupLabels={{ first: 'โครงการที่ได้รับสิทธิ์ Sandbox', second: 'โครงการสถานะอื่น ๆ' }}
-                      placeholder="เลือกโครงการ AI ที่ได้รับอนุมัติสิทธิ์"
-                      align="left"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-medium text-theme-text mb-1">
-                      รอบเดือนที่รายงาน (Report Month) *
-                    </label>
-                    <input
-                      type="month"
-                      required
-                      value={reportMonth}
-                      onChange={(e) => setReportMonth(e.target.value)}
-                      className="w-full text-xs py-2 px-3 rounded-lg bg-theme-surface-secondary border border-theme-border text-theme-text font-mono focus:outline-none focus:border-indigo-500"
-                    />
-                  </div>
-                </div>
-
-                {/* Auto-Sync with Worklog Box */}
-                <div className="p-4 rounded-xl bg-gradient-to-r from-indigo-500/10 via-purple-500/10 to-transparent border border-indigo-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                  <div>
-                    <div className="text-xs font-bold text-indigo-600 dark:text-indigo-400 flex items-center gap-1.5">
-                      <Sparkles size={14} />
-                      <span>ระบบเชื่อมโยงอัตโนมัติ (Worklog Smart Sync)</span>
-                    </div>
-                    <p className="text-[11px] text-theme-text-muted mt-0.5">
-                      ดึงจำนวนวันที่มีการบันทึกงาน AI และคำนวณชั่วโมงที่ประหยัดได้จาก Daily Worklog ในเดือนนี้
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    disabled={isSyncingWorklog || !activeReportRequestId}
-                    onClick={handleAutoSyncWorklog}
-                    className="px-3.5 py-2 text-xs font-bold rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white shadow transition-all flex items-center justify-center gap-1.5 shrink-0 active:scale-95 disabled:opacity-50"
-                  >
-                    {isSyncingWorklog ? (
-                      <>
-                        <div className="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                        <span>กำลังดึงข้อมูล...</span>
-                      </>
-                    ) : (
-                      <>
-                        <RotateCcw size={14} />
-                        <span>⚡ ดึงข้อมูลจาก Worklog</span>
-                      </>
-                    )}
-                  </button>
-                </div>
-
-                {/* Measured Metrics */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-xs font-medium text-theme-text mb-1">
-                      จำนวนวันที่เปิดใช้งานจริงในเดือนนี้ (Active Days) *
-                    </label>
-                    <input
-                      type="number"
-                      min="0"
-                      max="31"
-                      required
-                      value={reportActiveDays}
-                      onChange={(e) => setReportActiveDays(Number(e.target.value))}
-                      className="w-full text-xs py-2 px-3 rounded-lg bg-theme-surface-secondary border border-theme-border text-theme-text font-mono font-bold focus:outline-none focus:border-indigo-500"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-medium text-theme-text mb-1">
-                      เวลาที่ประหยัดได้จริง (Actual Hours Saved/สัปดาห์) *
-                    </label>
-                    <input
-                      type="number"
-                      step="0.5"
-                      min="0"
-                      required
-                      value={reportActualHoursSaved}
-                      onChange={(e) => setReportActualHoursSaved(Number(e.target.value))}
-                      className="w-full text-xs py-2 px-3 rounded-lg bg-theme-surface-secondary border border-theme-border text-theme-text font-mono font-bold text-emerald-500 focus:outline-none focus:border-indigo-500"
-                    />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-xs font-medium text-theme-text mb-1">
-                      ความเร็วในการส่งมอบงาน (Turnaround Time)
-                    </label>
-                    <input
-                      type="text"
-                      placeholder="เช่น เดิมใช้เวลา 3 วัน ลดเหลือ 2 ชั่วโมง"
-                      value={reportTurnaround}
-                      onChange={(e) => setReportTurnaround(e.target.value)}
-                      className="w-full text-xs py-2 px-3 rounded-lg bg-theme-surface-secondary border border-theme-border text-theme-text focus:outline-none focus:border-indigo-500"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-medium text-theme-text mb-1">
-                      การลดข้อผิดพลาด (Error Rate Reduction)
-                    </label>
-                    <input
-                      type="text"
-                      placeholder="เช่น ลดการแก้งานซ้ำซ้อนลง 80%"
-                      value={reportErrorRate}
-                      onChange={(e) => setReportErrorRate(e.target.value)}
-                      className="w-full text-xs py-2 px-3 rounded-lg bg-theme-surface-secondary border border-theme-border text-theme-text focus:outline-none focus:border-indigo-500"
-                    />
-                  </div>
-                </div>
-
-                {/* Key Deliverables */}
-                <div>
-                  <label className="block text-xs font-medium text-theme-text mb-1">
-                    ชิ้นงานสำคัญที่สำเร็จโดยมี AI ช่วยเหลือ (Key Deliverables) *
-                  </label>
-                  <textarea
-                    required
-                    rows={4}
-                    placeholder="ระบุสิ่งที่ส่งมอบได้จริง เช่น ตรวจสอบสัญญาไปแล้ว 15 ฉบับ, สร้าง Agent สรุปข่าวสารอัตโนมัติ..."
-                    value={reportDeliverables}
-                    onChange={(e) => setReportDeliverables(e.target.value)}
-                    className="w-full text-xs py-2 px-3 rounded-lg bg-theme-surface-secondary border border-theme-border text-theme-text focus:outline-none focus:border-indigo-500"
-                  />
-                </div>
-
-                <div className="pt-4 flex items-center justify-end gap-3">
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab('dashboard')}
-                    className="px-4 py-2 text-xs font-semibold rounded-lg border border-theme-border hover:bg-theme-surface-tertiary transition-all"
-                  >
-                    ยกเลิก
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={isSubmittingReport}
-                    className="px-5 py-2.5 text-xs font-bold rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white shadow-md shadow-emerald-600/30 transition-all flex items-center gap-1.5"
-                  >
-                    {isSubmittingReport ? (
-                      <>
-                        <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                        <span>กำลังบันทึก...</span>
-                      </>
-                    ) : (
-                      <>
-                        <Check size={16} />
-                        <span>บันทึกรายงานประจำเดือน</span>
-                      </>
-                    )}
-                  </button>
-                </div>
-              </form>
-
-              {/* Previous Reports History for activeReportRequestId */}
-              {(() => {
-                const projectReports = reports.filter(r => r.request_id === activeReportRequestId);
-                const req = requests.find(r => r.id === activeReportRequestId);
-                return (
-                  <div className="mt-8 pt-6 border-t border-theme-border/60 space-y-4">
-                    <div className="flex items-center justify-between">
-                      <h3 className="text-xs font-bold uppercase tracking-wider text-theme-text flex items-center gap-1.5">
-                        <Award size={14} className="text-amber-500" />
-                        <span>ประวัติรายงานผลสัมฤทธิ์ย้อนหลัง: {req?.title || 'โครงการ AI'}</span>
-                      </h3>
-                      <span className="text-xs text-theme-text-muted font-mono">
-                        {projectReports.length} ฉบับ
-                      </span>
-                    </div>
-
-                    {projectReports.length === 0 ? (
-                      <div className="p-6 rounded-xl border border-dashed border-theme-border text-center text-xs text-theme-text-muted bg-theme-surface-secondary/20">
-                        ยังไม่มีประวัติการส่งรายงานย้อนหลังสำหรับโครงการนี้ — ข้อมูลจะปรากฏที่นี่หลังบันทึกรายงานฉบับแรก
-                      </div>
-                    ) : (
-                      <div className="space-y-3">
-                        {projectReports.map(rep => (
-                          <div
-                            key={rep.id}
-                            className="p-4 rounded-xl border border-theme-border/70 bg-theme-surface-secondary/30 space-y-2 hover:border-theme-border transition-all"
-                          >
-                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-theme-border/40 pb-2">
-                              <div className="flex items-center gap-2">
-                                <span className="px-2.5 py-0.5 rounded-md text-xs font-mono font-bold bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20">
-                                  รอบเดือน {rep.report_month}
-                                </span>
-                                <span className="text-xs text-theme-text-muted">
-                                  ส่งเมื่อ {new Date(rep.created_at).toLocaleDateString('th-TH')}
-                                </span>
-                              </div>
-                              <div className="flex items-center gap-3 text-xs">
-                                <span className="font-mono text-emerald-500 font-bold">
-                                  +{rep.actual_hours_saved_per_week} ชม./สัปดาห์
-                                </span>
-                                <span className="text-theme-text-muted font-mono">
-                                  {rep.active_days} วันทำการ
-                                </span>
-                                <span className={cn(
-                                  "px-2 py-0.5 rounded text-[10px] font-bold uppercase",
-                                  rep.coe_decision === 'scale' ? "bg-emerald-500/10 text-emerald-500 border border-emerald-500/20" :
-                                  rep.coe_decision === 'maintain' ? "bg-indigo-500/10 text-indigo-500 border border-indigo-500/20" :
-                                  "bg-amber-500/10 text-amber-500 border border-amber-500/20"
-                                )}>
-                                  CoE: {rep.coe_decision}
-                                </span>
-                              </div>
-                            </div>
-                            <div className="text-xs text-theme-text leading-relaxed">
-                              <strong className="text-theme-text-secondary">ชิ้นงานที่ส่งมอบ:</strong> {rep.key_deliverables}
-                            </div>
-                            {rep.turnaround_time_reduction && (
-                              <div className="text-[11px] text-theme-text-muted">
-                                <strong>Turnaround:</strong> {rep.turnaround_time_reduction}
-                              </div>
-                            )}
-                            {rep.coe_feedback && (
-                              <div className="p-2.5 rounded-lg bg-theme-surface border border-theme-border/60 text-xs text-indigo-600 dark:text-indigo-300">
-                                <strong>ความเห็น CoE:</strong> {rep.coe_feedback}
-                              </div>
-                            )}
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                );
-              })()}
             </div>
           </div>
         )}

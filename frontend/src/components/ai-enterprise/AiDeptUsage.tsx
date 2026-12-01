@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { CheckCircle2, ClipboardList, Info, Save, ShieldAlert } from 'lucide-react';
+import { CheckCircle2, ClipboardList, Info, RotateCcw, Save, ShieldAlert } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { AI_PLANS, normalizePlan, type AiPlanId } from './aiPlans';
 import {
@@ -12,14 +12,25 @@ import {
   type AiDeptUsageReport,
   type AiSeat,
 } from './aiSeats';
+import type { AiMonthlyReport } from '../../pages/AiEnterprisePage';
 
 export interface DeptUsageSaveInput {
   department: string;
   month: string;
   member_usage: AiDeptUsageMember[];
+  /** Key deliverables achieved with AI help */
   highlights: string;
   challenges: string;
+  turnaround: string;
+  errorRate: string;
   existingId?: string;
+}
+
+/** Result of pulling the month's AI work out of the Daily Worklog. */
+export interface WorklogSyncResult {
+  found: Record<string, { days: number; hours: number }>;
+  message: string;
+  tone: 'success' | 'info' | 'warning';
 }
 
 interface AiDeptUsageProps {
@@ -33,7 +44,11 @@ interface AiDeptUsageProps {
   loading: boolean;
   now: Date;
   onSave: (input: DeptUsageSaveInput) => Promise<boolean>;
-  onOpenLegacyReports: () => void;
+  /** Looks up each person's AI work in the Daily Worklog for the month (read only). */
+  onSyncWorklog: (month: string, empIds: string[]) => Promise<WorklogSyncResult>;
+  /** Reports filed with the old per-request form: shown read only below the history. */
+  legacyReports: AiMonthlyReport[];
+  requestTitles: Record<string, string>;
 }
 
 interface Row {
@@ -96,14 +111,19 @@ interface UsageFormProps {
   rows: Row[];
   existing?: AiDeptUsageReport;
   onSave: AiDeptUsageProps['onSave'];
+  onSyncWorklog: AiDeptUsageProps['onSyncWorklog'];
 }
 
-function UsageForm({ department, month, rows: initialRows, existing, onSave }: UsageFormProps) {
+function UsageForm({ department, month, rows: initialRows, existing, onSave, onSyncWorklog }: UsageFormProps) {
   const [rows, setRows] = useState<Row[]>(initialRows);
   const [highlights, setHighlights] = useState(existing?.highlights || '');
   const [challenges, setChallenges] = useState(existing?.challenges || '');
+  const [turnaround, setTurnaround] = useState(existing?.turnaround_time_reduction || '');
+  const [errorRate, setErrorRate] = useState(existing?.error_rate_reduction || '');
   const [errors, setErrors] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
+  const [syncing, setSyncing] = useState(false);
+  const [syncNote, setSyncNote] = useState<WorklogSyncResult | null>(null);
 
   const members: AiDeptUsageMember[] = rows.map((r) => ({
     emp_id: r.emp_id,
@@ -118,15 +138,45 @@ function UsageForm({ department, month, rows: initialRows, existing, onSave }: U
   const setRow = (empId: string, patch: Partial<Row>) =>
     setRows((prev) => prev.map((r) => (r.emp_id === empId ? { ...r, ...patch } : r)));
 
+  const sync = async () => {
+    setSyncing(true);
+    setSyncNote(null);
+    try {
+      const result = await onSyncWorklog(month, rows.map((r) => r.emp_id));
+      setSyncNote(result);
+      const ids = Object.keys(result.found);
+      if (ids.length > 0) {
+        setRows((prev) =>
+          prev.map((r) => {
+            const hit = result.found[r.emp_id];
+            return hit ? { ...r, days: String(hit.days), hours: String(hit.hours) } : r;
+          })
+        );
+      }
+    } finally {
+      setSyncing(false);
+    }
+  };
+
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     const problems = validateMemberUsage(members, month);
     if (rows.length === 0) problems.push('ไม่มีผู้ใช้สิทธิ์ในแผนกนี้ให้รายงาน');
+    if (!highlights.trim()) problems.push('กรุณาระบุชิ้นงานสำคัญที่สำเร็จโดยมี AI ช่วย');
     setErrors(problems);
     if (problems.length > 0) return;
     setSaving(true);
     try {
-      await onSave({ department, month, member_usage: members, highlights: highlights.trim(), challenges: challenges.trim(), existingId: existing?.id });
+      await onSave({
+        department,
+        month,
+        member_usage: members,
+        highlights: highlights.trim(),
+        challenges: challenges.trim(),
+        turnaround: turnaround.trim(),
+        errorRate: errorRate.trim(),
+        existingId: existing?.id,
+      });
     } finally {
       setSaving(false);
     }
@@ -134,6 +184,36 @@ function UsageForm({ department, month, rows: initialRows, existing, onSave }: U
 
   return (
     <form onSubmit={submit} noValidate className="space-y-5">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-indigo-500/25 bg-indigo-500/5 p-4">
+        <div>
+          <p className="text-xs font-bold text-indigo-600 dark:text-indigo-400">ดึงตัวเลขจากบันทึกงาน (Daily Worklog)</p>
+          <p className="text-[11px] text-theme-text-muted mt-0.5 leading-relaxed">
+            ระบบนับวันที่แต่ละคนบันทึกงาน AI ในเดือนนี้ให้ แล้วคำนวณชั่วโมงที่ประหยัดโดยประมาณ ตรวจและแก้ไขตัวเลขได้ก่อนส่ง
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => void sync()}
+          disabled={syncing || rows.length === 0}
+          className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs font-bold rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white disabled:opacity-50 disabled:cursor-not-allowed shrink-0 cursor-pointer"
+        >
+          <RotateCcw size={14} className={syncing ? 'animate-spin' : undefined} />
+          {syncing ? 'กำลังดึงข้อมูล…' : 'ดึงข้อมูลจาก Worklog'}
+        </button>
+      </div>
+      {syncNote && (
+        <p
+          role="status"
+          className={cn(
+            'text-xs rounded-lg border px-3 py-2 -mt-2',
+            syncNote.tone === 'success' && 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
+            syncNote.tone === 'info' && 'border-theme-border bg-theme-surface-secondary text-theme-text-muted',
+            syncNote.tone === 'warning' && 'border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300'
+          )}
+        >
+          {syncNote.message}
+        </p>
+      )}
       <div className="overflow-x-auto rounded-xl border border-theme-border/80 bg-theme-surface">
         <table className="w-full text-xs">
           <thead className="bg-theme-surface-secondary/60 text-theme-text-muted">
@@ -197,23 +277,49 @@ function UsageForm({ department, month, rows: initialRows, existing, onSave }: U
         วันที่ใช้งานจริง = จำนวนวันในเดือนนี้ที่ใช้ Claude ช่วยงาน (ไม่เกิน {maxDays} วัน) ใส่ 0 หากไม่ได้ใช้เลย
       </p>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div className="space-y-4">
         <div>
-          <label htmlFor="usage-highlights" className="block text-xs font-medium text-theme-text-muted mb-1">ผลงาน / ตัวอย่างที่ AI ช่วยได้จริง</label>
+          <label htmlFor="usage-highlights" className="block text-xs font-medium text-theme-text mb-1">
+            ชิ้นงานสำคัญที่สำเร็จโดยมี AI ช่วย (Key Deliverables) *
+          </label>
           <textarea
             id="usage-highlights"
             rows={3}
             value={highlights}
             onChange={(e) => setHighlights(e.target.value)}
-            placeholder="เช่น ตรวจสัญญาคู่ค้าได้ 24 ฉบับ ใช้เวลาลดจาก 3 วันเหลือ 4 ชั่วโมง"
+            placeholder="ระบุสิ่งที่ส่งมอบได้จริง เช่น ตรวจสัญญาคู่ค้าได้ 24 ฉบับ, สร้าง Agent สรุปข่าวสารอัตโนมัติ"
             className="w-full text-xs py-2 px-3 rounded-lg bg-theme-surface border border-theme-border text-theme-text focus:outline-none focus:border-indigo-500"
           />
         </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label htmlFor="usage-turnaround" className="block text-xs font-medium text-theme-text-muted mb-1">ความเร็วในการส่งมอบงาน (ไม่บังคับ)</label>
+            <input
+              id="usage-turnaround"
+              type="text"
+              value={turnaround}
+              onChange={(e) => setTurnaround(e.target.value)}
+              placeholder="เช่น เดิมใช้เวลา 3 วัน ลดเหลือ 4 ชั่วโมง"
+              className="w-full text-xs py-2 px-3 rounded-lg bg-theme-surface border border-theme-border text-theme-text focus:outline-none focus:border-indigo-500"
+            />
+          </div>
+          <div>
+            <label htmlFor="usage-errorrate" className="block text-xs font-medium text-theme-text-muted mb-1">การลดข้อผิดพลาด (ไม่บังคับ)</label>
+            <input
+              id="usage-errorrate"
+              type="text"
+              value={errorRate}
+              onChange={(e) => setErrorRate(e.target.value)}
+              placeholder="เช่น ลดการแก้งานซ้ำลง 80%"
+              className="w-full text-xs py-2 px-3 rounded-lg bg-theme-surface border border-theme-border text-theme-text focus:outline-none focus:border-indigo-500"
+            />
+          </div>
+        </div>
         <div>
-          <label htmlFor="usage-challenges" className="block text-xs font-medium text-theme-text-muted mb-1">ปัญหา / ข้อจำกัดที่พบ</label>
+          <label htmlFor="usage-challenges" className="block text-xs font-medium text-theme-text-muted mb-1">ปัญหา / ข้อจำกัดที่พบ (ไม่บังคับ)</label>
           <textarea
             id="usage-challenges"
-            rows={3}
+            rows={2}
             value={challenges}
             onChange={(e) => setChallenges(e.target.value)}
             placeholder="เช่น โควตาหมดก่อนสิ้นเดือน ต้องการเพิ่มสิทธิ์ หรืองานประเภทไหนที่ AI ยังช่วยไม่ได้"
@@ -248,7 +354,7 @@ function UsageForm({ department, month, rows: initialRows, existing, onSave }: U
 }
 
 export default function AiDeptUsage({
-  departments, defaultDepartment, seats, reports, available, loading, now, onSave, onOpenLegacyReports,
+  departments, defaultDepartment, seats, reports, available, loading, now, onSave, onSyncWorklog, legacyReports, requestTitles,
 }: AiDeptUsageProps) {
   const [pickedDept, setPickedDept] = useState('');
   const [month, setMonth] = useState(() => monthKey(now));
@@ -289,7 +395,7 @@ export default function AiDeptUsage({
       <div>
         <h2 className="text-xl font-bold text-theme-text">ผลการใช้งาน AI ของแผนก</h2>
         <p className="text-sm text-theme-text-muted mt-0.5">
-          แผนกส่งรายงานเดือนละครั้ง ผู้ใช้ Claude ในแผนกหรือหัวหน้าแผนกอัปเดตได้ทุกคน ข้อมูลนี้ใช้ตรวจว่าสิทธิ์ถูกใช้งานจริงและตัดสินใจต่ออายุ
+          นี่คือที่ส่งรายงานผลการใช้งานที่เดียว แผนกส่งเดือนละครั้ง (ภายในวันที่ 25) ผู้ใช้ Claude ในแผนกหรือหัวหน้าแผนกอัปเดตได้ทุกคน ข้อมูลนี้ใช้ตรวจว่าสิทธิ์ถูกใช้งานจริง สรุปผลบนหน้า "ผลลัพธ์ & สถิติ" และตัดสินใจต่ออายุ
         </p>
       </div>
 
@@ -356,6 +462,7 @@ export default function AiDeptUsage({
           rows={rows}
           existing={existing}
           onSave={onSave}
+          onSyncWorklog={onSyncWorklog}
         />
       )}
 
@@ -373,6 +480,7 @@ export default function AiDeptUsage({
                   <th className="text-right font-semibold px-3 py-2.5">ใช้งานจริง</th>
                   <th className="text-right font-semibold px-3 py-2.5">วันรวม</th>
                   <th className="text-right font-semibold px-3 py-2.5">ประหยัด (ชม.)</th>
+                  <th className="text-left font-semibold px-3 py-2.5">ชิ้นงานสำคัญ</th>
                   <th className="text-left font-semibold px-3 py-2.5">ส่งโดย</th>
                 </tr>
               </thead>
@@ -389,6 +497,7 @@ export default function AiDeptUsage({
                       <td className="px-3 py-2 text-right tabular-nums">{t.reportingMembers}/{(r.member_usage || []).length} คน</td>
                       <td className="px-3 py-2 text-right tabular-nums">{t.activeDays}</td>
                       <td className="px-3 py-2 text-right tabular-nums">{t.hoursSaved}</td>
+                      <td className="px-3 py-2 text-theme-text max-w-xs truncate" title={r.highlights || undefined}>{r.highlights || '—'}</td>
                       <td className="px-3 py-2 text-theme-text-muted">{r.submitted_by_name || '—'}</td>
                     </tr>
                   );
@@ -399,12 +508,40 @@ export default function AiDeptUsage({
         )}
       </section>
 
-      <p className="text-xs text-theme-text-muted">
-        ต้องการรายงานรายคำขอแบบเดิม (FM-002) ที่ผู้พิจารณาใช้ให้ความเห็น?{' '}
-        <button type="button" onClick={onOpenLegacyReports} className="font-medium text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer">
-          เปิดรายงานรายคำขอ
-        </button>
-      </p>
+      {legacyReports.length > 0 && (
+        <details className="rounded-xl border border-theme-border/80 bg-theme-surface group">
+          <summary className="cursor-pointer select-none px-4 py-3 text-sm font-semibold text-theme-text flex items-center justify-between">
+            <span>รายงานรายโครงการแบบเดิม ({legacyReports.length} ฉบับ)</span>
+            <span className="text-[11px] font-normal text-theme-text-muted">ดูย้อนหลังอย่างเดียว ส่งรายงานใหม่ที่ฟอร์มด้านบน</span>
+          </summary>
+          <div className="overflow-x-auto border-t border-theme-border/60">
+            <table className="w-full text-xs">
+              <thead className="bg-theme-surface-secondary/60 text-theme-text-muted">
+                <tr>
+                  <th className="text-left font-semibold px-3 py-2.5">เดือน</th>
+                  <th className="text-left font-semibold px-3 py-2.5">โครงการ</th>
+                  <th className="text-right font-semibold px-3 py-2.5">วันใช้งาน</th>
+                  <th className="text-right font-semibold px-3 py-2.5">ประหยัด (ชม./สัปดาห์)</th>
+                  <th className="text-left font-semibold px-3 py-2.5">ชิ้นงานที่ส่งมอบ</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-theme-border/50">
+                {[...legacyReports]
+                  .sort((a, b) => b.report_month.localeCompare(a.report_month))
+                  .map((r) => (
+                    <tr key={r.id}>
+                      <td className="px-3 py-2 whitespace-nowrap">{monthLabel(r.report_month)}</td>
+                      <td className="px-3 py-2">{requestTitles[r.request_id] || 'โครงการ AI'}</td>
+                      <td className="px-3 py-2 text-right tabular-nums">{r.active_days}</td>
+                      <td className="px-3 py-2 text-right tabular-nums">{r.actual_hours_saved_per_week}</td>
+                      <td className="px-3 py-2 max-w-sm truncate" title={r.key_deliverables}>{r.key_deliverables}</td>
+                    </tr>
+                  ))}
+              </tbody>
+            </table>
+          </div>
+        </details>
+      )}
     </div>
   );
 }

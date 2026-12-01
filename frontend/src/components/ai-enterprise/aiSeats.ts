@@ -43,8 +43,11 @@ export interface AiDeptUsageReport {
   submitted_by?: string | null;
   submitted_by_name?: string | null;
   member_usage: AiDeptUsageMember[];
+  /** Key deliverables achieved with AI help (the old FM-002 "Key Deliverables"). */
   highlights?: string | null;
   challenges?: string | null;
+  turnaround_time_reduction?: string | null;
+  error_rate_reduction?: string | null;
   created_at?: string;
   updated_at?: string;
 }
@@ -329,4 +332,87 @@ export function validateMemberUsage(members: AiDeptUsageMember[], month: string)
     else if (hours > 0 && days === 0) errors.push(`${m.name}: ระบุชั่วโมงที่ประหยัดแต่จำนวนวันที่ใช้เป็น 0`);
   });
   return errors;
+}
+
+// ---- Numbers for the dashboard, taken from the department reports -----------------------------------------
+
+export const WEEKS_PER_MONTH = 4.2;
+
+/** The most recent report of every department (one row per department). */
+export function latestReportPerDepartment(reports: AiDeptUsageReport[]): AiDeptUsageReport[] {
+  const latest = new Map<string, AiDeptUsageReport>();
+  for (const r of reports) {
+    const key = (r.department || '').trim().toLowerCase();
+    const prev = latest.get(key);
+    if (!prev || r.report_month > prev.report_month) latest.set(key, r);
+  }
+  return Array.from(latest.values());
+}
+
+/** Hours saved in a month, summed over the latest report of each department. */
+export function monthlyHoursSaved(reports: AiDeptUsageReport[]): number {
+  const total = latestReportPerDepartment(reports).reduce((sum, r) => sum + totalDeptUsage(r.member_usage || []).hoursSaved, 0);
+  return Math.round(total * 10) / 10;
+}
+
+/** Same figure as hours per week (the dashboard shows both). */
+export function weeklyHoursSaved(reports: AiDeptUsageReport[]): number {
+  return Math.round((monthlyHoursSaved(reports) / WEEKS_PER_MONTH) * 10) / 10;
+}
+
+/** One person's numbers from the most recent report that lists them, or null when never reported. */
+export function memberLatestUsage(reports: AiDeptUsageReport[], empId: string): { month: string; days: number; hours: number } | null {
+  if (!empId) return null;
+  let best: { month: string; days: number; hours: number } | null = null;
+  for (const r of reports) {
+    const m = (r.member_usage || []).find((x) => x.emp_id === empId);
+    if (!m) continue;
+    if (!best || r.report_month > best.month) best = { month: r.report_month, days: Number(m.active_days) || 0, hours: Number(m.hours_saved) || 0 };
+  }
+  return best;
+}
+
+export interface RequestMonthUsage {
+  month: string;
+  activeDays: number;
+  hoursSaved: number;
+}
+
+/** What the people named on a request reported, month by month, taken from their department's reports. */
+export function requestUsageByMonth(empIds: string[], department: string, reports: AiDeptUsageReport[]): RequestMonthUsage[] {
+  const ids = new Set(empIds.filter(Boolean));
+  return reports
+    .filter((r) => sameDepartment(r.department, department))
+    .map((r) => {
+      const rows = (r.member_usage || []).filter((m) => ids.has(m.emp_id));
+      return {
+        month: r.report_month,
+        activeDays: rows.reduce((max, m) => Math.max(max, Number(m.active_days) || 0), 0),
+        hoursSaved: Math.round(rows.reduce((sum, m) => sum + (Number(m.hours_saved) || 0), 0) * 10) / 10,
+      };
+    })
+    .filter((x) => x.activeDays > 0 || x.hoursSaved > 0)
+    .sort((a, b) => b.month.localeCompare(a.month));
+}
+
+/**
+ * An approved request counts as idle when it is past the grace period and none of its people shows an active day
+ * in this month's or last month's report of their department (no report at all counts as idle too).
+ */
+export function requestIsIdle(
+  empIds: string[],
+  department: string,
+  approvedAt: string | null | undefined,
+  reports: AiDeptUsageReport[],
+  now: Date
+): boolean {
+  if (approvedAt && wholeDaysBetween(approvedAt, now) < GHOST_GRACE_DAYS) return false;
+  const months = new Set([monthKey(now), previousMonthKey(now)]);
+  const ids = new Set(empIds.filter(Boolean));
+  return !reports.some(
+    (r) =>
+      months.has(r.report_month) &&
+      sameDepartment(r.department, department) &&
+      (r.member_usage || []).some((m) => ids.has(m.emp_id) && Number(m.active_days) > 0)
+  );
 }
