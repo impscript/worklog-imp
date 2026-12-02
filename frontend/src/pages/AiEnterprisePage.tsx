@@ -21,6 +21,7 @@ import {
   findGhostSeats,
   releasedMembers,
   memberLatestUsage,
+  buildRosterSeats,
   monthKey,
   requestIsIdle,
   requestUsageByMonth,
@@ -30,6 +31,7 @@ import {
   weeklyHoursSaved,
   type AiDeptUsageReport,
   type AiSeat,
+  type RosterSeat,
   type AiSeatStatus,
 } from '../components/ai-enterprise/aiSeats';
 import AiPackageCalculatorModal from '../components/ai-enterprise/AiPackageCalculatorModal';
@@ -657,11 +659,20 @@ export default function AiEnterprisePage() {
     }));
   }, [requests, deptUsage, seats]);
 
+  // The roster counts issued accounts when the registry is readable and the data is real; otherwise the approved requests
+  const countAccounts = isLiveData && seatsAvailable;
+  const rosterSeats = useMemo<RosterSeat[] | undefined>(
+    () => (countAccounts ? buildRosterSeats(seats, requests, deptUsage, now, (plan) => AI_PLANS[normalizePlan(plan)].name) : undefined),
+    [countAccounts, requests, seats, deptUsage, now]
+  );
+
   // Calculations for Metrics Dashboard
   const metrics = useMemo(() => {
     const totalRequests = requests.length;
     const approvedRequests = requests.filter(r => r.status === 'approved_sandbox' || r.status === 'completed');
-    const totalAllocatedSeats = approvedRequests.reduce((sum, r) => sum + heldSeats(r), 0);
+    const totalAllocatedSeats = countAccounts
+      ? seats.filter((s) => s.status !== 'revoked').length
+      : approvedRequests.reduce((sum, r) => sum + heldSeats(r), 0);
     
     // Total Hours Saved / Week
     // From the monthly department reports once any exist, otherwise the hours the requests promised
@@ -690,7 +701,7 @@ export default function AiEnterprisePage() {
       monthlyCostSavings,
       deptMap
     };
-  }, [requests, deptUsage, heldSeats]);
+  }, [requests, deptUsage, heldSeats, countAccounts, seats]);
 
   // Effective Perspective derived from user session if set to 'auto'
   const effectivePerspective: 'my_impact' | 'department' | 'enterprise_coe' = useMemo(() => {
@@ -984,7 +995,10 @@ export default function AiEnterprisePage() {
   // Department Metrics (Team Productivity)
   const deptMetrics = useMemo(() => {
     const approved = myDeptRequests.filter(r => r.status === 'approved_sandbox' || r.status === 'completed');
-    const allocatedSeats = approved.reduce((sum, r) => sum + heldSeats(r), 0);
+    const deptNameForSeats = myDeptRequests[0]?.department || sessionUser?.department || '';
+    const allocatedSeats = countAccounts
+      ? seats.filter((s) => s.status !== 'revoked' && sameDepartment(s.department, deptNameForSeats)).length
+      : approved.reduce((sum, r) => sum + heldSeats(r), 0);
     const deptName = myDeptRequests[0]?.department || sessionUser?.department || '';
     const deptReports = deptUsage.filter(rep => sameDepartment(rep.department, deptName));
     const weeklyHours = deptReports.length > 0
@@ -1003,7 +1017,7 @@ export default function AiEnterprisePage() {
       pendingCount,
       approvedCount: approved.length
     };
-  }, [myDeptRequests, deptUsage, sessionUser?.department, heldSeats]);
+  }, [myDeptRequests, deptUsage, sessionUser?.department, heldSeats, countAccounts, seats]);
 
   // Filtered requests list
   const filteredRequests = useMemo(() => {
@@ -2369,6 +2383,7 @@ export default function AiEnterprisePage() {
               {activeDashboardView === 'roster' ? (
                 <AiSeatRosterGrid
                   requests={requestsForRoster}
+                  seats={rosterSeats}
                   totalQuota={20}
                 />
               ) : (

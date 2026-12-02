@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import type { AiTeamMember } from './AiTeamMemberPicker';
+import type { RosterSeat } from './aiSeats';
 
 export interface RosterSlot {
   slotNumber: number;
@@ -52,6 +53,8 @@ interface AiRequestForRoster {
 
 interface AiSeatRosterGridProps {
   requests: AiRequestForRoster[];
+  /** Issued accounts. Leave undefined (demo data, or the registry not available) to fall back to the approved requests. */
+  seats?: RosterSeat[];
   totalQuota?: number;
   onSelectRequest?: (requestId: string) => void;
   onNavigateTab?: (tab: string) => void;
@@ -66,6 +69,7 @@ function formatReportMonth(key?: string) {
 
 export default function AiSeatRosterGrid({
   requests,
+  seats: issuedSeats,
   totalQuota = 20,
   onSelectRequest,
   onNavigateTab
@@ -78,6 +82,36 @@ export default function AiSeatRosterGrid({
   const slots: RosterSlot[] = useMemo(() => {
     const list: RosterSlot[] = [];
     let currentSlot = 1;
+
+    // Real accounts: one slot per issued seat, in the order they were issued
+    if (issuedSeats) {
+      issuedSeats.forEach((rs) => {
+        if (currentSlot > totalQuota) return;
+        // Last month had no active day at all = at risk; no report = nothing to judge
+        const healthStatus: NonNullable<RosterSlot['healthStatus']> =
+          rs.activeDays === undefined ? 'unknown' : rs.activeDays >= 1 ? 'healthy' : 'risk';
+        list.push({
+          slotNumber: currentSlot,
+          isOccupied: true,
+          member: rs.member,
+          requestTitle: rs.requestTitle,
+          requestId: rs.requestId,
+          requestStatus: 'approved',
+          aiTool: rs.aiTool || 'Claude Team',
+          department: rs.department,
+          activeDays: rs.activeDays,
+          monthlyHoursSaved: rs.hoursSaved,
+          reportMonth: rs.reportMonth,
+          healthStatus,
+        });
+        currentSlot++;
+      });
+      while (currentSlot <= totalQuota) {
+        list.push({ slotNumber: currentSlot, isOccupied: false });
+        currentSlot++;
+      }
+      return list;
+    }
 
     const monthKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
     const today = new Date();
@@ -150,7 +184,7 @@ export default function AiSeatRosterGrid({
     }
 
     return list;
-  }, [requests, totalQuota]);
+  }, [requests, issuedSeats, totalQuota]);
 
   // 2. Computed Analytics
   const occupiedCount = useMemo(() => slots.filter(s => s.isOccupied).length, [slots]);

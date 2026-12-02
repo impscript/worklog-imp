@@ -247,6 +247,61 @@ export function releasedMembers(seatsOfRequest: AiSeat[]): string[] {
   return Array.from(new Set(seatsOfRequest.filter((s) => s.status === 'revoked' && !live.has(key(s))).map(key)));
 }
 
+/** One issued (not revoked) Claude account as the roster shows it. */
+export interface RosterSeat {
+  id: string;
+  member: AiTeamMember;
+  department: string;
+  requestTitle?: string;
+  requestId?: string;
+  aiTool?: string;
+  /** Active days / hours saved from the department report (last month first, this month if that is all there is). */
+  activeDays?: number;
+  hoursSaved?: number;
+  reportMonth?: string;
+}
+
+/**
+ * The roster counts accounts that were really issued: active and suspended seats, oldest first. A revoked account
+ * gives its slot back. Numbers come from the person's row in the department report.
+ */
+export function buildRosterSeats(
+  seats: AiSeat[],
+  requests: Array<{ id: string; title: string; team_members?: unknown }>,
+  reports: AiDeptUsageReport[],
+  now: Date,
+  toolName: (plan: string) => string
+): RosterSeat[] {
+  const byId = new Map(requests.map((r) => [r.id, r]));
+  const cur = monthKey(now);
+  const prev = previousMonthKey(now);
+  return seats
+    .filter((s) => s.status !== 'revoked')
+    .slice()
+    .sort((a, b) => new Date(a.activated_at).getTime() - new Date(b.activated_at).getTime())
+    .map((s) => {
+      const req = byId.get(s.request_id);
+      const listed = asArray<AiTeamMember>(req?.team_members).find((m) => m.emp_id === s.emp_id);
+      const rowIn = (month: string) =>
+        reports
+          .find((r) => sameDepartment(r.department, s.department) && r.report_month === month)
+          ?.member_usage?.find((m) => m.emp_id === s.emp_id);
+      const month = rowIn(prev) ? prev : rowIn(cur) ? cur : undefined;
+      const row = month ? rowIn(month) : undefined;
+      return {
+        id: s.id,
+        member: { ...(listed ?? {}), emp_id: s.emp_id, name: s.member_name, department: s.department, email: s.email ?? undefined, is_lead: listed?.is_lead },
+        department: s.department,
+        requestTitle: req?.title,
+        requestId: s.request_id,
+        aiTool: toolName(s.plan),
+        activeDays: row ? Number(row.active_days) || 0 : undefined,
+        hoursSaved: row ? Number(row.hours_saved) || 0 : undefined,
+        reportMonth: month,
+      };
+    });
+}
+
 export interface SeatCostSummary {
   standard: number;
   premium: number;
