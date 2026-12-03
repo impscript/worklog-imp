@@ -4,6 +4,7 @@ import { supabase } from '../lib/supabase';
 import { useNotification } from '../context/NotificationContext';
 import { Users, UserMinus, Plus, QrCode, RefreshCw, Copy, Check, Shield, AlertCircle, ClipboardList, Search, UserPlus, Phone, Building2, Mail } from 'lucide-react';
 import { cn } from '../lib/utils';
+import { getUserAvatarUrl } from '../lib/project-management';
 
 interface TeamMember {
   id: string; // workspace_users id
@@ -772,7 +773,7 @@ export default function TeamPage() {
                                 <div className="flex items-center gap-3">
                                   <div className="w-8 h-8 rounded-full bg-indigo-600 flex items-center justify-center text-[10px] font-bold text-white overflow-hidden border border-indigo-500/30 shrink-0">
                                     <img 
-                                      src={`https://wms.advanceagro.net/WSVIS/api/Face/GetImage?CardID=${mem.users.emp_id}`}
+                                      src={getUserAvatarUrl(mem.users.full_name, mem.users.emp_id, 120)}
                                       alt="User Avatar"
                                       className="w-full h-full object-cover"
                                       onError={e => {

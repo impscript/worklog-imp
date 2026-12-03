@@ -13,6 +13,7 @@ import { supabase } from '../lib/supabase';
 import { useNotification } from '../context/NotificationContext';
 import { useWorkspaceGrants } from '../hooks/useWorkspaceGrants';
 import WorkspaceSwitcher from '../components/common/WorkspaceSwitcher';
+import { getUserAvatarUrl } from '../lib/project-management';
 import {
   ResponsiveContainer,
   BarChart,
@@ -2498,7 +2499,7 @@ export default function HrbpPage() {
                           <div className="w-full h-full rounded-full overflow-hidden bg-theme-surface dark:bg-theme-bg-page flex items-center justify-center font-black text-xl text-theme-text">
                             {displayUser?.emp_id ? (
                               <img 
-                                src={`${import.meta.env.VITE_HRMS_FACE_IMAGE_URL || 'https://wms.advanceagro.net/WSVIS/api/Face/GetImage?CardID='}${displayUser.emp_id}`} 
+                                src={getUserAvatarUrl(displayUser.full_name, displayUser.emp_id, 120)}
                                 alt={displayUser.full_name} 
                                 onError={(e) => {
                                   e.currentTarget.style.display = 'none';

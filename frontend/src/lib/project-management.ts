@@ -177,12 +177,21 @@ export interface ProjectGanttOverviewPayload {
 }
 
 /**
- * Resolves the corporate face photo URL from WMS with fallback to UI-Avatars
+ * Employee photo from the HRMS photocard endpoint (public, no login). The old WMS face endpoint
+ * answers 401 without a session, so every avatar fell back to initials. `size` is the image edge in px.
  */
-export function getUserAvatarUrl(name?: string | null, empId?: string | null): string {
-  if (empId && empId.trim() && empId.trim() !== 'N/A') {
-    return `https://wms.advanceagro.net/WSVIS/api/Face/GetImage?CardID=${empId.trim()}`;
-  }
+export function getEmployeePhotoUrl(empId?: string | null, size = 120): string | null {
+  const id = (empId || '').trim();
+  if (!id || id === 'N/A') return null;
+  return `https://api-idms.advanceagro.net/hrms/employee/${encodeURIComponent(id)}/photocard/?size=${size}`;
+}
+
+/**
+ * Resolves the employee photo URL, falling back to a UI-Avatars initials image when there is no employee id.
+ */
+export function getUserAvatarUrl(name?: string | null, empId?: string | null, size = 120): string {
+  const photo = getEmployeePhotoUrl(empId, size);
+  if (photo) return photo;
   const cleanName = (name || 'User')
     .replace(/^(นาย|นางสาว|นาง|คุณ|ดร\.|dr\.|mr\.|ms\.|mrs\.)\s*/i, '')
     .trim();

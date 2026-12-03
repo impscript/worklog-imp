@@ -14,6 +14,7 @@ import { supabase, ensureValidSupabaseSession } from '../lib/supabase';
 import { useNotification } from '../context/NotificationContext';
 import { useWorkspaceGrants } from '../hooks/useWorkspaceGrants';
 import WorkspaceSwitcher from '../components/common/WorkspaceSwitcher';
+import { getUserAvatarUrl } from '../lib/project-management';
 import {
   ResponsiveContainer,
   AreaChart,
@@ -2827,7 +2828,7 @@ export default function ReportsPage() {
                     <div className="absolute top-[-10%] right-[-10%] w-24 h-24 bg-indigo-500/10 rounded-full blur-2xl pointer-events-none"></div>
                      <div className="w-20 h-20 rounded-full bg-theme-surface-tertiary dark:bg-slate-800 border-2 border-indigo-500/30 overflow-hidden ring-4 ring-indigo-500/10 shadow-lg flex items-center justify-center shrink-0 mb-4">
                       <img 
-                        src={`https://wms.advanceagro.net/WSVIS/api/Face/GetImage?CardID=${individualData.user?.emp_id}`} 
+                        src={getUserAvatarUrl(individualData.user?.full_name, individualData.user?.emp_id, 240)}
                         alt="Teammate avatar" 
                         className="w-full h-full object-cover" 
                         onError={(e) => {

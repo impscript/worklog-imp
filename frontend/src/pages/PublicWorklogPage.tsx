@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
+import { getEmployeePhotoUrl } from '../lib/project-management';
 import { Clock, Briefcase, Layers, Tag, CheckCircle2, Award, Calendar, FileText, Phone, MessageSquare, Sun, Moon } from 'lucide-react';
 
 interface Worklog {
@@ -108,9 +109,7 @@ export default function PublicWorklogPage() {
 
   const isOtLog = log.is_ot || log.is_implied_ot;
 
-  const profileImgUrl = userProfile?.emp_id 
-    ? `${import.meta.env.VITE_HRMS_FACE_IMAGE_URL || 'https://wms.advanceagro.net/WSVIS/api/Face/GetImage?CardID='}${userProfile.emp_id}`
-    : null;
+  const profileImgUrl = getEmployeePhotoUrl(userProfile?.emp_id, 120);
 
   return (
     <div className={`min-h-screen py-12 px-4 sm:px-6 lg:px-8 font-sans selection:bg-indigo-500 selection:text-white transition-colors duration-300 ${isDark ? 'bg-slate-950 text-slate-100' : 'bg-slate-50 text-slate-900'}`}>

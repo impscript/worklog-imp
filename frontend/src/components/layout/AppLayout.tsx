@@ -12,6 +12,7 @@ import { getLatestVersion, SEEN_VERSION_KEY } from '../../lib/changelog';
 import { useTheme } from '../../context/ThemeContext';
 import { useTranslation } from 'react-i18next';
 import LanguageToggle from '../LanguageToggle';
+import { getUserAvatarUrl } from '../../lib/project-management';
 
 type SessionUser = { 
   id: string; 
@@ -792,7 +793,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
               <div className="flex items-center space-x-3 pl-3 border-l border-theme-border shrink-0">
                 <div className="w-8 h-8 rounded-full bg-theme-surface-tertiary flex items-center justify-center overflow-hidden ring-2 ring-indigo-500/20 shadow-lg shadow-indigo-500/5">
                   <img 
-                    src={`https://wms.advanceagro.net/WSVIS/api/Face/GetImage?CardID=${user?.empId}`}
+                    src={getUserAvatarUrl(user?.name, user?.empId, 120)}
                     alt="Avatar" 
                     className="w-full h-full object-cover" 
                     onError={(e) => {

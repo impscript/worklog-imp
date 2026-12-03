@@ -9,6 +9,7 @@ import { setSuperAdminPin, clearSuperAdminPin } from '../lib/security-pin';
 import SecretAccessLogsModal from '../components/modals/SecretAccessLogsModal';
 import DossierEditorModal from '../components/dossier/DossierEditorModal';
 import type { UserDossierConfig } from '../lib/dossier-types';
+import { getUserAvatarUrl } from '../lib/project-management';
 
 export default function ProfilePage() {
   const navigate = useNavigate();
@@ -514,7 +515,7 @@ export default function ProfilePage() {
             {/* Avatar — WMS Face Photo */}
             <div className="w-24 h-24 rounded-2xl overflow-hidden bg-theme-surface-tertiary dark:bg-theme-surface-tertiary flex items-center justify-center shadow-xl shadow-indigo-500/20 shrink-0 ring-2 ring-indigo-500/20">
               <img
-                src={`https://wms.advanceagro.net/WSVIS/api/Face/GetImage?CardID=${session?.empId}`}
+                src={getUserAvatarUrl(session?.name, session?.empId, 240)}
                 alt={session?.name || 'Profile'}
                 className="w-full h-full object-cover"
                 onError={(e) => {

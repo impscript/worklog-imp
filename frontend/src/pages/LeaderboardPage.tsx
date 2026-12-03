@@ -16,6 +16,7 @@ import { supabase } from '../lib/supabase';
 import { cn } from '../lib/utils';
 import { useWorkspaceGrants } from '../hooks/useWorkspaceGrants';
 import WorkspaceSwitcher from '../components/common/WorkspaceSwitcher';
+import { getUserAvatarUrl } from '../lib/project-management';
 
 interface TeamMember {
   rank: number;
@@ -318,7 +319,7 @@ export default function LeaderboardPage() {
             name: user.full_name,
             nickname: user.nickname || '',
             empId: user.emp_id,
-            avatarUrl: `https://wms.advanceagro.net/WSVIS/api/Face/GetImage?CardID=${user.emp_id}`,
+            avatarUrl: getUserAvatarUrl(user.full_name, user.emp_id, 120),
             department: user.department || 'General',
             totalHours,
             flameScore,
