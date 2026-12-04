@@ -58,6 +58,13 @@ const formatDateToYMD = (date: Date) => {
   return `${y}-${m}-${d}`;
 };
 
+// The parts of a Google Calendar event the clean-sync matching reads.
+interface GCalEventRef {
+  id: string;
+  description?: string;
+  extendedProperties?: { private?: Record<string, string> };
+}
+
 // To-do list items the user chose to "save to calendar" — shown as reminders, not worklogs.
 interface CalendarReminderTask extends RecurrenceFields {
   id: string;
@@ -88,6 +95,7 @@ export default function CalendarPage() {
 
   // ── GCal Re-Sync State ───────────────────────────────────────────────────────
   const [isSyncing, setIsSyncing] = useState(false);
+  const [cleanSyncRange, setCleanSyncRange] = useState<{ start: string; end: string } | null>(null);
   const [syncProgress, setSyncProgress] = useState<{ current: number; total: number; status: string } | null>(null);
   const [gcalConnected, setGcalConnected] = useState(false);
   const navigate = useNavigate();
@@ -1464,10 +1472,9 @@ ${task.description}` : task.title;
     });
   };
 
-  // ── Month Clean & Re-Sync Handler ──────────────────────────────────────────────
-  const handleMonthCleanSync = async () => {
-    const sessionStr = localStorage.getItem('worklog_session');
-    const session = sessionStr ? JSON.parse(sessionStr) : null;
+  // ── Clean & Re-Sync (date range) ───────────────────────────────────────────────
+  // Opens the range picker, pre-filled with what the calendar is showing right now.
+  const openCleanSyncRange = () => {
     if (isSyncing) return;
     if (!gcalConnected) {
       setSyncAlert({
@@ -1482,130 +1489,146 @@ ${task.description}` : task.title;
       });
       return;
     }
+    setCleanSyncRange(getViewRange(viewMode === 'month' ? 'month' : viewMode === 'two-weeks' ? 'two-weeks' : 'week'));
+  };
 
-    if (currentMonthEntries.length === 0) {
-      setSyncAlert({
-        isOpen: true,
-        title: 'ไม่มีใบงานในเดือนนี้',
-        message: 'ไม่พบใบงานสำหรับส่งข้อมูลในเดือนนี้',
-        type: 'info'
-      });
-      return;
-    }
+  const getViewRange = (kind: 'week' | 'two-weeks' | 'month') => {
+    if (kind === 'month') return { start: monthStart, end: monthEnd };
+    const first = week1Days[0];
+    const last = kind === 'two-weeks' ? week2Days[6] : week1Days[6];
+    if (!first || !last) return { start: monthStart, end: monthEnd };
+    return { start: formatDateToYMD(first), end: formatDateToYMD(last) };
+  };
 
-    // Show elegant custom confirmation modal
-    setSyncAlert({
-      isOpen: true,
-      title: '⚠️ ยืนยันล้างและซิงค์ใหม่ทั้งเดือน',
-      message: `คุณต้องการล้างข้อมูลใบงานในเดือน ${monthNames[month]} ${year} บน Google Calendar ทั้งหมด แล้วทำการซิงค์ใหม่จากฐานข้อมูลเพื่อแก้ไขปัญหาใบงานซ้ำใช่หรือไม่?\n\n(การดำเนินการนี้จะกรองลบเฉพาะใบงานที่สร้างจากระบบนี้เท่านั้น ไม่ส่งผลต่อรายการปฏิทินส่วนตัวอื่นๆ)`,
-      type: 'warning',
-      isConfirm: true,
-      onConfirm: async () => {
-        if (isSyncing) return;
-        setSyncAlert(null); // Close confirmation modal
-        setIsSyncing(true);
-        setSyncProgress({ current: 0, total: 1, status: 'กำลังดึงรายการปฏิทินในเดือนนี้...' });
+  // Brings Google Calendar in line with the worklogs in the chosen dates, WITHOUT deleting and re-creating
+  // events: an event that is already linked keeps its Google id and is updated in place, so anything that
+  // reads Google (AI Sync / recovery) still recognises it and does not import it a second time.
+  const runCleanSync = async (rangeStart: string, rangeEnd: string) => {
+    if (isSyncing || !sessionUser?.id) return;
+    setCleanSyncRange(null);
+    setIsSyncing(true);
+    setSyncProgress({ current: 0, total: 1, status: 'กำลังตรวจรายการในช่วงวันที่เลือก...' });
+
+    try {
+      const userId: string = sessionUser.id;
+      const workspaceId = selectedWorkspaceId || sessionUser.activeWorkspaceId;
+
+      let entryQuery = supabase
+        .from('col_worklog')
+        .select('id, work_date, project_name, gcal_event_id')
+        .eq('user_id', userId)
+        .gte('work_date', rangeStart)
+        .lte('work_date', rangeEnd)
+        .order('work_date', { ascending: true });
+      if (workspaceId && workspaceId !== 'N/A') entryQuery = entryQuery.eq('workspace_id', workspaceId);
+      const { data: entryRows, error: entryError } = await entryQuery;
+      if (entryError) throw entryError;
+      const dbEntries = (entryRows || []) as { id: string; work_date: string; project_name: string; gcal_event_id: string | null }[];
+
+      if (dbEntries.length === 0) {
+        setSyncAlert({
+          isOpen: true,
+          title: 'ไม่มีใบงานในช่วงวันที่เลือก',
+          message: `ไม่พบใบงานระหว่าง ${rangeStart} ถึง ${rangeEnd}`,
+          type: 'info'
+        });
+        return;
+      }
+
+      const { data: userRow } = await supabase.from('users').select('gcal_calendar_id').eq('id', userId).maybeSingle();
+      const calendarId = userRow?.gcal_calendar_id || 'primary';
+
+      // strict: if Google cannot be read, stop here instead of treating "no events" as true and creating copies.
+      const events: GCalEventRef[] = await googleCalendar.listEventsForRange(userId, calendarId, rangeStart, rangeEnd, true);
+
+      const stampOf = (evt: GCalEventRef): string | null => {
+        const fromProp = evt.extendedProperties?.private?.worklog_id;
+        if (fromProp) return String(fromProp).toLowerCase();
+        const m = /🆔\s*ID:\s*([0-9a-fA-F-]{36})/.exec(evt.description || '');
+        return m ? m[1].toLowerCase() : null;
+      };
+
+      let updatedCount = 0;
+      let createdCount = 0;
+      let removedDuplicates = 0;
+      let failCount = 0;
+
+      for (let i = 0; i < dbEntries.length; i++) {
+        const entry = dbEntries[i];
+        setSyncProgress({
+          current: i + 1,
+          total: dbEntries.length,
+          status: `🔄 ${i + 1}/${dbEntries.length}: ${entry.work_date} — ${entry.project_name}`
+        });
 
         try {
-          const userObj = sessionUser;
-          if (!userObj?.id) return;
-          const { data: user } = await supabase
-            .from('users')
-            .select('gcal_calendar_id')
-            .eq('id', userObj.id)
-            .maybeSingle();
-            
-          const calendarId = user?.gcal_calendar_id || 'primary';
-          
-          // 1. Fetch all events for the entire month range from Google Calendar
-          console.log('[Clean Sync] Fetching events for range:', monthStart, 'to', monthEnd);
-          const allEvents = await googleCalendar.listEventsForRange(userObj.id, calendarId, monthStart, monthEnd);
-          
-          // Filter only events created by our app across all historical format variants
-          const appEvents = allEvents.filter((evt: any) => {
-            return googleCalendar.isWorklogEvent(evt);
-          });
+          const linked = events.filter(
+            (evt: GCalEventRef) => evt.id === entry.gcal_event_id || stampOf(evt) === entry.id.toLowerCase()
+          );
+          const keeper = linked.find((evt: GCalEventRef) => evt.id === entry.gcal_event_id) ?? linked[0];
 
-          console.log(`[Clean Sync] Found ${appEvents.length} app events to clean out of ${allEvents.length} total events.`);
-
-          // 2. Delete those matching events from GCal
-          for (let i = 0; i < appEvents.length; i++) {
-            const evt = appEvents[i];
-            setSyncProgress({
-              current: i + 1,
-              total: appEvents.length,
-              status: `🧹 กำลังลบข้อมูลเก่า: ${evt.summary}`
-            });
+          // Extra events stamped with this worklog's id are true duplicates: remove only those.
+          for (const extra of linked.filter((evt: GCalEventRef) => keeper && evt.id !== keeper.id && stampOf(evt) === entry.id.toLowerCase())) {
             try {
-              await googleCalendar.deleteEvent(userObj.id, calendarId, evt.id);
+              await googleCalendar.deleteEvent(userId, calendarId, extra.id);
+              removedDuplicates++;
             } catch (e) {
-              console.warn('[Clean Sync] Failed to delete event:', evt.id, e);
+              console.warn('[Clean Sync] Failed to delete duplicate event:', extra.id, e);
             }
             await new Promise((r) => setTimeout(r, 150));
           }
 
-          // 3. Clear gcal_event_id in database for currentMonthEntries
-          console.log('[Clean Sync] Resetting gcal_event_id fields in DB...');
-          const entryIds = currentMonthEntries.map(e => e.id);
-          if (entryIds.length > 0) {
-            await supabase
+          // Re-link to the event that already exists so it is updated, not duplicated.
+          if (keeper && keeper.id !== entry.gcal_event_id) {
+            const { error: linkError } = await supabase
               .from('col_worklog')
-              .update({ gcal_event_id: null })
-              .in('id', entryIds)
-              .eq('workspace_id', session?.activeWorkspaceId);
+              .update({ gcal_event_id: keeper.id })
+              .eq('id', entry.id);
+            if (linkError) throw linkError;
           }
 
-          // 4. Fresh re-sync of all currentMonthEntries
-          setSyncProgress({ current: 0, total: currentMonthEntries.length, status: 'กำลังเตรียมส่งข้อมูลชุดใหม่...' });
-
-          let successCount = 0;
-          let failCount = 0;
-
-          for (let i = 0; i < currentMonthEntries.length; i++) {
-            const entry = currentMonthEntries[i];
-            setSyncProgress({
-              current: i + 1,
-              total: currentMonthEntries.length,
-              status: `🚀 ซิงค์ใหม่ (${i + 1}/${currentMonthEntries.length}): ${entry.work_date}`
-            });
-
-            try {
-              await syncWorklogToGCal(entry.id, 'insert');
-              successCount++;
-            } catch (err) {
-              console.warn(`[Clean Sync] Re-create failed for entry ${entry.id}:`, err);
-              failCount++;
-            }
-
-            await new Promise((r) => setTimeout(r, 300));
+          const hasEvent = Boolean(keeper || entry.gcal_event_id);
+          const ok = await syncWorklogToGCal(entry.id, hasEvent ? 'update' : 'insert');
+          if (!ok) {
+            failCount++;
+          } else if (hasEvent) {
+            updatedCount++;
+          } else {
+            createdCount++;
           }
-
-          // Refresh component entries
-          setRefreshTrigger((t) => t + 1);
-
-          setSyncAlert({
-            isOpen: true,
-            title: failCount > 0 ? 'ล้างและซิงค์ใหม่เสร็จสิ้น (มีข้อผิดพลาดบางส่วน)' : 'ล้างและซิงค์ใหม่สำเร็จแล้ว',
-            message: failCount > 0
-              ? `ระบบทำการล้างและซิงค์ใหม่เรียบร้อยแล้ว:\n\n✅ ซิงค์สำเร็จ: ${successCount} ใบ\n❌ ล้มเหลว: ${failCount} ใบ`
-              : `ระบบล้างและซิงค์ใบงานจำนวนทั้งหมด ${successCount} ใบ ในเดือน ${monthNames[month]} ${year} ใหม่เรียบร้อยแล้ว ปราศจากข้อมูลซ้ำซ้อน 100%`,
-            type: failCount > 0 ? 'warning' : 'success'
-          });
-
         } catch (err) {
-          console.error('[Clean Sync] Fatal error during clean sync:', err);
-          setSyncAlert({
-            isOpen: true,
-            title: 'เกิดข้อผิดพลาดในการล้างข้อมูล',
-            message: 'เกิดข้อผิดพลาดรุนแรงในการสื่อสารกับ Google Calendar API กรุณาลองใหม่อีกครั้ง',
-            type: 'error'
-          });
-        } finally {
-          setIsSyncing(false);
-          setSyncProgress(null);
+          console.warn(`[Clean Sync] Failed for entry ${entry.id}:`, err);
+          failCount++;
         }
+
+        await new Promise((r) => setTimeout(r, 300));
       }
-    });
+
+      setRefreshTrigger((t) => t + 1);
+
+      setSyncAlert({
+        isOpen: true,
+        title: failCount > 0 ? 'ซิงค์ใหม่เสร็จสิ้น (มีข้อผิดพลาดบางส่วน)' : 'ซิงค์ใหม่สำเร็จแล้ว',
+        message:
+          `ช่วงวันที่ ${rangeStart} ถึง ${rangeEnd}\n\n` +
+          `🔄 อัปเดต event เดิม: ${updatedCount} ใบ\n` +
+          `➕ สร้างใหม่ (ยังไม่มีบน Google): ${createdCount} ใบ\n` +
+          `🧹 ลบ event ซ้ำของใบงานเดียวกัน: ${removedDuplicates} รายการ` +
+          (failCount > 0 ? `\n❌ ล้มเหลว: ${failCount} ใบ (ดูสาเหตุใน Console)` : ''),
+        type: failCount > 0 ? 'warning' : 'success'
+      });
+    } catch (err) {
+      console.error('[Clean Sync] Fatal error during clean sync:', err);
+      setSyncAlert({
+        isOpen: true,
+        title: 'เกิดข้อผิดพลาดในการซิงค์ใหม่',
+        message: 'อ่านข้อมูลจาก Google Calendar ไม่สำเร็จ จึงยังไม่ได้เปลี่ยนแปลงอะไร กรุณาลองใหม่อีกครั้ง',
+        type: 'error'
+      });
+    } finally {
+      setIsSyncing(false);
+      setSyncProgress(null);
+    }
   };
 
   // ── Month Recover Logs Handler ──────────────────────────────────────────────────
@@ -1977,9 +2000,9 @@ ${task.description}` : task.title;
                       </button>
                     )}
 
-                    {currentMonthEntries.length > 0 && (
+                    {entries.length > 0 && (
                       <button
-                        onClick={handleMonthCleanSync}
+                        onClick={openCleanSyncRange}
                         disabled={isSyncing}
                         className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl border text-[11px] font-bold bg-rose-500/10 border-rose-500/30 text-rose-400 hover:bg-rose-500/20 shrink-0 cursor-pointer"
                       >
@@ -2385,6 +2408,91 @@ ${task.description}` : task.title;
         targetMonth={currentDate}
         workspaceId={selectedWorkspaceId || sessionUser?.activeWorkspaceId}
       />
+
+      {/* Clean & Re-Sync: pick the dates to refresh */}
+      {cleanSyncRange && (
+        <ModalPortal>
+          <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-in fade-in duration-200">
+            <div className="w-full max-w-md bg-theme-surface-modal border border-theme-border rounded-3xl p-6 shadow-2xl animate-in zoom-in-95 duration-200 relative overflow-hidden">
+              <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-rose-500 via-purple-500 to-indigo-500" />
+              <h3 className="text-base font-black text-theme-text mb-1 tracking-tight">ล้างและซิงค์ใหม่ตามช่วงวันที่</h3>
+              <p className="text-[11px] text-theme-text-secondary mb-4 leading-relaxed">
+                เลือกช่วงวันที่ที่ต้องการ ระบบจะอัปเดต event เดิมบน Google Calendar ให้ตรงกับใบงานในระบบ
+                โดยคง event เดิมไว้ (ไม่ลบแล้วสร้างใหม่) และลบเฉพาะ event ที่ซ้ำของใบงานเดียวกัน
+                รายการอื่นใน Google จะไม่ถูกแตะ
+              </p>
+
+              <div className="flex flex-wrap gap-1.5 mb-3">
+                {([
+                  ['week', 'สัปดาห์นี้'],
+                  ['two-weeks', '2 สัปดาห์'],
+                  ['month', 'ทั้งเดือน']
+                ] as const).map(([kind, label]) => (
+                  <button
+                    key={kind}
+                    type="button"
+                    onClick={() => setCleanSyncRange(getViewRange(kind))}
+                    className="px-2.5 py-1 rounded-lg border border-theme-border text-[11px] font-bold text-theme-text-secondary hover:bg-theme-surface-secondary cursor-pointer"
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+
+              <div className="grid grid-cols-2 gap-3 mb-2">
+                <label className="block">
+                  <span className="block text-[10px] font-bold uppercase tracking-wider text-theme-text-secondary mb-1">ตั้งแต่วันที่</span>
+                  <input
+                    type="date"
+                    value={cleanSyncRange.start}
+                    max={cleanSyncRange.end}
+                    onChange={(e) => setCleanSyncRange((r) => (r ? { ...r, start: e.target.value } : r))}
+                    className="w-full theme-field rounded-lg px-3 py-2 text-xs border outline-none focus:border-indigo-500"
+                  />
+                </label>
+                <label className="block">
+                  <span className="block text-[10px] font-bold uppercase tracking-wider text-theme-text-secondary mb-1">ถึงวันที่</span>
+                  <input
+                    type="date"
+                    value={cleanSyncRange.end}
+                    min={cleanSyncRange.start}
+                    onChange={(e) => setCleanSyncRange((r) => (r ? { ...r, end: e.target.value } : r))}
+                    className="w-full theme-field rounded-lg px-3 py-2 text-xs border outline-none focus:border-indigo-500"
+                  />
+                </label>
+              </div>
+
+              {(() => {
+                const { start, end } = cleanSyncRange;
+                const days = start && end ? Math.round((new Date(end).getTime() - new Date(start).getTime()) / 86400000) + 1 : 0;
+                const error = !start || !end || days < 1 ? 'กรุณาเลือกวันที่ให้ถูกต้อง' : days > 93 ? 'เลือกได้ไม่เกิน 93 วันต่อครั้ง' : null;
+                return (
+                  <>
+                    <p className={cn('text-[11px] mb-4 min-h-[16px]', error ? 'text-rose-400 font-semibold' : 'text-theme-text-muted')}>
+                      {error ?? `รวม ${days} วัน`}
+                    </p>
+                    <div className="flex gap-3">
+                      <button
+                        onClick={() => setCleanSyncRange(null)}
+                        className="flex-1 py-2.5 border border-theme-border hover:bg-theme-surface-secondary text-theme-text-secondary text-xs font-black rounded-xl transition-all active:scale-[0.98] cursor-pointer"
+                      >
+                        {t('common.cancel')}
+                      </button>
+                      <button
+                        disabled={Boolean(error)}
+                        onClick={() => runCleanSync(start, end)}
+                        className="flex-1 py-2.5 bg-rose-500 hover:bg-rose-600 text-white text-xs font-black rounded-xl transition-all active:scale-[0.98] shadow-lg shadow-rose-500/10 cursor-pointer disabled:opacity-40 disabled:pointer-events-none"
+                      >
+                        ล้างและซิงค์ใหม่
+                      </button>
+                    </div>
+                  </>
+                );
+              })()}
+            </div>
+          </div>
+        </ModalPortal>
+      )}
 
       {/* Premium Notification Modal for Calendar Sync */}
       {syncAlert?.isOpen && (

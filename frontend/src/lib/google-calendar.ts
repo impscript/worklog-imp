@@ -351,7 +351,7 @@ class GoogleCalendarService {
     }
   }
 
-  async listEventsForRange(userId: string, calendarId: string, startDateStr: string, endDateStr: string): Promise<any[]> {
+  async listEventsForRange(userId: string, calendarId: string, startDateStr: string, endDateStr: string, strict = false): Promise<any[]> {
     const timeMin = `${startDateStr}T00:00:00+07:00`;
     const timeMax = `${endDateStr}T23:59:59+07:00`;
     const allItems: any[] = [];
@@ -372,6 +372,7 @@ class GoogleCalendarService {
 
       return allItems;
     } catch (err) {
+      if (strict) throw err;
       console.warn('[GCal] listEventsForRange failed:', err);
       return allItems;
     }
@@ -442,6 +443,7 @@ class GoogleCalendarService {
     const event: any = {
       summary,
       description,
+      extendedProperties: { private: { worklog_id: String(entry.id) } },
       start: {
         dateTime: `${entry.work_date}T${entry.start_time.slice(0, 8)}`,
         timeZone
@@ -1162,7 +1164,7 @@ export const googleCalendar = new GoogleCalendarService();
 // Database Transaction Sync Trigger
 // ==========================================
 
-export async function syncWorklogToGCal(logId: string, action: 'insert' | 'update'): Promise<void> {
+export async function syncWorklogToGCal(logId: string, action: 'insert' | 'update'): Promise<boolean> {
   try {
     // 1. Fetch worklog details
     const { data: log, error: logErr } = await supabase
@@ -1173,7 +1175,7 @@ export async function syncWorklogToGCal(logId: string, action: 'insert' | 'updat
 
     if (logErr || !log) {
       console.warn('[GCal Sync] Worklog not found:', logErr);
-      return;
+      return false;
     }
 
     // 2. Fetch user settings
@@ -1185,7 +1187,7 @@ export async function syncWorklogToGCal(logId: string, action: 'insert' | 'updat
 
     if (userErr || !user || !user.gcal_sync_enabled) {
       // Sync is not enabled
-      return;
+      return false;
     }
 
     // 3. Verify client-side token exists and is valid
@@ -1325,7 +1327,9 @@ export async function syncWorklogToGCal(logId: string, action: 'insert' | 'updat
         }
       }
     }
+    return true;
   } catch (err) {
     console.error('[GCal Sync] Error syncing worklog:', err);
+    return false;
   }
 }
