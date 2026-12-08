@@ -12,6 +12,7 @@ import HrbpPage from './pages/HrbpPage';
 import OfficialAppraisalPage from './pages/OfficialAppraisalPage';
 import AiChatPage from './pages/AiChatPage';
 import AiEnterprisePage from './pages/AiEnterprisePage';
+import AiProposalLandingPage from './pages/AiProposalLandingPage';
 import ProfilePage from './pages/ProfilePage';
 import AdminPage from './pages/AdminPage';
 import MigratePage from './pages/MigratePage';
@@ -103,6 +104,7 @@ function App() {
             <Route path="/dossier" element={<DossierViewerPage />} />
             <Route path="/dossier/:slug" element={<DossierViewerPage />} />
             <Route path="/dossier/portfolio" element={<DossierViewerPage />} />
+            <Route path="/ai-proposal-2027" element={<AiProposalLandingPage />} />
             <Route path="/" element={<ProtectedRoute><DashboardPage /></ProtectedRoute>} />
             <Route path="/log" element={<ProtectedRoute><LogWorkPage /></ProtectedRoute>} />
             <Route path="/calendar" element={<ProtectedRoute><CalendarPage /></ProtectedRoute>} />

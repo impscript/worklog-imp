@@ -1,4 +1,5 @@
-import { Home, Compass, ListChecks, ClipboardList, TrendingUp, BookOpen, Sliders, KeyRound, History, type LucideIcon } from 'lucide-react';
+import { Home, Compass, ListChecks, ClipboardList, TrendingUp, BookOpen, Sliders, KeyRound, History, Presentation, ExternalLink, type LucideIcon } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { cn } from '../../lib/utils';
 import type { AiHubTab } from './aiHubTabs';
 
@@ -60,28 +61,68 @@ function NavButton({ item, active, onChange, badge }: { item: NavItem; active: b
 
 export default function AiHubNav({ active, onChange, isAdmin, pendingCount, accountsAttention }: AiHubNavProps) {
   return (
-    <nav aria-label="AI Enterprise Hub" className="flex items-end gap-1 overflow-x-auto scrollbar-none border-b border-theme-border/80">
-      {MEMBER_ITEMS.map((item) => (
-        <NavButton key={item.id} item={item} active={active === item.id} onChange={onChange} />
-      ))}
+    <div className="space-y-0">
+      <nav aria-label="AI Enterprise Hub" className="flex items-end gap-1 overflow-x-auto scrollbar-none border-b border-theme-border/80">
+        {MEMBER_ITEMS.map((item) => (
+          <NavButton key={item.id} item={item} active={active === item.id} onChange={onChange} />
+        ))}
+      </nav>
 
       {isAdmin && (
-        <>
-          <span className="self-center mx-2 h-5 w-px bg-theme-border shrink-0" aria-hidden="true" />
-          <span className="self-center mr-1 text-[11px] font-semibold uppercase tracking-wider text-theme-text-muted shrink-0">
-            ผู้ดูแล
-          </span>
-          {ADMIN_ITEMS.map((item) => (
-            <NavButton
-              key={item.id}
-              item={item}
-              active={active === item.id}
-              onChange={onChange}
-              badge={item.id === 'evaluations' ? pendingCount : item.id === 'accounts' ? accountsAttention : undefined}
-            />
-          ))}
-        </>
+        <div
+          aria-label="เมนูสำหรับผู้ดูแลระบบ"
+          className="flex flex-wrap items-center justify-between gap-2 py-2 border-b border-theme-border/60"
+        >
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="mr-1.5 px-2 py-0.5 rounded bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 text-[10px] font-bold uppercase tracking-wider shrink-0">
+              ผู้ดูแลระบบ
+            </span>
+            {ADMIN_ITEMS.map((item) => {
+              const Icon = item.icon;
+              const isCurrent = active === item.id;
+              const badge = item.id === 'evaluations' ? pendingCount : item.id === 'accounts' ? accountsAttention : undefined;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => onChange(item.id)}
+                  aria-current={isCurrent ? 'page' : undefined}
+                  className={cn(
+                    'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap cursor-pointer transition-colors',
+                    isCurrent
+                      ? 'bg-indigo-600 text-white shadow-xs'
+                      : 'text-theme-text-muted hover:text-theme-text hover:bg-theme-surface-secondary'
+                  )}
+                >
+                  <Icon size={14} />
+                  <span>{item.label}</span>
+                  {badge !== undefined && badge > 0 && (
+                    <span
+                      className={cn(
+                        'min-w-4 h-4 px-1 rounded-full text-[10px] font-bold inline-flex items-center justify-center',
+                        isCurrent ? 'bg-white text-indigo-700' : 'bg-rose-500 text-white'
+                      )}
+                    >
+                      {badge}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+
+          <Link
+            to="/ai-proposal-2027"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-indigo-500/30 bg-indigo-500/5 hover:bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 text-xs font-semibold whitespace-nowrap transition-colors"
+          >
+            <Presentation size={14} />
+            <span>แผนนำเสนอผู้บริหาร ปี 2027</span>
+            <ExternalLink size={12} />
+          </Link>
+        </div>
       )}
-    </nav>
+    </div>
   );
 }
