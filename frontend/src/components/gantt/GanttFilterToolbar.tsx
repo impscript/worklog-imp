@@ -19,7 +19,6 @@ import {
   HeartPulse,
   Users,
   Grid,
-  ChevronDown,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { ProjectStatus, ProjectHealth } from '../../lib/project-management';
@@ -277,7 +276,7 @@ export const GanttFilterToolbar: React.FC<GanttFilterToolbarProps> = ({
           </div>
 
           {/* Search Bar */}
-          <div className="relative flex-1 min-w-[200px]">
+          <div className="relative flex-1 min-w-[120px]">
             <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-theme-text-muted" />
             <input
               type="text"
@@ -294,24 +293,23 @@ export const GanttFilterToolbar: React.FC<GanttFilterToolbarProps> = ({
           <button
             type="button"
             onClick={() => setIsFiltersOpen((prev) => !prev)}
+            title={t('gantt.filters.filterButton')}
+            aria-label={t('gantt.filters.filterButton')}
+            aria-expanded={isFiltersOpen}
             className={cn(
-              'inline-flex items-center gap-1.5 py-1.5 px-3 rounded-xl border text-xs font-bold transition-all cursor-pointer select-none shadow-xs shrink-0',
+              // Icon only (no label) so the top row never runs out of room and overlaps the view controls.
+              'relative inline-flex items-center justify-center w-9 h-9 rounded-xl border transition-all cursor-pointer select-none shadow-xs shrink-0',
               isFiltersOpen || activeFilterCount > 0
                 ? 'bg-indigo-50/90 dark:bg-indigo-500/15 border-indigo-500/40 text-indigo-700 dark:text-indigo-300 ring-2 ring-indigo-500/20'
                 : 'border-theme-border bg-theme-surface text-theme-text hover:bg-theme-surface-secondary hover:border-theme-border/80'
             )}
           >
-            <Filter size={14} />
-            <span>{t('gantt.filters.filterButton')}</span>
+            <Filter size={15} />
             {activeFilterCount > 0 && (
-              <span className="inline-flex items-center justify-center px-1.5 py-0.2 rounded-full text-[10px] font-black bg-indigo-600 text-white shrink-0 shadow-xs">
+              <span className="absolute -top-1.5 -right-1.5 min-w-[16px] h-4 px-1 inline-flex items-center justify-center rounded-full text-[9px] font-black leading-none bg-indigo-600 text-white shadow-xs">
                 {activeFilterCount}
               </span>
             )}
-            <ChevronDown
-              size={13}
-              className={cn('transition-transform duration-200 shrink-0', isFiltersOpen && 'rotate-180')}
-            />
           </button>
         </div>
 
@@ -465,8 +463,12 @@ export const GanttFilterToolbar: React.FC<GanttFilterToolbarProps> = ({
       <div className="pt-2 border-t border-theme-border/40 text-xs space-y-2">
         {isFiltersOpen && (
         <div className="flex flex-nowrap items-center gap-2">
-        <span className="text-[11px] font-bold text-theme-text-muted flex items-center gap-1 pr-1 shrink-0">
-          <Filter size={13} /> {t('gantt.filters.filterLabel')}
+        <span
+          className="text-theme-text-muted flex items-center pr-1 shrink-0"
+          title={t('gantt.filters.filterLabel')}
+          aria-label={t('gantt.filters.filterLabel')}
+        >
+          <Filter size={13} />
         </span>
 
         {/* Year Filter (Single select) */}

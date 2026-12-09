@@ -246,10 +246,14 @@ export default function ProjectGanttPage() {
     }
     return map;
   }, [projects, projectsById]);
-  // The top-level project a row belongs to: its parent when the parent is loaded, otherwise the row itself.
+  // The top-level project a row belongs to, exactly as the table nests it: its parent when the parent is loaded and
+  // not hidden from the view, otherwise the row itself (a module whose parent is hidden shows as its own top row).
   const rootOf = useCallback(
-    (p: GanttProject): GanttProject => (p.parent_project_id ? projectsById.get(p.parent_project_id) ?? p : p),
-    [projectsById]
+    (p: GanttProject): GanttProject => {
+      const parent = p.parent_project_id ? projectsById.get(p.parent_project_id) : undefined;
+      return parent && !hiddenProjectIds.has(parent.id) ? parent : p;
+    },
+    [projectsById, hiddenProjectIds]
   );
 
   const matchesKpiBaseFilters = useCallback(
@@ -359,11 +363,11 @@ export default function ProjectGanttPage() {
     for (const row of visibleKpiOverviewProjects) {
       const root = rootOf(row);
       if (root.id !== row.id) moduleCount += 1;
-      if (!hiddenProjectIds.has(root.id)) roots.set(root.id, root);
+      roots.set(root.id, root);
       totalSavings += getCountableSavings(row);
     }
     return { roots: Array.from(roots.values()), moduleCount, totalSavings };
-  }, [visibleKpiOverviewProjects, rootOf, hiddenProjectIds]);
+  }, [visibleKpiOverviewProjects, rootOf]);
 
   // Projects still matching the real data filters, minus anything the presenter has
   // temporarily hidden. This is what the Kanban board is scoped to.
