@@ -1,7 +1,7 @@
 import { useState, useCallback, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ShieldAlert, ShieldCheck } from 'lucide-react';
-import AppLayout from '../components/layout/AppLayout';
+import { ShieldAlert, ShieldCheck, Sparkles, Zap } from 'lucide-react';
+import { useTheme } from '../context/ThemeContext';
 import { useNotification } from '../context/NotificationContext';
 import { useChatSessions } from '../hooks/useChatSessions';
 import { useOpenRouterModels } from '../hooks/useOpenRouterModels';
@@ -33,12 +33,12 @@ import { scanPii } from '../lib/pii-masker';
 import {
   recordSandboxPrompt,
   recordModelVote,
-  type EnterpriseGraduationPackage,
 } from '../lib/sandbox-telemetry';
 import type { DepartmentTaskKit } from '../lib/department-task-kits';
 
 export default function AiChatPage() {
   const { showToast } = useNotification();
+  const { theme, toggleTheme } = useTheme();
 
   // API Key Management (Local-First)
   const [apiKey, setApiKey] = useState<string>(() => localStorage.getItem('openrouter_chat_api_key') || '');
@@ -315,13 +315,10 @@ export default function AiChatPage() {
     [handleApplyBattlePreset, showToast]
   );
 
-  const handleGraduateToForm = useCallback(
-    (_pkg: EnterpriseGraduationPackage) => {
-      navigate('/enterprise-ai?tab=request&source=sandbox');
-      showToast('นำสถิติการทดลองไปกรอกแบบฟอร์มขอใช้งาน AIเรียบร้อยแล้ว', 'success');
-    },
-    [navigate, showToast]
-  );
+  const handleGraduateToForm = useCallback(() => {
+    navigate('/enterprise-ai?tab=request&source=sandbox');
+    showToast('นำสถิติการทดลองไปกรอกแบบฟอร์มขอใช้งาน AIเรียบร้อยแล้ว', 'success');
+  }, [navigate, showToast]);
 
   const handleExecuteArena = useCallback(
     async (promptText: string) => {
@@ -582,157 +579,264 @@ export default function AiChatPage() {
     ? 'พิมพ์คำถามหรือโจทย์ทดสอบเพื่อส่งให้โมเดลทั้ง 3 ประลองพร้อมกัน...'
     : AI_SKILLS.find((s) => s.id === activeSkillId)?.placeholder;
 
-  return (
-    <AppLayout>
-      <div className="flex h-[calc(100vh-7rem)] w-full overflow-hidden rounded-3xl border border-theme-border/60 bg-theme-surface/40 dark:bg-theme-bg-page/20 backdrop-blur-xl shadow-xl relative">
-        {/* LEFT COLUMN: Collapsible Sidebar */}
-        <ChatSidebar
-          isOpen={isSidebarOpen}
-          onToggleOpen={() => setIsSidebarOpen((v) => !v)}
-          isMobileOpen={isMobileSidebarOpen}
-          onCloseMobile={() => setIsMobileSidebarOpen(false)}
-          sessions={sessions}
-          activeSessionId={activeSessionId}
-          onSelectSession={selectSession}
-          onCreateNewChat={() => createSession()}
-          onDeleteSession={(id, e) => {
-            e.stopPropagation();
-            deleteSession(id);
-          }}
-          onTogglePinSession={togglePinSession}
-          onOpenClearModal={(type) => setClearModalType(type)}
-          onOpenApiKeyModal={() => setIsApiKeyModalOpen(true)}
-          hasApiKey={!!apiKey.trim()}
-        />
+  const isEmptyState = !isArenaMode && (!activeSession || activeSession.messages.length === 0);
 
-        {/* CENTER COLUMN: Chat Stream & Prompt Bar */}
-        <div className="flex-1 flex flex-col overflow-hidden min-w-0 bg-transparent">
-          {/* Header */}
-          <ChatHeader
-            isSidebarOpen={isSidebarOpen}
-            onToggleSidebar={() => setIsSidebarOpen((v) => !v)}
-            onOpenMobileHistory={() => setIsMobileSidebarOpen(true)}
-            activeModelInfo={activeModelInfo}
-            selectedModel={selectedModel}
-            onSelectModel={setSelectedModel}
-            favoriteModelsList={favoriteModelsList}
-            thinkingLevel={thinkingLevel}
-            onChangeThinkingLevel={setThinkingLevel}
-            onOpenModelSearch={() => setIsModelSearchOpen(true)}
-            onOpenApiKeyModal={() => setIsApiKeyModalOpen(true)}
-            hasArtifacts={!!activeArtifact}
-            isArtifactDrawerOpen={isArtifactDrawerOpen}
-            onToggleArtifactDrawer={() => setIsArtifactDrawerOpen((v) => !v)}
-            isArenaMode={isArenaMode}
-            onToggleArenaMode={() => setIsArenaMode((v) => !v)}
-            onOpenTaskKitsModal={() => setIsTaskKitModalOpen(true)}
-            onOpenGraduationModal={() => setIsGraduationModalOpen(true)}
-          />
+  const suggestedPrompts = [
+    {
+      title: 'สรุปงานประจำสัปดาห์จาก Worklog',
+      subtitle: 'ดึงข้อมูลการลงเวลาของฉันมาเรียบเรียงเป็นรายงาน',
+      isWorklog: true,
+      prompt: 'ช่วยสรุปบันทึกการทำงาน Worklog ของฉันในรอบสัปดาห์นี้ให้เป็นรายงานผลงานประจำวันแบบมืออาชีพ',
+    },
+    {
+      title: 'ช่วยวางแผนงานโครงการ (Agile PM)',
+      subtitle: 'แตกเป้าหมายโครงการเป็น Sub-tasks พร้อมประเมินความเสี่ยง',
+      prompt: 'ช่วยวางแผนแตกงานย่อย (Sub-tasks) สำหรับโครงการ: [ระบุชื่อโครงการ] พร้อมประเมินระยะเวลาและลำดับความสำคัญ',
+    },
+    {
+      title: 'สร้างภาพ Infographic ภาษาไทย',
+      subtitle: 'ออกแบบภาพสรุปข้อมูลสำหรับนำเสนอผู้บริหาร',
+      isDraw: true,
+      prompt: 'A modern clean corporate infographic poster summarizing AI benefits with clean layout, pastel colors, 8k',
+    },
+    {
+      title: 'ตรวจสอบโค้ดหรือคำสั่ง SQL',
+      subtitle: 'หาจุดผิดพลาดและแนะนำวิธีปรับปรุงประสิทธิภาพ',
+      prompt: 'ช่วยตรวจสอบโค้ด/คำสั่ง SQL ต่อไปนี้ว่ามีจุดผิดพลาดหรือสามารถ Optimize ให้เร็วขึ้นได้อย่างไร: [วางโค้ดที่นี่]',
+    },
+  ];
 
-          {/* Main View: Model Arena OR Message Feed */}
-          {isArenaMode ? (
-            <ModelArenaView
-              slots={arenaSlots}
-              layoutMode={arenaLayoutMode}
-              onChangeLayoutMode={setArenaLayoutMode}
-              onUpdateSlotModel={handleUpdateSlotModel}
-              onVoteWinner={handleVoteWinner}
-              onApplyBattlePreset={handleApplyBattlePreset}
-              onOpenTaskKitsModal={() => setIsTaskKitModalOpen(true)}
-              onOpenGraduationModal={() => setIsGraduationModalOpen(true)}
-              isGenerating={isArenaGenerating}
-            />
-          ) : (
-            <MessageFeed
-              messages={activeSession ? activeSession.messages : []}
-              isStreaming={isGenerating}
-              hasApiKey={!!apiKey.trim()}
-              onSendQuickPrompt={handleSendMessage}
-              onCopyText={handleCopyText}
-              onRegenerateLast={handleRegenerateLast}
-              onEditPrompt={handleEditPrompt}
-              onGenerateImageFromText={handleGenerateImageFromText}
-              onOpenInCanvas={handleOpenInCanvas}
-              onOpenApiKeyModal={() => setIsApiKeyModalOpen(true)}
-              onFetchWorklogSummary={() => {
-                handleFetchWorklogContext();
-                handleSendMessage(
-                  'ช่วยสรุปประวัติการลงเวลา Worklog ของฉันในรอบสัปดาห์นี้ให้เป็นรายงานผลงานประจำวันแบบมืออาชีพ'
-                );
-              }}
-            />
-          )}
-
-          {/* PII Masking Alert Banner (WI-PI-AI-001 / PDPA) */}
-          {piiScanResult.hasPii && (
-            <div className="mx-4 sm:mx-6 mb-2 p-2.5 sm:p-3 rounded-2xl bg-amber-500/10 dark:bg-amber-950/40 border border-amber-500/30 flex items-center justify-between gap-3 text-xs animate-in slide-in-from-bottom-2 duration-200">
-              <div className="flex items-center gap-2 text-amber-700 dark:text-amber-400 min-w-0">
-                <ShieldAlert size={16} className="shrink-0 text-amber-500" />
-                <span className="font-bold truncate">
-                  ⚠️ ตรวจพบข้อมูลส่วนบุคคล ({piiScanResult.matchesCount} จุด:{' '}
-                  {piiScanResult.detectedTypes
-                    .map((t) =>
-                      t === 'thai_id'
-                        ? 'บัตร ปชช.'
-                        : t === 'bank_account'
-                        ? 'บัญชีธนาคาร'
-                        : t === 'phone'
-                        ? 'เบอร์โทร'
-                        : 'อีเมล'
-                    )
-                    .join(', ')}
-                  ) ตามระเบียบ WI-PI-AI-001
-                </span>
-              </div>
-              <button
-                type="button"
-                onClick={handleMaskPii}
-                className="px-3 py-1 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-black text-xs shrink-0 flex items-center gap-1 shadow-xs cursor-pointer transition-colors"
-              >
-                <ShieldCheck size={12} />
-                <span>Mask ข้อมูลอัตโนมัติ</span>
-              </button>
-            </div>
-          )}
-
-          {/* Bottom Floating Prompt Input Bar */}
-          <PromptInputBar
-            input={input}
-            setInput={setInput}
-            isGenerating={isGenerating || isArenaGenerating}
-            onSendMessage={() => handleSendMessage()}
-            onAbortGeneration={() => {
-              abortGeneration();
-              setIsArenaGenerating(false);
-            }}
-            attachments={pendingAttachments}
-            onPickFiles={handlePickFiles}
-            onRemoveAttachment={handleRemoveAttachment}
-            isProcessingFiles={isProcessingFiles}
-            webSearch={webSearch}
-            onToggleWebSearch={() => setWebSearch((v) => !v)}
-            isDrawMode={isDrawMode}
-            onToggleDrawMode={() => setIsDrawMode((v) => !v)}
-            onOpenImageStudio={() => setIsImageStudioOpen(true)}
-            hasWorklogContext={!!worklogContextData}
-            onFetchWorklogContext={handleFetchWorklogContext}
-            onClearWorklogContext={() => {
-              setWorklogContextData(null);
-              showToast('ยกเลิกการแนบข้อมูล Worklog แล้ว', 'info');
-            }}
-            activeSkillId={activeSkillId}
-            onSelectSkill={setActiveSkillId}
-            placeholder={activePlaceholder}
-          />
+  const piiBanner = piiScanResult.hasPii ? (
+    <div className="w-full max-w-3xl mx-auto px-3 sm:px-4 mb-2">
+      <div className="p-2.5 sm:p-3 rounded-2xl bg-amber-500/10 dark:bg-amber-950/40 border border-amber-500/30 flex items-center justify-between gap-3 text-xs">
+        <div className="flex items-center gap-2 text-amber-700 dark:text-amber-400 min-w-0">
+          <ShieldAlert size={16} className="shrink-0 text-amber-500" />
+          <span className="font-bold truncate">
+            ตรวจพบข้อมูลส่วนบุคคล ({piiScanResult.matchesCount} จุด:{' '}
+            {piiScanResult.detectedTypes
+              .map((t) =>
+                t === 'thai_id'
+                  ? 'บัตร ปชช.'
+                  : t === 'bank_account'
+                  ? 'บัญชีธนาคาร'
+                  : t === 'phone'
+                  ? 'เบอร์โทร'
+                  : 'อีเมล'
+              )
+              .join(', ')}
+            ) ตามระเบียบ WI-PI-AI-001
+          </span>
         </div>
-
-        {/* RIGHT COLUMN: Artifact / Canvas Side Drawer */}
-        <ArtifactDrawer
-          isOpen={isArtifactDrawerOpen}
-          onClose={() => setIsArtifactDrawerOpen(false)}
-          artifact={activeArtifact}
-        />
+        <button
+          type="button"
+          onClick={handleMaskPii}
+          className="px-3 py-1 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs shrink-0 flex items-center gap-1 shadow-xs cursor-pointer transition-colors"
+        >
+          <ShieldCheck size={12} />
+          <span>Mask ข้อมูลอัตโนมัติ</span>
+        </button>
       </div>
+    </div>
+  ) : null;
+
+  const promptBarProps = {
+    input,
+    setInput,
+    isGenerating: isGenerating || isArenaGenerating,
+    onSendMessage: () => handleSendMessage(),
+    onAbortGeneration: () => {
+      abortGeneration();
+      setIsArenaGenerating(false);
+    },
+    attachments: pendingAttachments,
+    onPickFiles: handlePickFiles,
+    onRemoveAttachment: handleRemoveAttachment,
+    isProcessingFiles,
+    webSearch,
+    onToggleWebSearch: () => setWebSearch((v) => !v),
+    isDrawMode,
+    onToggleDrawMode: () => setIsDrawMode((v) => !v),
+    onOpenImageStudio: () => setIsImageStudioOpen(true),
+    hasWorklogContext: !!worklogContextData,
+    onFetchWorklogContext: handleFetchWorklogContext,
+    onClearWorklogContext: () => {
+      setWorklogContextData(null);
+      showToast('ยกเลิกการแนบข้อมูล Worklog แล้ว', 'info');
+    },
+    activeSkillId,
+    onSelectSkill: setActiveSkillId,
+    placeholder: activePlaceholder,
+  };
+
+  return (
+    <div className="flex h-dvh w-screen overflow-hidden bg-theme-bg-page text-theme-text relative">
+      {/* LEFT COLUMN: Collapsible Sidebar */}
+      <ChatSidebar
+        isOpen={isSidebarOpen}
+        onToggleOpen={() => setIsSidebarOpen((v) => !v)}
+        isMobileOpen={isMobileSidebarOpen}
+        onCloseMobile={() => setIsMobileSidebarOpen(false)}
+        sessions={sessions}
+        activeSessionId={activeSessionId}
+        onSelectSession={selectSession}
+        onCreateNewChat={() => createSession()}
+        onDeleteSession={(id, e) => {
+          e.stopPropagation();
+          deleteSession(id);
+        }}
+        onTogglePinSession={togglePinSession}
+        onOpenClearModal={(type) => setClearModalType(type)}
+        onOpenApiKeyModal={() => setIsApiKeyModalOpen(true)}
+        onOpenTaskKitsModal={() => setIsTaskKitModalOpen(true)}
+        onOpenGraduationModal={() => setIsGraduationModalOpen(true)}
+        onBackToWorklog={() => navigate('/dashboard')}
+        hasApiKey={!!apiKey.trim()}
+        theme={theme}
+        onToggleTheme={toggleTheme}
+      />
+
+      {/* CENTER COLUMN: Chat Stream & Prompt Bar */}
+      <div className="flex-1 flex flex-col overflow-hidden min-w-0">
+        {/* Minimal Header */}
+        <ChatHeader
+          isSidebarOpen={isSidebarOpen}
+          onToggleSidebar={() => setIsSidebarOpen((v) => !v)}
+          onOpenMobileHistory={() => setIsMobileSidebarOpen(true)}
+          onCreateNewChat={() => createSession()}
+          onBackToWorklog={() => navigate('/dashboard')}
+          activeModelInfo={activeModelInfo}
+          selectedModel={selectedModel}
+          onSelectModel={setSelectedModel}
+          favoriteModelsList={favoriteModelsList}
+          thinkingLevel={thinkingLevel}
+          onChangeThinkingLevel={setThinkingLevel}
+          onOpenModelSearch={() => setIsModelSearchOpen(true)}
+          hasArtifacts={!!activeArtifact}
+          isArtifactDrawerOpen={isArtifactDrawerOpen}
+          onToggleArtifactDrawer={() => setIsArtifactDrawerOpen((v) => !v)}
+          isArenaMode={isArenaMode}
+          onToggleArenaMode={() => setIsArenaMode((v) => !v)}
+        />
+
+        {isEmptyState ? (
+          /* Centered Empty State (Open WebUI / ChatGPT style) */
+          <div className="flex-1 overflow-y-auto flex flex-col items-center justify-center px-3 sm:px-4 pb-12 custom-scrollbar">
+            <div className="w-full max-w-3xl flex flex-col items-center space-y-5">
+              {/* Centered Model Identity */}
+              <div className="flex items-center gap-3 text-center">
+                <div className="w-9 h-9 rounded-full bg-gradient-to-tr from-indigo-600 to-violet-600 text-white flex items-center justify-center shadow-md">
+                  <Sparkles size={18} />
+                </div>
+                <h1 className="text-xl sm:text-2xl font-semibold text-theme-text tracking-tight">
+                  {activeModelInfo.name}
+                </h1>
+              </div>
+
+              {/* Unobtrusive API Key Notice */}
+              {!apiKey.trim() && (
+                <div className="w-full max-w-3xl px-3 sm:px-4">
+                  <div className="px-3.5 py-2.5 rounded-2xl bg-amber-500/10 border border-amber-500/25 text-amber-800 dark:text-amber-300 text-xs flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <Zap size={15} className="text-amber-500 shrink-0" />
+                      <span className="truncate">ยังไม่ได้ตั้งค่า OpenRouter API Key สำหรับเริ่มต้นแชท</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setIsApiKeyModalOpen(true)}
+                      className="px-3 py-1 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-semibold text-xs shrink-0 transition-colors cursor-pointer"
+                    >
+                      ตั้งค่าคีย์
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {piiBanner}
+
+              {/* Centered Composer */}
+              <div className="w-full">
+                <PromptInputBar {...promptBarProps} popoverDirection="down" />
+              </div>
+
+              {/* Lightweight Suggested Prompts */}
+              <div className="w-full max-w-3xl px-4 sm:px-6 pt-1 space-y-1.5">
+                <div className="text-xs font-medium text-theme-text-muted flex items-center gap-1.5 px-2">
+                  <Sparkles size={12} className="text-indigo-500" />
+                  <span>แนะนำ (Suggested)</span>
+                </div>
+                <div className="space-y-0.5">
+                  {suggestedPrompts.map((item, idx) => (
+                    <button
+                      key={idx}
+                      type="button"
+                      onClick={() => {
+                        if (item.isWorklog) {
+                          handleFetchWorklogContext();
+                          handleSendMessage(item.prompt);
+                        } else {
+                          handleSendMessage(item.prompt, item.isDraw);
+                        }
+                      }}
+                      className="w-full text-left px-3 py-2 rounded-xl hover:bg-theme-surface-secondary/70 transition-colors cursor-pointer group"
+                    >
+                      <div className="text-[13px] font-medium text-theme-text group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
+                        {item.title}
+                      </div>
+                      <div className="text-xs text-theme-text-muted">{item.subtitle}</div>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+        ) : (
+          /* Active Chat or Arena Stream + Bottom-Docked Composer */
+          <>
+            {isArenaMode ? (
+              <ModelArenaView
+                slots={arenaSlots}
+                layoutMode={arenaLayoutMode}
+                onChangeLayoutMode={setArenaLayoutMode}
+                onUpdateSlotModel={handleUpdateSlotModel}
+                onVoteWinner={handleVoteWinner}
+                onApplyBattlePreset={handleApplyBattlePreset}
+                onOpenTaskKitsModal={() => setIsTaskKitModalOpen(true)}
+                onOpenGraduationModal={() => setIsGraduationModalOpen(true)}
+                isGenerating={isArenaGenerating}
+              />
+            ) : (
+              <MessageFeed
+                messages={activeSession ? activeSession.messages : []}
+                isStreaming={isGenerating}
+                hasApiKey={!!apiKey.trim()}
+                onSendQuickPrompt={handleSendMessage}
+                onCopyText={handleCopyText}
+                onRegenerateLast={handleRegenerateLast}
+                onEditPrompt={handleEditPrompt}
+                onGenerateImageFromText={handleGenerateImageFromText}
+                onOpenInCanvas={handleOpenInCanvas}
+                onOpenApiKeyModal={() => setIsApiKeyModalOpen(true)}
+                onFetchWorklogSummary={() => {
+                  handleFetchWorklogContext();
+                  handleSendMessage(
+                    'ช่วยสรุปประวัติการลงเวลา Worklog ของฉันในรอบสัปดาห์นี้ให้เป็นรายงานผลงานประจำวันแบบมืออาชีพ'
+                  );
+                }}
+              />
+            )}
+
+            {piiBanner}
+            <PromptInputBar {...promptBarProps} popoverDirection="up" />
+          </>
+        )}
+      </div>
+
+      {/* RIGHT COLUMN: Artifact / Canvas Side Drawer */}
+      <ArtifactDrawer
+        isOpen={isArtifactDrawerOpen}
+        onClose={() => setIsArtifactDrawerOpen(false)}
+        artifact={activeArtifact}
+      />
 
       {/* MODALS */}
       {/* Department Benchmark Task Kit Modal */}
@@ -792,6 +896,6 @@ export default function AiChatPage() {
           }
         }}
       />
-    </AppLayout>
+    </div>
   );
 }

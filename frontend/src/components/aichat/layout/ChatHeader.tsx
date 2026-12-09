@@ -1,14 +1,15 @@
-import React from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import {
   Menu,
-  Cpu,
+  PanelLeftOpen,
+  ChevronDown,
+  Search,
+  Check,
   Brain,
-  Globe,
   LayoutTemplate,
-  Key,
   Swords,
-  BookOpen,
-  GraduationCap,
+  ArrowLeft,
+  SquarePen,
 } from 'lucide-react';
 import type { ModelInfo, ThinkingLevel } from '../../../hooks/useOpenRouterModels';
 import { SMART_PRESETS } from '../../../hooks/useOpenRouterModels';
@@ -18,6 +19,8 @@ interface ChatHeaderProps {
   isSidebarOpen: boolean;
   onToggleSidebar: () => void;
   onOpenMobileHistory: () => void;
+  onCreateNewChat: () => void;
+  onBackToWorklog: () => void;
   activeModelInfo: ModelInfo;
   selectedModel: string;
   onSelectModel: (modelId: string) => void;
@@ -25,32 +28,25 @@ interface ChatHeaderProps {
   thinkingLevel: ThinkingLevel;
   onChangeThinkingLevel: (level: ThinkingLevel) => void;
   onOpenModelSearch: () => void;
-  onOpenApiKeyModal: () => void;
   hasArtifacts: boolean;
   isArtifactDrawerOpen: boolean;
   onToggleArtifactDrawer: () => void;
-  // Arena & Sandbox Controls
   isArenaMode?: boolean;
   onToggleArenaMode?: () => void;
-  onOpenTaskKitsModal?: () => void;
-  onOpenGraduationModal?: () => void;
 }
 
-const THINKING_OPTIONS = [
+const THINKING_OPTIONS: Array<{ level: ThinkingLevel; icon: string; label: string; hint: string }> = [
   { level: 'low', icon: '⚡', label: 'เร็ว', hint: 'ตอบเร็ว คิดน้อย' },
   { level: 'medium', icon: '⚖️', label: 'สมดุล', hint: 'สมดุลระหว่างความเร็วและความลึก' },
-  { level: 'high', icon: '🧠', label: 'คิดลึก', hint: 'คิดละเอียดที่สุด ใช้เวลานานกว่า' },
-] as const;
-
-// All responsive rules use container queries (@xl:, @3xl: …) so the toolbar adapts to the width of the chat
-// area itself — which shrinks when the app sidebar and the history sidebar are open — instead of the viewport.
-const BTN = 'inline-flex items-center justify-center gap-1.5 h-9 rounded-lg border text-xs font-semibold transition-colors cursor-pointer select-none shrink-0 whitespace-nowrap';
-const BTN_NEUTRAL = 'border-theme-border bg-theme-surface text-theme-text hover:bg-theme-surface-secondary';
+  { level: 'high', icon: '🧠', label: 'คิดลึก', hint: 'คิดละเอียดที่สุด' },
+];
 
 export const ChatHeader: React.FC<ChatHeaderProps> = ({
   isSidebarOpen,
   onToggleSidebar,
   onOpenMobileHistory,
+  onCreateNewChat,
+  onBackToWorklog,
   activeModelInfo,
   selectedModel,
   onSelectModel,
@@ -58,203 +54,257 @@ export const ChatHeader: React.FC<ChatHeaderProps> = ({
   thinkingLevel,
   onChangeThinkingLevel,
   onOpenModelSearch,
-  onOpenApiKeyModal,
   hasArtifacts,
   isArtifactDrawerOpen,
   onToggleArtifactDrawer,
   isArenaMode = false,
   onToggleArenaMode,
-  onOpenTaskKitsModal,
-  onOpenGraduationModal,
 }) => {
+  const [isModelMenuOpen, setIsModelMenuOpen] = useState(false);
+  const [isThinkingMenuOpen, setIsThinkingMenuOpen] = useState(false);
+  const modelMenuRef = useRef<HTMLDivElement>(null);
+  const thinkingMenuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (modelMenuRef.current && !modelMenuRef.current.contains(e.target as Node)) {
+        setIsModelMenuOpen(false);
+      }
+      if (thinkingMenuRef.current && !thinkingMenuRef.current.contains(e.target as Node)) {
+        setIsThinkingMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  const currentThinking = THINKING_OPTIONS.find((t) => t.level === thinkingLevel) || THINKING_OPTIONS[1];
+
   return (
-    <header className="@container shrink-0 relative z-10 border-b border-theme-border/60 bg-theme-surface/60 dark:bg-theme-bg-page/40 backdrop-blur-md">
-      <div className="h-14 px-3 sm:px-4 flex items-center gap-2">
-        {/* Left: sidebar toggle + model picker (takes the remaining space and shrinks first) */}
-        <div className="flex items-center gap-2 flex-1 min-w-0">
+    <header className="shrink-0 relative z-20 h-13 px-3 sm:px-4 flex items-center justify-between gap-2">
+      {/* Left: Sidebar toggle (when collapsed / mobile) + Unified Model Dropdown */}
+      <div className="flex items-center gap-1.5 min-w-0">
+        {!isSidebarOpen && (
           <button
             type="button"
             onClick={onToggleSidebar}
-            className={cn(BTN, BTN_NEUTRAL, 'w-9 hidden md:inline-flex text-theme-text-muted')}
-            title={isSidebarOpen ? 'ซ่อนแถบข้าง' : 'แสดงแถบข้าง'}
-            aria-label={isSidebarOpen ? 'ซ่อนแถบข้าง' : 'แสดงแถบข้าง'}
+            className="hidden md:inline-flex items-center justify-center w-9 h-9 rounded-xl text-theme-text-muted hover:text-theme-text hover:bg-theme-surface-secondary transition-colors cursor-pointer"
+            title="แสดงแถบข้าง"
+            aria-label="แสดงแถบข้าง"
           >
-            <Menu size={16} />
+            <PanelLeftOpen size={18} />
           </button>
+        )}
+
+        <button
+          type="button"
+          onClick={onOpenMobileHistory}
+          className="inline-flex md:hidden items-center justify-center w-9 h-9 rounded-xl text-theme-text-muted hover:text-theme-text hover:bg-theme-surface-secondary transition-colors cursor-pointer"
+          aria-label="เปิดประวัติการสนทนา"
+        >
+          <Menu size={18} />
+        </button>
+
+        {!isSidebarOpen && (
           <button
             type="button"
-            onClick={onOpenMobileHistory}
-            className={cn(BTN, BTN_NEUTRAL, 'w-9 md:hidden text-theme-text-muted')}
-            aria-label="เปิดประวัติการสนทนา"
+            onClick={onCreateNewChat}
+            className="hidden md:inline-flex items-center justify-center w-9 h-9 rounded-xl text-theme-text-muted hover:text-theme-text hover:bg-theme-surface-secondary transition-colors cursor-pointer"
+            title="แชทใหม่"
+            aria-label="แชทใหม่"
           >
-            <Menu size={16} />
+            <SquarePen size={17} />
+          </button>
+        )}
+
+        {/* Unified Open WebUI-style Model Picker */}
+        <div className="relative min-w-0" ref={modelMenuRef}>
+          <button
+            type="button"
+            onClick={() => setIsModelMenuOpen((v) => !v)}
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl hover:bg-theme-surface-secondary text-theme-text transition-colors cursor-pointer max-w-[230px] sm:max-w-[320px]"
+            aria-expanded={isModelMenuOpen}
+            aria-label="เลือกโมเดล AI"
+          >
+            <span className="font-semibold text-sm truncate">{activeModelInfo.name}</span>
+            <ChevronDown size={15} className="text-theme-text-muted shrink-0" />
           </button>
 
-          <div className="flex items-center gap-2 min-w-0">
-            <span
-              className={cn(
-                'hidden @md:flex w-9 h-9 rounded-lg items-center justify-center shrink-0',
-                activeModelInfo.tier === 'paid'
-                  ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
-                  : 'bg-slate-500/10 text-slate-600 dark:text-slate-400'
-              )}
-              title={activeModelInfo.tier === 'paid' ? 'โมเดลแบบเสียค่าใช้จ่าย' : 'โมเดลฟรี'}
-            >
-              <Cpu size={16} />
-            </span>
+          {isModelMenuOpen && (
+            <div className="absolute left-0 mt-1.5 w-80 max-w-[calc(100vw-2rem)] rounded-2xl border border-theme-border bg-theme-surface dark:bg-theme-bg-page shadow-2xl p-2 z-50 animate-in fade-in zoom-in-95 duration-150">
+              <div className="max-h-80 overflow-y-auto custom-scrollbar space-y-1">
+                <div className="px-2.5 py-1 text-[11px] font-semibold text-theme-text-muted">
+                  โมเดลแนะนำ (Presets)
+                </div>
+                {SMART_PRESETS.map((preset) => {
+                  const active = selectedModel === preset.id;
+                  return (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      onClick={() => {
+                        onSelectModel(preset.id);
+                        setIsModelMenuOpen(false);
+                      }}
+                      className={cn(
+                        'w-full flex items-start justify-between gap-2 px-2.5 py-2 rounded-xl text-left transition-colors cursor-pointer',
+                        active ? 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-300' : 'hover:bg-theme-surface-secondary text-theme-text'
+                      )}
+                    >
+                      <div className="min-w-0">
+                        <div className="text-xs font-semibold truncate">{preset.name}</div>
+                        <div className="text-[11px] text-theme-text-muted truncate">{preset.bestFor}</div>
+                      </div>
+                      {active && <Check size={14} className="shrink-0 mt-0.5 text-indigo-500" />}
+                    </button>
+                  );
+                })}
 
-            <select
-              value={selectedModel}
-              onChange={(e) => onSelectModel(e.target.value)}
-              aria-label="เลือกโมเดล AI"
-              className="h-9 min-w-0 w-full max-w-[240px] text-xs font-semibold pl-2.5 pr-7 rounded-lg border border-theme-border bg-theme-surface text-theme-text focus:outline-none focus:border-indigo-500 cursor-pointer truncate"
-            >
-              <optgroup label="🤖 Presets มาตรฐาน">
-                {SMART_PRESETS.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name}
-                  </option>
-                ))}
-              </optgroup>
-              <optgroup label={`⭐ โมเดลโปรด (${favoriteModelsList.length})`}>
-                {favoriteModelsList.map((m) => (
-                  <option key={m.id} value={m.id}>
-                    {m.tier === 'paid' ? '🔒' : '⚠️'} {m.name}
-                  </option>
-                ))}
-              </optgroup>
-            </select>
-
-            <button
-              type="button"
-              onClick={onOpenModelSearch}
-              className={cn(BTN, BTN_NEUTRAL, 'hidden @xl:inline-flex px-2.5 text-indigo-600 dark:text-indigo-400')}
-              title="ค้นหาโมเดลทั้งหมดใน OpenRouter"
-              aria-label="ค้นหาโมเดลทั้งหมด"
-            >
-              <Globe size={14} />
-              <span className="hidden @7xl:inline">ค้นหาโมเดล</span>
-            </button>
-          </div>
-        </div>
-
-        {/* Right: tools, grouped. Each group collapses to icon-only before anything can overlap. */}
-        <div className="flex items-center gap-2 shrink-0">
-          {/* Group 1: Arena & test material */}
-          <div className="flex items-center gap-1.5">
-            {onToggleArenaMode && (
-              <button
-                type="button"
-                onClick={onToggleArenaMode}
-                aria-pressed={isArenaMode}
-                className={cn(
-                  BTN,
-                  'px-2.5',
-                  isArenaMode
-                    ? 'bg-gradient-to-r from-amber-500 to-orange-500 text-white border-amber-600'
-                    : 'border-theme-border bg-theme-surface text-theme-text-muted hover:text-amber-600 hover:border-amber-500/40'
+                {favoriteModelsList.length > 0 && (
+                  <>
+                    <div className="px-2.5 pt-2 pb-1 text-[11px] font-semibold text-theme-text-muted border-t border-theme-border/40">
+                      โมเดลโปรด ({favoriteModelsList.length})
+                    </div>
+                    {favoriteModelsList.map((m) => {
+                      const active = selectedModel === m.id;
+                      return (
+                        <button
+                          key={m.id}
+                          type="button"
+                          onClick={() => {
+                            onSelectModel(m.id);
+                            setIsModelMenuOpen(false);
+                          }}
+                          className={cn(
+                            'w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl text-left text-xs transition-colors cursor-pointer',
+                            active ? 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 font-semibold' : 'hover:bg-theme-surface-secondary text-theme-text'
+                          )}
+                        >
+                          <span className="truncate">{m.name}</span>
+                          {active && <Check size={14} className="shrink-0 text-indigo-500" />}
+                        </button>
+                      );
+                    })}
+                  </>
                 )}
-                title="สลับโหมดประลอง 4 ค่าย (Side-by-Side Model Arena)"
-              >
-                <Swords size={15} className={isArenaMode ? 'animate-pulse' : ''} />
-                <span className="hidden @3xl:inline">ประลอง Arena</span>
-                <span className="hidden @5xl:inline text-[10px] px-1.5 py-0.5 rounded-md bg-black/15">4 ค่าย</span>
-              </button>
-            )}
+              </div>
 
-            {onOpenTaskKitsModal && (
-              <button
-                type="button"
-                onClick={onOpenTaskKitsModal}
-                className={cn(BTN, BTN_NEUTRAL, 'hidden @2xl:inline-flex px-2.5')}
-                title="คลังโจทย์ทดสอบมาตรฐานตามฝ่ายงาน"
-                aria-label="คลังโจทย์ทดสอบตามฝ่ายงาน"
-              >
-                <BookOpen size={15} className="text-indigo-500" />
-                <span className="hidden @5xl:inline">โจทย์ตามฝ่ายงาน</span>
-              </button>
-            )}
+              <div className="pt-1.5 mt-1.5 border-t border-theme-border/50">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsModelMenuOpen(false);
+                    onOpenModelSearch();
+                  }}
+                  className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:bg-indigo-500/10 transition-colors cursor-pointer"
+                >
+                  <Search size={14} />
+                  <span>ค้นหาโมเดลทั้งหมดใน OpenRouter...</span>
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
 
-            {onOpenGraduationModal && (
-              <button
-                type="button"
-                onClick={onOpenGraduationModal}
-                className={cn(BTN, 'hidden @3xl:inline-flex px-2.5 border-amber-500/30 bg-amber-500/10 hover:bg-amber-500/20 text-amber-700 dark:text-amber-400')}
-                title="สรุปผลลัพธ์ Sandbox และส่งข้อมูลขอสิทธิ์ใช้งาน AI"
-                aria-label="สรุปผล Sandbox และขอสิทธิ์ใช้งาน AI"
-              >
-                <GraduationCap size={15} />
-                <span className="hidden @6xl:inline">ขอสิทธิ์จากผล Sandbox</span>
-              </button>
-            )}
-          </div>
+      {/* Right: Minimal Utility Controls */}
+      <div className="flex items-center gap-1.5 shrink-0">
+        {/* Back to Worklog (visible on mobile or when sidebar is collapsed) */}
+        <button
+          type="button"
+          onClick={onBackToWorklog}
+          className={cn(
+            'inline-flex items-center gap-1.5 h-8 px-2.5 rounded-xl text-xs font-medium text-theme-text-muted hover:text-theme-text hover:bg-theme-surface-secondary transition-colors cursor-pointer',
+            isSidebarOpen ? 'md:hidden' : ''
+          )}
+          title="กลับหน้า Worklog"
+        >
+          <ArrowLeft size={14} />
+          <span className="hidden sm:inline">Worklog</span>
+        </button>
 
-          <span className="hidden @4xl:block h-6 w-px bg-theme-border" aria-hidden="true" />
-
-          {/* Group 2: thinking depth */}
-          <div
-            role="group"
-            aria-label="ระดับการคิดของ AI"
-            className="hidden @4xl:flex items-center h-9 p-0.5 rounded-lg border border-theme-border bg-theme-surface-secondary/60"
+        {/* Thinking Depth Popover */}
+        <div className="relative" ref={thinkingMenuRef}>
+          <button
+            type="button"
+            onClick={() => setIsThinkingMenuOpen((v) => !v)}
+            className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-xl text-xs font-medium text-theme-text-muted hover:text-theme-text hover:bg-theme-surface-secondary transition-colors cursor-pointer"
+            title={`ระดับการคิด: ${currentThinking.label}`}
           >
-            <span className="hidden @7xl:flex items-center gap-1 px-2 text-[11px] font-semibold text-theme-text-muted">
-              <Brain size={13} className="text-violet-500" />
-              ความคิด
-            </span>
-            {THINKING_OPTIONS.map((opt) => (
-              <button
-                key={opt.level}
-                type="button"
-                onClick={() => onChangeThinkingLevel(opt.level)}
-                aria-pressed={thinkingLevel === opt.level}
-                title={`${opt.label}: ${opt.hint}`}
-                className={cn(
-                  'h-8 px-2 rounded-md text-xs font-semibold transition-colors cursor-pointer select-none inline-flex items-center gap-1 whitespace-nowrap',
-                  thinkingLevel === opt.level
-                    ? 'bg-violet-500 text-white shadow-xs'
-                    : 'text-theme-text-muted hover:text-theme-text'
-                )}
-              >
-                <span aria-hidden="true">{opt.icon}</span>
-                <span className="hidden @7xl:inline">{opt.label}</span>
-              </button>
-            ))}
-          </div>
+            <Brain size={15} className="text-violet-500" />
+            <span className="hidden sm:inline">{currentThinking.label}</span>
+          </button>
 
-          <span className="hidden @4xl:block h-6 w-px bg-theme-border" aria-hidden="true" />
-
-          {/* Group 3: canvas & API key */}
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={onToggleArtifactDrawer}
-              aria-pressed={isArtifactDrawerOpen}
-              className={cn(
-                BTN,
-                'px-2.5',
-                isArtifactDrawerOpen
-                  ? 'bg-indigo-600 text-white border-indigo-600'
-                  : hasArtifacts
-                  ? 'bg-indigo-500/10 border-indigo-500/30 text-indigo-600 dark:text-indigo-300'
-                  : 'border-theme-border bg-theme-surface text-theme-text-muted hover:text-theme-text'
-              )}
-              title="เปิด-ปิดหน้าต่าง Canvas / Artifact"
-            >
-              <LayoutTemplate size={15} />
-              <span className="hidden @4xl:inline">Canvas</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={onOpenApiKeyModal}
-              className={cn(BTN, BTN_NEUTRAL, 'w-9 text-theme-text-muted hover:text-theme-text')}
-              title="ตั้งค่า API Key"
-              aria-label="ตั้งค่า API Key"
-            >
-              <Key size={15} />
-            </button>
-          </div>
+          {isThinkingMenuOpen && (
+            <div className="absolute right-0 mt-1.5 w-56 rounded-2xl border border-theme-border bg-theme-surface dark:bg-theme-bg-page shadow-xl p-1.5 z-50">
+              <div className="px-2.5 py-1 text-[11px] font-semibold text-theme-text-muted">
+                ระดับการคิดของ AI
+              </div>
+              {THINKING_OPTIONS.map((opt) => (
+                <button
+                  key={opt.level}
+                  type="button"
+                  onClick={() => {
+                    onChangeThinkingLevel(opt.level);
+                    setIsThinkingMenuOpen(false);
+                  }}
+                  className={cn(
+                    'w-full flex items-center justify-between px-2.5 py-2 rounded-xl text-left text-xs transition-colors cursor-pointer',
+                    thinkingLevel === opt.level
+                      ? 'bg-violet-500/10 text-violet-600 dark:text-violet-300 font-semibold'
+                      : 'hover:bg-theme-surface-secondary text-theme-text'
+                  )}
+                >
+                  <div>
+                    <div>
+                      {opt.icon} {opt.label}
+                    </div>
+                    <div className="text-[10px] text-theme-text-muted">{opt.hint}</div>
+                  </div>
+                  {thinkingLevel === opt.level && <Check size={14} className="text-violet-500 shrink-0" />}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
+
+        {/* Arena Toggle */}
+        {onToggleArenaMode && (
+          <button
+            type="button"
+            onClick={onToggleArenaMode}
+            aria-pressed={isArenaMode}
+            className={cn(
+              'inline-flex items-center gap-1.5 h-8 px-2.5 rounded-xl text-xs font-medium transition-colors cursor-pointer',
+              isArenaMode
+                ? 'bg-amber-500 text-white shadow-xs'
+                : 'text-theme-text-muted hover:text-theme-text hover:bg-theme-surface-secondary'
+            )}
+            title="สลับโหมดประลองหลายโมเดล (Arena)"
+          >
+            <Swords size={15} />
+            <span className="hidden sm:inline">Arena</span>
+          </button>
+        )}
+
+        {/* Canvas Toggle */}
+        {(hasArtifacts || isArtifactDrawerOpen) && (
+          <button
+            type="button"
+            onClick={onToggleArtifactDrawer}
+            aria-pressed={isArtifactDrawerOpen}
+            className={cn(
+              'inline-flex items-center gap-1.5 h-8 px-2.5 rounded-xl text-xs font-medium transition-colors cursor-pointer',
+              isArtifactDrawerOpen
+                ? 'bg-indigo-600 text-white shadow-xs'
+                : 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 hover:bg-indigo-500/20'
+            )}
+            title="เปิด-ปิดหน้าต่าง Canvas"
+          >
+            <LayoutTemplate size={15} />
+            <span className="hidden sm:inline">Canvas</span>
+          </button>
+        )}
       </div>
     </header>
   );
