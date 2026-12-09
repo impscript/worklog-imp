@@ -714,6 +714,73 @@ function groupByProject<T extends { project_id?: string | null }>(rows: T[]): Ma
   return map;
 }
 
+interface StructureTypeRow {
+  project_id?: string | null;
+  module_id?: string | null;
+  project_type?: string | null;
+  is_active?: boolean | null;
+}
+
+/**
+ * Master Data (tb_map_project_structure) is where a project or module gets its real type (Project, Upgrade,
+ * Support...). The registry rows the Gantt reads only carry that type when someone set it by hand
+ * (`worklog_project_type`), and the Master Data sync never fills it in, so every module showed as "Project".
+ * Returns, per registry id, the type its Master Data rows give it: a module uses the rows that point at it, a
+ * top-level project uses its own module-less rows (else all of its rows). Active rows win over inactive ones and
+ * the most common type wins a tie-break between rows.
+ */
+function deriveTypesFromStructure(
+  rows: StructureTypeRow[],
+  registry: { id: string; parent_project_id?: string | null }[]
+): Map<string, string> {
+  type Tally = { active: Map<string, number>; inactive: Map<string, number> };
+  const newTally = (): Tally => ({ active: new Map(), inactive: new Map() });
+  const bump = (map: Map<string, Tally>, key: string, type: string, isActive: boolean) => {
+    let tally = map.get(key);
+    if (!tally) {
+      tally = newTally();
+      map.set(key, tally);
+    }
+    const bucket = isActive ? tally.active : tally.inactive;
+    bucket.set(type, (bucket.get(type) ?? 0) + 1);
+  };
+
+  const byModule = new Map<string, Tally>();
+  const byProjectOnly = new Map<string, Tally>();
+  const byProjectAny = new Map<string, Tally>();
+  for (const row of rows) {
+    const type = (row.project_type || '').trim();
+    if (!type) continue;
+    const isActive = row.is_active !== false;
+    if (row.module_id) bump(byModule, row.module_id, type, isActive);
+    if (row.project_id) {
+      bump(byProjectAny, row.project_id, type, isActive);
+      if (!row.module_id) bump(byProjectOnly, row.project_id, type, isActive);
+    }
+  }
+
+  const pick = (tally?: Tally): string | null => {
+    if (!tally) return null;
+    const bucket = tally.active.size > 0 ? tally.active : tally.inactive;
+    let best: string | null = null;
+    let bestCount = 0;
+    for (const [type, count] of bucket) {
+      if (count > bestCount || (count === bestCount && best !== null && type.localeCompare(best) < 0)) {
+        best = type;
+        bestCount = count;
+      }
+    }
+    return best;
+  };
+
+  const result = new Map<string, string>();
+  for (const p of registry) {
+    const type = p.parent_project_id ? pick(byModule.get(p.id)) : pick(byProjectOnly.get(p.id)) ?? pick(byProjectAny.get(p.id));
+    if (type) result.set(p.id, type);
+  }
+  return result;
+}
+
 /**
  * Fetch all projects for Gantt Roadmap view with team members, milestones, and cost savings
  */
@@ -767,7 +834,7 @@ export async function fetchGanttProjects(workspaceId?: string | null): Promise<G
     });
 
     // 2. Everything that hangs off the projects, fetched together instead of one table after another
-    const [teamData, milestonesData, savingsData, indirectItemsData, marketRateItemsData, avoidanceItemsData, worklogs] =
+    const [teamData, milestonesData, savingsData, indirectItemsData, marketRateItemsData, avoidanceItemsData, worklogs, structureTypeRows] =
       await Promise.all([
         // Team contributions
         fetchInChunks(projectIds, (ids, from, to) =>
@@ -819,7 +886,20 @@ export async function fetchGanttProjects(workspaceId?: string | null): Promise<G
             .in('project_name', names)
             .order('id', { ascending: true })
             .range(from, to), limit),
+        // Real project / module types from Master Data (the registry only has them when set by hand)
+        fetchInChunks<StructureTypeRow>(projectIds, (ids, from, to) =>
+          supabase
+            .from('tb_map_project_structure')
+            .select('project_id, module_id, project_type, is_active')
+            .in('project_id', ids)
+            .order('id', { ascending: true })
+            .range(from, to), limit).catch((err: unknown) => {
+          // Types are a display nicety: if this lookup fails the roadmap still loads, with registry types only.
+          console.warn('[Gantt] Could not load Master Data project types:', err);
+          return [] as StructureTypeRow[];
+        }),
       ]);
+    const structureTypeById = deriveTypesFromStructure(structureTypeRows, rawProjects);
 
     // Index the rows by project once, instead of filtering every table again for every project
     const teamByProject = groupByProject(teamData);
@@ -939,7 +1019,8 @@ export async function fetchGanttProjects(workspaceId?: string | null): Promise<G
         parent_name: (p.parent && typeof p.parent === 'object' ? p.parent.project_name : null) || null,
         status,
         project_type: p.project_type || 'web_app',
-        worklog_project_type: p.worklog_project_type || null,
+        // A type set by hand in the registry wins; otherwise the type Master Data gives this project or module.
+        worklog_project_type: p.worklog_project_type || structureTypeById.get(p.id) || null,
         owner_holding: p.owner_holding,
         owner_team: p.owner_team,
         start_date: startDate,
