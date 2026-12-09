@@ -285,22 +285,22 @@ export default function AiProposalLandingPage() {
         >
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div className="rounded-2xl bg-white border border-slate-200/90 p-5 sm:p-6 shadow-md shadow-slate-900/5 border-t-4 border-t-blue-700">
-              <p className="text-xs font-semibold text-slate-500">ความครอบคลุม (โมเดล 2 ชั้น)</p>
+              <p className="text-xs font-semibold text-slate-500">ความครอบคลุม (เพดาน 2 ชั้น)</p>
               <p className="text-3xl font-extrabold text-slate-900 tabular-nums mt-1">
-                {PROPOSAL_CONSTANTS.baselineActualHeadcount} คน + {PROPOSAL_CONSTANTS.pilotTotalSeats} ที่นั่ง
+                {PROPOSAL_CONSTANTS.baselineActualHeadcount} คน + ไม่เกิน {PROPOSAL_CONSTANTS.pilotTotalSeats} ที่นั่ง
               </p>
               <p className="text-xs text-slate-600 mt-1">
-                AI Chat กลางครบทั้ง {PROPOSAL_CONSTANTS.totalDepartments} ฝ่าย + Claude Team (Std {PROPOSAL_CONSTANTS.pilotStandardSeats} / Prem {PROPOSAL_CONSTANTS.pilotPremiumSeats})
+                Claude Team เริ่มที่ {PROPOSAL_CONSTANTS.teamMinSeats}–{PROPOSAL_CONSTANTS.teamMaxSeats} ที่นั่ง (ทยอยเปิดตามจริง ไม่ต้องเหมา 20 ทีเดียว)
               </p>
             </div>
 
             <div className="rounded-2xl bg-white border border-slate-200/90 p-5 sm:p-6 shadow-md shadow-slate-900/5 border-t-4 border-t-sky-500">
-              <p className="text-xs font-semibold text-slate-500">งบรวมปี 2027 (2 ชั้น)</p>
+              <p className="text-xs font-semibold text-slate-500">เพดานงบรวมปี 2027 (2 ชั้น)</p>
               <p className="text-3xl font-extrabold text-blue-700 tabular-nums mt-1">
-                29,400 <span className="text-base font-bold text-slate-700">บาท/เดือน</span>
+                ≤ 29,400 <span className="text-base font-bold text-slate-700">บาท/เดือน</span>
               </p>
               <p className="text-xs text-slate-600 mt-1">
-                Claude Team 22,400 บ. + AI Chat 7,000 บ. (ประหยัดกว่า GLH 48%)
+                เพดานสูงสุด (จ่ายจริงตามที่นั่งที่เปิดใช้ · ประหยัดกว่า GLH 48%)
               </p>
             </div>
 

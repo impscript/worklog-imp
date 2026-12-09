@@ -116,7 +116,7 @@ export default function ProposalBudgetSimulator() {
               กรอบงบประมาณปี 2027 และผังที่นั่ง Pilot Pool
             </h2>
             <p className="mt-1 text-xs sm:text-sm text-blue-100/90 max-w-2xl">
-              เลื่อนปรับจำนวนสิทธิ์เพื่อดูผลกระทบต่องบประมาณรายเดือน รายปี และความคุ้มค่าที่คาดว่าจะได้รับ
+              Claude Team เริ่มต้นขั้นต่ำ {PROPOSAL_CONSTANTS.teamMinSeats} ที่นั่ง (ขยายได้ถึง {PROPOSAL_CONSTANTS.teamMaxSeats} ที่นั่ง) กรอบ {PROPOSAL_CONSTANTS.pilotTotalSeats} ที่นั่งคือเพดานสูงสุด ไม่ต้องซื้อเหมาพร้อมกันทันที ทยอยเปิดจ่ายตามคำขอที่อนุมัติจริง
             </p>
           </div>
 
@@ -331,7 +331,7 @@ export default function ProposalBudgetSimulator() {
                 </div>
               )}
               <div className="rounded-xl border border-white/15 bg-white/5 px-3.5 py-2.5 text-[11px] text-blue-100 leading-relaxed">
-                กติกาคุมงบ: หากเพิ่มที่นั่ง ปรับสัดส่วน Premium หรือใช้งบเกินกรอบที่อนุมัติ ต้องกลับมาขออนุมัติใหม่
+                กติกาคุมงบ: Claude Team เริ่มต้นขั้นต่ำ {PROPOSAL_CONSTANTS.teamMinSeats} ที่นั่ง (สูงสุด {PROPOSAL_CONSTANTS.teamMaxSeats} ที่นั่ง) ทยอยเปิดจ่ายตามจริงไม่เกินเพดาน 20 ที่นั่ง หากปรับสัดส่วน Premium หรือเกินกรอบต้องขออนุมัติใหม่
               </div>
             </div>
           </div>
