@@ -11,7 +11,6 @@ import {
   ChevronsDownUp,
   ChevronsUpDown,
   RotateCcw,
-  X,
   Layers,
   Building2,
   Globe,
@@ -60,7 +59,6 @@ interface GanttFilterToolbarProps {
   onUsersChange: (userIds: string[]) => void;
   usersList: { id: string; name: string; email?: string }[];
   showParentsOnly: boolean;
-  onShowParentsOnlyChange: (value: boolean) => void;
   zoomLevel: GanttZoomLevel;
   onZoomChange: (zoom: GanttZoomLevel) => void;
   holdingsList: string[];
@@ -102,7 +100,6 @@ export const GanttFilterToolbar: React.FC<GanttFilterToolbarProps> = ({
   onUsersChange,
   usersList,
   showParentsOnly,
-  onShowParentsOnlyChange,
   zoomLevel,
   onZoomChange,
   holdingsList,
@@ -562,9 +559,8 @@ export const GanttFilterToolbar: React.FC<GanttFilterToolbarProps> = ({
         </div>
         )}
 
-        {/* Reset All Filters + Active Filter Chips — one combined row, so
-            resetting and seeing what's currently filtered live together
-            instead of stacking on separate lines. */}
+        {/* Reset All Filters. The list itself already shows what the filters leave in, so there is
+            no separate "filtering by" chip row. */}
         {hasActiveFilters && (
         <div className="flex flex-wrap items-center gap-1.5 text-xs animate-fade-in">
           <button
@@ -576,149 +572,6 @@ export const GanttFilterToolbar: React.FC<GanttFilterToolbarProps> = ({
             <RotateCcw size={12} />
             <span>{t('gantt.filters.resetAll')}</span>
           </button>
-
-          <span className="text-[10px] font-bold uppercase text-theme-text-muted tracking-wider mx-1 shrink-0">
-            {t('gantt.filters.filteringBy')}
-          </span>
-
-          {/* Parent Projects Only Chip */}
-          {showParentsOnly && (
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-semibold bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border border-indigo-500/30 shadow-xs">
-              <span>🌳 {t('gantt.filters.parentsOnly')}</span>
-              <button
-                type="button"
-                onClick={() => onShowParentsOnlyChange(false)}
-                className="hover:bg-indigo-500/30 rounded-full p-0.5 transition-colors cursor-pointer"
-              >
-                <X size={10} />
-              </button>
-            </span>
-          )}
-
-          {/* Project Types Chips */}
-          {selectedProjectTypes.map((type) => (
-            <span
-              key={`chip-pt-${type}`}
-              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-semibold bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border border-indigo-500/30 shadow-xs"
-            >
-              <span>📌 {type}</span>
-              <button
-                type="button"
-                onClick={() => onProjectTypesChange(selectedProjectTypes.filter((t) => t !== type))}
-                className="hover:bg-indigo-500/30 rounded-full p-0.5 transition-colors cursor-pointer"
-              >
-                <X size={10} />
-              </button>
-            </span>
-          ))}
-
-          {/* Teams Chips */}
-          {selectedTeams.map((team) => (
-            <span
-              key={`chip-team-${team}`}
-              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-semibold bg-violet-500/15 text-violet-700 dark:text-violet-300 border border-violet-500/30 shadow-xs"
-            >
-              <span>🏢 {team}</span>
-              <button
-                type="button"
-                onClick={() => onTeamsChange(selectedTeams.filter((t) => t !== team))}
-                className="hover:bg-violet-500/30 rounded-full p-0.5 transition-colors cursor-pointer"
-              >
-                <X size={10} />
-              </button>
-            </span>
-          ))}
-
-          {/* Holdings Chips */}
-          {selectedHoldings.map((h) => (
-            <span
-              key={`chip-h-${h}`}
-              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-semibold bg-blue-500/15 text-blue-700 dark:text-blue-300 border border-blue-500/30 shadow-xs"
-            >
-              <span>🌐 {h}</span>
-              <button
-                type="button"
-                onClick={() => onHoldingsChange(selectedHoldings.filter((item) => item !== h))}
-                className="hover:bg-blue-500/30 rounded-full p-0.5 transition-colors cursor-pointer"
-              >
-                <X size={10} />
-              </button>
-            </span>
-          ))}
-
-          {/* Status Chips */}
-          {selectedStatuses.map((st) => (
-            <span
-              key={`chip-st-${st}`}
-              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-semibold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30 shadow-xs"
-            >
-              <span>
-                {st === 'planning'
-                  ? '🔵 Planning'
-                  : st === 'in_progress'
-                  ? '🟡 In Progress'
-                  : st === 'testing'
-                  ? '🟣 Testing'
-                  : st === 'completed'
-                  ? '🟢 Completed'
-                  : '⚪ On Hold'}
-              </span>
-              <button
-                type="button"
-                onClick={() => onStatusesChange(selectedStatuses.filter((item) => item !== st))}
-                className="hover:bg-amber-500/30 rounded-full p-0.5 transition-colors cursor-pointer"
-              >
-                <X size={10} />
-              </button>
-            </span>
-          ))}
-
-          {/* Health Chips */}
-          {selectedHealths.map((he) => (
-            <span
-              key={`chip-he-${he}`}
-              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-semibold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 shadow-xs"
-            >
-              <span>
-                {he === 'on_track'
-                  ? '🟢 On Track'
-                  : he === 'at_risk'
-                  ? '🟡 At Risk'
-                  : he === 'delayed'
-                  ? '🔴 Delayed'
-                  : he === 'on_hold'
-                  ? '⏸️ On Hold'
-                  : '✅ Completed'}
-              </span>
-              <button
-                type="button"
-                onClick={() => onHealthsChange(selectedHealths.filter((item) => item !== he))}
-                className="hover:bg-emerald-500/30 rounded-full p-0.5 transition-colors cursor-pointer"
-              >
-                <X size={10} />
-              </button>
-            </span>
-          ))}
-
-          {/* Users Chips */}
-          {selectedUsers.map((uid) => {
-            const u = usersList.find((item) => item.id === uid);
-            return (
-              <span
-                key={`chip-u-${uid}`}
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-semibold bg-pink-500/15 text-pink-700 dark:text-pink-300 border border-pink-500/30 shadow-xs"
-              >
-                <span>👤 {u?.name || uid}</span>
-                <button
-                  type="button"
-                  onClick={() => onUsersChange(selectedUsers.filter((item) => item !== uid))}
-                  className="hover:bg-pink-500/30 rounded-full p-0.5 transition-colors cursor-pointer"
-                >
-                  <X size={10} />
-                </button>
-              </span>
-            );
-          })}
         </div>
         )}
       </div>

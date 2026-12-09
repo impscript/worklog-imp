@@ -643,7 +643,6 @@ export default function ProjectGanttPage() {
           onUsersChange={setSelectedUsers}
           usersList={availableUsers}
           showParentsOnly={showParentsOnly}
-          onShowParentsOnlyChange={setShowParentsOnly}
           zoomLevel={zoomLevel}
           onZoomChange={setZoomLevel}
           holdingsList={holdingsList}
