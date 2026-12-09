@@ -12,6 +12,8 @@ import {
   fetchGanttProjects,
   isProjectInYear,
   getAvailableProjectYears,
+  applyModuleSavingsRollup,
+  getCountableSavings,
 } from '../lib/project-management';
 import { ExecutiveSummaryKPIs } from '../components/gantt/ExecutiveSummaryKPIs';
 import {
@@ -233,9 +235,30 @@ export default function ProjectGanttPage() {
   // excludes project type / status / usage status — those three are the ones the
   // Executive Summary's own clickable stats drill into (see kpiProjects below),
   // and the KPI panel's totals must stay stable while a drill-down filter is active.
+  const projectsById = useMemo(() => new Map(projects.map((p) => [p.id, p])), [projects]);
+  const modulesByParent = useMemo(() => {
+    const map = new Map<string, GanttProject[]>();
+    for (const p of projects) {
+      if (!p.parent_project_id || !projectsById.has(p.parent_project_id)) continue;
+      const list = map.get(p.parent_project_id);
+      if (list) list.push(p);
+      else map.set(p.parent_project_id, [p]);
+    }
+    return map;
+  }, [projects, projectsById]);
+  // The top-level project a row belongs to: its parent when the parent is loaded, otherwise the row itself.
+  const rootOf = useCallback(
+    (p: GanttProject): GanttProject => (p.parent_project_id ? projectsById.get(p.parent_project_id) ?? p : p),
+    [projectsById]
+  );
+
   const matchesKpiBaseFilters = useCallback(
     (p: GanttProject) => {
-      if (!isProjectInYear(p, selectedYear)) return false;
+      // A parent belongs to a year when it, or any of its modules, is planned in that year.
+      const inYear =
+        isProjectInYear(p, selectedYear) ||
+        (modulesByParent.get(p.id) ?? []).some((m) => isProjectInYear(m, selectedYear));
+      if (!inYear) return false;
       if (showParentsOnly && p.parent_project_id) return false;
 
       if (selectedTeams.length > 0) {
@@ -279,7 +302,7 @@ export default function ProjectGanttPage() {
         (p.owner_team || '').toLowerCase().includes(q)
       );
     },
-    [selectedYear, showParentsOnly, selectedTeams, selectedHoldings, selectedHealths, selectedUsers, availableUsers, deferredSearchQuery]
+    [selectedYear, modulesByParent, showParentsOnly, selectedTeams, selectedHoldings, selectedHealths, selectedUsers, availableUsers, deferredSearchQuery]
   );
 
   // Projects within the base scope (used for the KPI overview's own totals, so
@@ -297,7 +320,11 @@ export default function ProjectGanttPage() {
   // usage status — the ones the Executive Summary's stats can drill into. This is
   // what the Gantt canvas and Kanban board are scoped to.
   const kpiProjects = useMemo(() => {
-    return kpiOverviewProjects.filter((p) => {
+    return kpiOverviewProjects.filter((row) => {
+      // Type, status and usage are judged on the top-level project (a module follows its parent), so a card's
+      // count and the rows it drills into always agree.
+      const p = rootOf(row);
+
       // Multi-Select Project Types Filter
       if (selectedProjectTypes.length > 0) {
         const pType = (p.worklog_project_type || 'Project').toLowerCase();
@@ -321,7 +348,22 @@ export default function ProjectGanttPage() {
 
       return true;
     });
-  }, [kpiOverviewProjects, selectedProjectTypes, selectedStatuses, selectedUsageStatuses]);
+  }, [kpiOverviewProjects, rootOf, selectedProjectTypes, selectedStatuses, selectedUsageStatuses]);
+
+  // What the Executive Summary counts: one entry per top-level project (a module never counts on its own, it
+  // counts through its parent), with module rows and savings reported separately so nothing is counted twice.
+  const kpiSummary = useMemo(() => {
+    const roots = new Map<string, GanttProject>();
+    let moduleCount = 0;
+    let totalSavings = 0;
+    for (const row of visibleKpiOverviewProjects) {
+      const root = rootOf(row);
+      if (root.id !== row.id) moduleCount += 1;
+      if (!hiddenProjectIds.has(root.id)) roots.set(root.id, root);
+      totalSavings += getCountableSavings(row);
+    }
+    return { roots: Array.from(roots.values()), moduleCount, totalSavings };
+  }, [visibleKpiOverviewProjects, rootOf, hiddenProjectIds]);
 
   // Projects still matching the real data filters, minus anything the presenter has
   // temporarily hidden. This is what the Kanban board is scoped to.
@@ -373,7 +415,8 @@ export default function ProjectGanttPage() {
   // refetching the whole Gantt list — keeps the table's scroll position and
   // expanded/collapsed tree state intact.
   const handleProjectUpdatedInPlace = useCallback((updatedProject: GanttProject) => {
-    setProjects((prev) => prev.map((p) => (p.id === updatedProject.id ? updatedProject : p)));
+    // Re-apply the module roll-up so a parent's savings follow an edit made to one of its modules.
+    setProjects((prev) => applyModuleSavingsRollup(prev.map((p) => (p.id === updatedProject.id ? updatedProject : p))));
   }, []);
 
   const handleToggleExpandProject = useCallback((id: string) => {
@@ -555,7 +598,9 @@ export default function ProjectGanttPage() {
             stat below is clicked; clicking a stat drills the Gantt/Kanban list
             into that subset via the shared status/type/usage-status filters. */}
         <ExecutiveSummaryKPIs
-          projects={visibleKpiOverviewProjects}
+          projects={kpiSummary.roots}
+          moduleCount={kpiSummary.moduleCount}
+          totalSavings={kpiSummary.totalSavings}
           selectedStatuses={selectedStatuses}
           onStatusesChange={setSelectedStatuses}
           selectedProjectTypes={selectedProjectTypes}

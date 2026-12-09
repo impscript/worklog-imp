@@ -275,6 +275,8 @@
     "kpi": {
       "portfolio": "Project Portfolio",
       "projectsUnit": "projects",
+      "modulesUnit": "modules",
+      "modulesHint": "Projects are counted at the parent; modules are not counted as extra projects. A parent's savings are the sum of its modules.",
       "mainProjects": "main projects",
       "supportProjects": "support",
       "active": "Active",

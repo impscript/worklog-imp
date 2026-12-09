@@ -13,6 +13,7 @@ import type {
   ProjectStatus,
   ProjectHealth,
 } from '../../lib/project-management';
+import { getCountableSavings } from '../../lib/project-management';
 import { ProjectKanbanCard } from './ProjectKanbanCard';
 import { cn } from '../../lib/utils';
 
@@ -69,7 +70,7 @@ export const ProjectKanbanColumn: React.FC<ProjectKanbanColumnProps> = ({
     let savingsSum = 0;
 
     projects.forEach((p) => {
-      savingsSum += p.total_savings_annual || 0;
+      savingsSum += getCountableSavings(p);
     });
 
     let savingsStr = '฿0';

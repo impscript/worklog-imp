@@ -49,6 +49,14 @@ interface RenderableGanttRow {
   childCount: number;
 }
 
+/** Keeps only the text color classes of a badge style string (drops its background and border). */
+function badgeTextClass(badge: string): string {
+  return badge
+    .split(' ')
+    .filter((c) => /(^|:)text-/.test(c))
+    .join(' ');
+}
+
 function getStatusBgColor(status: ProjectStatus, depth: number) {
   if (depth > 0) {
     switch (status) {
@@ -126,6 +134,62 @@ const GanttRow = React.memo(function GanttRow({
   const healthMeta = PROJECT_HEALTH_LABELS[p.project_health];
   const usageMeta = USAGE_STATUS_META[p.usage_status || 'unverified'];
   const isChild = depth > 0;
+  const typeMeta = getProjectTypeMeta(p.worklog_project_type);
+
+  // Items of the quiet meta line under the name, in reading order. Usage is only called out when someone has
+  // actually verified it ("unverified" is the default and would be noise on most rows).
+  const usageKey = p.usage_status || 'unverified';
+  const ownerText = [p.owner_team || 'IMP', p.owner_holding].filter(Boolean).join(' · ');
+  const metaItems: { key: string; node: React.ReactNode }[] = [
+    {
+      key: 'health',
+      node: (
+        <span className={cn('inline-flex items-center gap-1 font-bold', badgeTextClass(healthMeta.badge))}>
+          <span className="text-[9px]">{healthMeta.icon}</span>
+          {healthMeta.label}
+        </span>
+      ),
+    },
+  ];
+  if (hasChildren) {
+    metaItems.push({
+      key: 'modules',
+      node: (
+        <span className="inline-flex items-center gap-0.5 font-semibold" title={t('gantt.canvas.projectAndModules')}>
+          <Layers size={10} />
+          {childCount}
+        </span>
+      ),
+    });
+  }
+  metaItems.push(
+    {
+      key: 'type',
+      node: (
+        <span title={`${t('gantt.filters.projectType')}: ${typeMeta.label}`}>
+          {typeMeta.icon} {typeMeta.label}
+        </span>
+      ),
+    },
+    {
+      key: 'owner',
+      node: (
+        <span className="truncate max-w-[150px]" title={ownerText}>
+          {ownerText}
+        </span>
+      ),
+    }
+  );
+  if (usageKey === 'active' || usageKey === 'inactive') {
+    metaItems.push({
+      key: 'usage',
+      node: (
+        <span title={p.last_usage_note || usageMeta.label}>
+          {usageKey === 'active' ? t('gantt.kpi.usageActive') : t('gantt.kpi.usageInactive')}
+        </span>
+      ),
+    });
+  }
 
   // Calculate Gantt Bar Offset and Width
   const startTime = p.start_date
@@ -248,70 +312,19 @@ const GanttRow = React.memo(function GanttRow({
           </button>
         </div>
 
-        {/* Line 2: Badges + Team Contribution Avatar Stack */}
+        {/* Line 2: one quiet line of plain text. Only the schedule health carries color; type, owner team and
+            holding are muted text separated by dots instead of a row of bordered chips. */}
         <div
           className="flex items-center justify-between gap-1.5 text-[10px]"
           style={{ paddingLeft: depth > 0 ? `${depth * 18 + 14}px` : undefined }}
         >
-          <div className="flex items-center gap-1.5 flex-wrap min-w-0">
-            {/* Sub-module Count Pill for Parent */}
-            {hasChildren && (
-              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md font-bold bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 border border-indigo-500/20 text-[9.5px]">
-                <Layers size={10} />
-                <span>{childCount}</span>
-              </span>
-            )}
-
-            {/* Project Type Badge (Project vs Support) */}
-            {(() => {
-              const typeMeta = getProjectTypeMeta(p.worklog_project_type);
-              return (
-                <span
-                  className={cn(
-                    'inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md font-extrabold border text-[9.5px] select-none',
-                    typeMeta.badge
-                  )}
-                  title={`${t('gantt.filters.projectType')}: ${typeMeta.label}`}
-                >
-                  <span>{typeMeta.icon}</span>
-                  <span>{typeMeta.label}</span>
-                </span>
-              );
-            })()}
-
-            {/* Team / Holding Badges */}
-            <span className="px-1.5 py-0.5 rounded-md font-bold bg-theme-surface-secondary text-theme-text border border-theme-border/60 text-[9.5px]">
-              {p.owner_team || 'IMP'}
-            </span>
-            {p.owner_holding && (
-              <span className="px-1.5 py-0.5 rounded-md font-semibold text-theme-text-muted border border-theme-border/40 truncate max-w-[70px] text-[9.5px]">
-                {p.owner_holding}
-              </span>
-            )}
-
-            {/* Health Indicator Badge */}
-            <span
-              className={cn(
-                'inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md font-bold border text-[9.5px]',
-                healthMeta.badge
-              )}
-            >
-              <span>{healthMeta.icon}</span>
-              <span>{healthMeta.label}</span>
-            </span>
-
-            {/* Usage Status Badge — is this shipped project still
-                actually used? Separate from schedule health above. */}
-            <span
-              className={cn(
-                'inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md font-bold border text-[9.5px]',
-                usageMeta.badge
-              )}
-              title={p.last_usage_note || undefined}
-            >
-              <span>{usageMeta.icon}</span>
-              <span>{usageMeta.shortLabel}</span>
-            </span>
+          <div className="flex items-center flex-wrap gap-x-1.5 gap-y-0.5 min-w-0 text-theme-text-muted">
+            {metaItems.map((item, idx) => (
+              <React.Fragment key={item.key}>
+                {idx > 0 && <span aria-hidden className="opacity-40">·</span>}
+                {item.node}
+              </React.Fragment>
+            ))}
           </div>
 
           {/* Team Overlapping Avatar Stack */}
@@ -527,12 +540,15 @@ export const GanttRoadmapCanvas: React.FC<GanttRoadmapCanvasProps> = ({
 
     if (selectedYear === 'all') {
       projects.forEach((p) => {
-        if (p.start_date) {
-          const sTime = new Date(p.start_date).getTime();
+        // Both plan and actual dates widen the span, so a plan bar never falls off the timeline.
+        for (const value of [p.start_date, p.planned_start_date]) {
+          if (!value) continue;
+          const sTime = new Date(value).getTime();
           if (!isNaN(sTime) && sTime < minTime) minTime = sTime;
         }
-        if (p.due_date) {
-          const dTime = new Date(p.due_date).getTime();
+        for (const value of [p.due_date, p.planned_due_date]) {
+          if (!value) continue;
+          const dTime = new Date(value).getTime();
           if (!isNaN(dTime) && dTime > maxTime) maxTime = dTime;
         }
       });

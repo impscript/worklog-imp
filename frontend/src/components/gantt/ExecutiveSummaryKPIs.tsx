@@ -4,7 +4,12 @@ import { useTranslation } from 'react-i18next';
 import { isAddOnPlusType, roundSavingsForDisplay, type GanttProject, type ProjectStatus } from '../../lib/project-management';
 
 interface ExecutiveSummaryKPIsProps {
+  /** One entry per top-level project: a module is counted through its parent, never on its own. */
   projects: GanttProject[];
+  /** Modules under those projects, shown beside the project count (not added to it). */
+  moduleCount: number;
+  /** Savings summed without double counting (a parent's figure is the sum of its modules'). */
+  totalSavings: number;
   selectedStatuses: ProjectStatus[];
   onStatusesChange: (next: ProjectStatus[]) => void;
   selectedProjectTypes: string[];
@@ -170,6 +175,8 @@ const MiniStatTile: React.FC<{
 
 export const ExecutiveSummaryKPIs: React.FC<ExecutiveSummaryKPIsProps> = ({
   projects,
+  moduleCount,
+  totalSavings,
   selectedStatuses,
   onStatusesChange,
   selectedProjectTypes,
@@ -196,11 +203,6 @@ export const ExecutiveSummaryKPIs: React.FC<ExecutiveSummaryKPIsProps> = ({
   const inactiveUsageCount = projects.filter((p) => p.usage_status === 'inactive').length;
   const unverifiedUsageCount = projects.filter((p) => !p.usage_status || p.usage_status === 'unverified').length;
 
-  let totalSavings = 0;
-  projects.forEach((p) => {
-    totalSavings += p.total_savings_annual;
-  });
-
   const isStatusActive = (status: ProjectStatus) => selectedStatuses.length === 1 && selectedStatuses[0] === status;
   const toggleStatus = (status: ProjectStatus) => onStatusesChange(isStatusActive(status) ? [] : [status]);
 
@@ -221,6 +223,14 @@ export const ExecutiveSummaryKPIs: React.FC<ExecutiveSummaryKPIsProps> = ({
               {totalProjects}
             </span>
             <span className="text-[10px] font-medium text-theme-text-muted -ml-1">{t('gantt.kpi.projectsUnit')}</span>
+            {moduleCount > 0 && (
+              <span
+                className="text-[10px] font-medium text-theme-text-muted -ml-1"
+                title={t('gantt.kpi.modulesHint')}
+              >
+                (+{moduleCount} {t('gantt.kpi.modulesUnit')})
+              </span>
+            )}
 
             <label
               title={t('gantt.kpi.parentOnlyHint')}

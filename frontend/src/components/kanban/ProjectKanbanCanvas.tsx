@@ -14,6 +14,7 @@ import type {
   ProjectHealth,
 } from '../../lib/project-management';
 import {
+  getCountableSavings,
   getProjectTypeMeta,
 } from '../../lib/project-management';
 import { ProjectKanbanColumn } from './ProjectKanbanColumn';
@@ -299,7 +300,7 @@ export const ProjectKanbanCanvas: React.FC<ProjectKanbanCanvasProps> = ({
         const isLaneCollapsed = collapsedSwimlanes.has(lane.id);
 
         // Aggregate stats for swimlane header
-        const laneSavings = lane.projects.reduce((sum, p) => sum + (p.total_savings_annual || 0), 0);
+        const laneSavings = lane.projects.reduce((sum, p) => sum + getCountableSavings(p), 0);
         const laneHours = lane.projects.reduce((sum, p) => sum + (p.total_worklog_hours || 0), 0);
 
         let savingsStr = '฿0';

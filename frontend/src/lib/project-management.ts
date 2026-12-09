@@ -157,6 +157,17 @@ export interface GanttProject {
   // Computed metrics
   total_worklog_hours: number;
   total_savings_annual: number;
+  /**
+   * Set only on a parent that has modules: its savings are the sum of its modules' savings (one line per module),
+   * not a figure of its own, so the parent's own savings sheet is read-only.
+   */
+  module_savings?: ModuleSavingsLine[];
+}
+
+export interface ModuleSavingsLine {
+  id: string;
+  project_name: string;
+  amount: number;
 }
 
 export interface ProjectGanttOverviewPayload {
@@ -489,23 +500,36 @@ export function calculateProjectHealth(
 }
 
 /**
- * Checks if a project's active timeline overlaps with a given calendar year.
+ * The dates that decide which year a project belongs to: the PLAN dates, falling back to the actual dates only
+ * where no plan was set (Add On (Plus) projects have no plan). Actual dates move as work happens, so a project
+ * planned to run from late this year into next year (work now, performance claimed next year) stays in both years.
+ */
+function getPlacementDates(project: GanttProject): { start: string | null; due: string | null } {
+  return {
+    start: project.planned_start_date || project.start_date || null,
+    due: project.planned_due_date || project.due_date || null,
+  };
+}
+
+/**
+ * Checks if a project's PLANNED timeline overlaps with a given calendar year.
  */
 export function isProjectInYear(project: GanttProject, year: number | 'all'): boolean {
   if (year === 'all') return true;
 
   const yearStart = new Date(year, 0, 1, 0, 0, 0).getTime();
   const yearEnd = new Date(year, 11, 31, 23, 59, 59).getTime();
+  const dates = getPlacementDates(project);
 
   let pStart = yearStart;
-  if (project.start_date) {
-    const parsed = new Date(project.start_date).getTime();
+  if (dates.start) {
+    const parsed = new Date(dates.start).getTime();
     if (!isNaN(parsed)) pStart = parsed;
   }
 
   let pDue = yearEnd;
-  if (project.due_date) {
-    const parsed = new Date(project.due_date).getTime();
+  if (dates.due) {
+    const parsed = new Date(dates.due).getTime();
     if (!isNaN(parsed)) pDue = parsed;
   } else {
     // If no due date, project defaults to 30 days after start_date
@@ -530,12 +554,10 @@ export function getAvailableProjectYears(projects: GanttProject[]): number[] {
   ]);
 
   projects.forEach((p) => {
-    if (p.start_date) {
-      const y = new Date(p.start_date).getFullYear();
-      if (!isNaN(y) && y >= 2000 && y <= 2100) yearSet.add(y);
-    }
-    if (p.due_date) {
-      const y = new Date(p.due_date).getFullYear();
+    const dates = getPlacementDates(p);
+    for (const value of [dates.start, dates.due]) {
+      if (!value) continue;
+      const y = new Date(value).getFullYear();
       if (!isNaN(y) && y >= 2000 && y <= 2100) yearSet.add(y);
     }
   });
@@ -942,11 +964,59 @@ export async function fetchGanttProjects(workspaceId?: string | null): Promise<G
       };
     });
 
-    return projects;
+    return applyModuleSavingsRollup(projects);
   } catch (err) {
     console.error('Error fetching Gantt projects:', err);
     throw err;
   }
+}
+
+/**
+ * A parent project that has modules has no savings figure of its own: its savings are the sum of its modules'.
+ * Returns the list with each such parent's `total_savings_annual` replaced by that sum (plus a per-module breakdown
+ * in `module_savings`). Idempotent, so it can be re-applied after a single project is edited in place.
+ */
+export function applyModuleSavingsRollup(projects: GanttProject[]): GanttProject[] {
+  const byId = new Map(projects.map((p) => [p.id, p]));
+  const childrenOf = new Map<string, GanttProject[]>();
+  for (const p of projects) {
+    const parentId = p.parent_project_id;
+    if (!parentId || parentId === p.id || !byId.has(parentId)) continue;
+    const list = childrenOf.get(parentId);
+    if (list) list.push(p);
+    else childrenOf.set(parentId, [p]);
+  }
+
+  const resolved = new Map<string, { total: number; lines: ModuleSavingsLine[] }>();
+  const visiting = new Set<string>();
+  const resolve = (p: GanttProject): number => {
+    const kids = childrenOf.get(p.id);
+    if (!kids) return p.total_savings_annual;
+    const cached = resolved.get(p.id);
+    if (cached) return cached.total;
+    if (visiting.has(p.id)) return p.total_savings_annual; // guard against a parent cycle in bad data
+    visiting.add(p.id);
+    const lines = kids.map((k) => ({ id: k.id, project_name: k.project_name, amount: resolve(k) }));
+    visiting.delete(p.id);
+    const total = lines.reduce((sum, line) => sum + line.amount, 0);
+    resolved.set(p.id, { total, lines });
+    return total;
+  };
+
+  return projects.map((p) => {
+    if (!childrenOf.has(p.id)) return p.module_savings ? { ...p, module_savings: undefined } : p;
+    resolve(p);
+    const { total, lines } = resolved.get(p.id) ?? { total: p.total_savings_annual, lines: [] };
+    return { ...p, total_savings_annual: total, module_savings: lines };
+  });
+}
+
+/**
+ * The savings a project adds when totals are summed over a list of projects. A parent with modules adds nothing
+ * itself (its figure is already the sum of its modules), so summing parents and modules together never double counts.
+ */
+export function getCountableSavings(project: GanttProject): number {
+  return project.module_savings && project.module_savings.length > 0 ? 0 : project.total_savings_annual || 0;
 }
 
 /**

@@ -329,6 +329,10 @@ const ProjectDetailDrawerContent: React.FC<ProjectDetailDrawerContentProps> = ({
   // Add-On (Plus) work is unplanned scope added mid-flight — it never gets a
   // Plan date pair here or a Plan bar on the roadmap.
   const isAddOn = isAddOnPlusType(worklogProjectType);
+  // A parent with modules has no savings figure of its own: it is the sum of its modules, so its savings
+  // sheet is read-only and the figure shown here is that sum.
+  const moduleSavings = project.module_savings ?? [];
+  const isModuleRollup = moduleSavings.length > 0;
   const [masterHoldings, setMasterHoldings] = useState<string[]>([]);
   const [masterProjectTypes, setMasterProjectTypes] = useState<string[]>([]);
   const [salaryRateRows, setSalaryRateRows] = useState<MasterSalaryRateRow[]>([]);
@@ -605,9 +609,11 @@ const ProjectDetailDrawerContent: React.FC<ProjectDetailDrawerContentProps> = ({
     savings_share_percentage: savingsSharePercentage,
     months_realized_this_year: monthsRealizedThisYear,
   };
-  const currentTotalSavings = calculateTotalSavings({
-    ...savingsPayloadPreview,
-  });
+  const currentTotalSavings = isModuleRollup
+    ? project.total_savings_annual
+    : calculateTotalSavings({
+        ...savingsPayloadPreview,
+      });
   const realizedThisYearDisplay =
     monthsRealizedThisYear !== null ? currentTotalSavings * (monthsRealizedThisYear / 12) : null;
 
@@ -1747,7 +1753,29 @@ const ProjectDetailDrawerContent: React.FC<ProjectDetailDrawerContentProps> = ({
               TAB 3: 4-Dimension MECE Cost Savings Sheet
           ───────────────────────────────────────────────────────────── */}
           {activeTab === 'savings' && (
-            <div className="space-y-5 animate-fade-in">
+            // A disabled fieldset locks every input and button inside it, so a parent with modules cannot be edited.
+            <fieldset disabled={isModuleRollup} className="space-y-5 animate-fade-in min-w-0 m-0 p-0 border-0">
+              {isModuleRollup && (
+                <div className="p-4 rounded-3xl border border-indigo-500/30 bg-indigo-500/5 space-y-2.5">
+                  <div className="text-xs font-black text-indigo-700 dark:text-indigo-300">
+                    ยอดประหยัดของโครงการแม่ = ผลรวมของโมดูลทั้งหมด ({moduleSavings.length} โมดูล)
+                  </div>
+                  <p className="text-[11px] text-theme-text-muted leading-relaxed">
+                    โครงการที่มีโมดูลไม่กรอกยอดประหยัดเอง ให้แก้ไขที่ตัวโมดูลแต่ละรายการ ยอดรวมนี้จะอัปเดตตามอัตโนมัติ
+                  </p>
+                  <ul className="divide-y divide-indigo-500/15 rounded-2xl bg-theme-surface/60 border border-indigo-500/15">
+                    {moduleSavings.map((line) => (
+                      <li key={line.id} className="flex items-center justify-between gap-3 px-3 py-1.5 text-[11px]">
+                        <span className="min-w-0 truncate text-theme-text" title={line.project_name}>{line.project_name}</span>
+                        <span className="shrink-0 font-mono font-bold text-emerald-600 dark:text-emerald-400">
+                          ฿ {line.amount.toLocaleString('th-TH', { maximumFractionDigits: 0 })}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
               {/* Grand Total Value Saved Banner */}
               <div className="relative p-6 rounded-3xl border border-emerald-500/20 bg-gradient-to-br from-emerald-500/10 via-theme-surface to-theme-surface shadow-lg shadow-emerald-500/10 overflow-hidden">
                 <div className="absolute -top-12 -right-8 w-40 h-40 rounded-full bg-emerald-400/20 blur-3xl animate-pulse-slow" />
@@ -2630,7 +2658,7 @@ const ProjectDetailDrawerContent: React.FC<ProjectDetailDrawerContentProps> = ({
                   </div>
                 </div>
               </div>
-            </div>
+            </fieldset>
           )}
         </div>
 
