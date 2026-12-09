@@ -13,6 +13,7 @@ import {
   X,
 } from 'lucide-react';
 import ProposalBudgetSimulator from '../components/ai-proposal/ProposalBudgetSimulator';
+import ProposalComparisonTabs from '../components/ai-proposal/ProposalComparisonTabs';
 import ProposalDecisionSection from '../components/ai-proposal/ProposalDecisionSection';
 import ProposalDepartmentExplorer from '../components/ai-proposal/ProposalDepartmentExplorer';
 import ProposalLifecycleInteractive from '../components/ai-proposal/ProposalLifecycleInteractive';
@@ -23,12 +24,11 @@ import {
 } from '../components/ai-proposal/aiProposalData';
 
 const NAV_LINKS = [
-  { href: '#lifecycle', label: 'เส้นทาง 4 ขั้น' },
-  { href: '#trust', label: 'หลักความไว้วางใจ' },
-  { href: '#budget', label: 'งบประมาณ & ROI' },
-  { href: '#departments', label: '8 ฝ่ายงาน' },
-  { href: '#roadmap', label: 'แผนปี 2027' },
-  { href: '#approval', label: 'ข้อขออนุมัติ' },
+  { href: '#comparison', label: 'เปรียบเทียบ' },
+  { href: '#budget', label: 'งบ & ROI' },
+  { href: '#departments', label: '11 ฝ่ายงาน' },
+  { href: '#governance', label: 'กติกาควบคุม' },
+  { href: '#approval', label: 'ขออนุมัติ' },
 ] as const;
 
 const TRUST_ICONS = {
@@ -195,21 +195,30 @@ export default function AiProposalLandingPage() {
                   ขอให้ง่าย &nbsp;·&nbsp; คุมได้ &nbsp;·&nbsp; วัดผลได้
                 </p>
 
-                <p className="text-sm sm:text-base text-blue-100/90 leading-relaxed max-w-xl">
-                  จัดระเบียบการใช้ AI ในการทำงานให้มีมาตรฐานความปลอดภัย ควบคุมงบประมาณรายปีชัดเจน และวัดชั่วโมงที่ประหยัดได้จริงจาก Daily Worklog ของพนักงาน
+                <p className="text-sm sm:text-base text-blue-100/90 leading-relaxed max-w-xl text-pretty">
+                  รวมศูนย์การใช้งาน AI ของทั้ง {PROPOSAL_CONSTANTS.totalDepartments} ฝ่ายงาน Corporate RE&amp;LO ({PROPOSAL_CONSTANTS.baselineActualHeadcount} คน) ไว้ในระบบเดียว คุมงบประมาณรายปีชัดเจน และวัดเวลาที่ประหยัดได้จริงจาก Daily Worklog
                 </p>
 
                 <div className="flex flex-wrap items-center gap-3 pt-2 print:hidden">
                   <a
-                    href="#budget"
+                    href="#comparison"
                     className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-white text-[#0B245B] hover:bg-sky-50 text-sm font-bold shadow-md transition-all active:scale-[0.98]"
                   >
-                    <span>ลองจำลองงบและ ROI</span>
+                    <span>ดูเปรียบเทียบและงบประมาณ</span>
                     <ArrowDown size={16} />
                   </a>
                   <a
+                    href={PROPOSAL_CONSTANTS.aiChatUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-2 px-4 py-3 rounded-xl bg-white/12 hover:bg-white/20 border border-white/25 text-white text-sm font-semibold transition-all"
+                  >
+                    <span>ทดลอง AI Chat กลาง</span>
+                    <ExternalLink size={15} />
+                  </a>
+                  <a
                     href="#approval"
-                    className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-white/12 hover:bg-white/20 border border-white/25 text-white text-sm font-semibold transition-all"
+                    className="inline-flex items-center gap-2 px-4 py-3 rounded-xl bg-sky-400/20 hover:bg-sky-400/30 border border-sky-300/35 text-sky-100 text-sm font-semibold transition-all"
                   >
                     <span>ดู 4 ข้อขออนุมัติ</span>
                   </a>
@@ -276,51 +285,75 @@ export default function AiProposalLandingPage() {
         >
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div className="rounded-2xl bg-white border border-slate-200/90 p-5 sm:p-6 shadow-md shadow-slate-900/5 border-t-4 border-t-blue-700">
-              <p className="text-xs font-semibold text-slate-500">โควตาเริ่มต้น (Pilot Pool)</p>
+              <p className="text-xs font-semibold text-slate-500">ความครอบคลุม (โมเดล 2 ชั้น)</p>
               <p className="text-3xl font-extrabold text-slate-900 tabular-nums mt-1">
-                {PROPOSAL_CONSTANTS.pilotTotalSeats} ที่นั่ง
+                {PROPOSAL_CONSTANTS.baselineActualHeadcount} คน + {PROPOSAL_CONSTANTS.pilotTotalSeats} ที่นั่ง
               </p>
               <p className="text-xs text-slate-600 mt-1">
-                Standard {PROPOSAL_CONSTANTS.pilotStandardSeats} + Premium{' '}
-                {PROPOSAL_CONSTANTS.pilotPremiumSeats} (ครอบคลุม 8 ฝ่ายงาน + สำรอง 3)
+                AI Chat กลางครบทั้ง {PROPOSAL_CONSTANTS.totalDepartments} ฝ่าย + Claude Team (Std {PROPOSAL_CONSTANTS.pilotStandardSeats} / Prem {PROPOSAL_CONSTANTS.pilotPremiumSeats})
               </p>
             </div>
 
             <div className="rounded-2xl bg-white border border-slate-200/90 p-5 sm:p-6 shadow-md shadow-slate-900/5 border-t-4 border-t-sky-500">
-              <p className="text-xs font-semibold text-slate-500">งบประมาณปี 2027 (วางบิลรายปี)</p>
+              <p className="text-xs font-semibold text-slate-500">งบรวมปี 2027 (2 ชั้น)</p>
               <p className="text-3xl font-extrabold text-blue-700 tabular-nums mt-1">
-                22,400 <span className="text-base font-bold text-slate-700">บาท/เดือน</span>
+                29,400 <span className="text-base font-bold text-slate-700">บาท/เดือน</span>
               </p>
               <p className="text-xs text-slate-600 mt-1">
-                รวมทั้งปีประมาณ 268,800 บาท (35 บ./ดอลลาร์ ไม่รวมภาษี)
+                Claude Team 22,400 บ. + AI Chat 7,000 บ. (ประหยัดกว่า GLH 48%)
               </p>
             </div>
 
             <div className="rounded-2xl bg-white border border-slate-200/90 p-5 sm:p-6 shadow-md shadow-slate-900/5 border-t-4 border-t-emerald-600">
               <p className="text-xs font-semibold text-slate-500">ผลตอบแทนเวลาทำงานที่คาดหวัง</p>
               <p className="text-3xl font-extrabold text-emerald-700 tabular-nums mt-1">
-                3.5x – 5x ROI
+                3.4x – 4.8x ROI
               </p>
               <p className="text-xs text-slate-600 mt-1">
-                ลดเวลาซ้ำซ้อน ~{PROPOSAL_CONSTANTS.baselineWeeklyHoursSaved} ชม./สัปดาห์ (มูลค่า ~1.31 ลบ./ปี)
+                ลดเวลาซ้ำซ้อน ~{PROPOSAL_CONSTANTS.baselineWeeklyHoursSaved} ชม./สัปดาห์ (มูลค่า ~1.71 ลบ./ปี)
               </p>
             </div>
           </div>
         </section>
 
-        {/* 2. 4-STAGE LIFECYCLE */}
-        <section id="lifecycle" className="max-w-6xl mx-auto px-4 sm:px-6 py-16 sm:py-20 scroll-mt-20">
+        {/* 2. STRATEGIC COMPARISON TABS (FIRST — ANSWERS GLH / CHATGPT / PREMIUM RIGHT AWAY) */}
+        <section id="comparison" className="max-w-6xl mx-auto px-4 sm:px-6 py-16 sm:py-20 scroll-mt-20">
           <SectionHeading
-            title="เส้นทาง 4 ขั้นตอน"
-            subtitle="ตั้งแต่พนักงานยื่นคำขอจนถึงการทบทวนผลรายเดือน เพื่อดูว่าควรต่ออายุหรือหมุนเวียนสิทธิ์ให้ทีมอื่น"
+            title="บทเปรียบเทียบเชิงกลยุทธ์"
+            subtitle="เทียบแนวทางเรากับโครงการ GLH, เปรียบเทียบ Claude Team กับ ChatGPT Business และคำตอบว่าทำไม 1 Premium จึงใช้ 5 Standard แทนไม่ได้"
+            pill="คำตอบสำหรับฝ่ายจัดการ"
           />
-          <ProposalLifecycleInteractive />
+          <ProposalComparisonTabs />
         </section>
 
-        {/* 3. TRUST PILLARS + TRIAL EXIT RULES */}
-        <section id="trust" className="bg-[#F3F8FF] border-y border-blue-100/80 py-16 sm:py-20 scroll-mt-20">
-          <div className="max-w-6xl mx-auto px-4 sm:px-6 space-y-14">
-            <div>
+        {/* 3. INTERACTIVE 2-TIER BUDGET & 20-SEAT SIMULATOR */}
+        <section id="budget" className="bg-[#F3F8FF] border-y border-blue-100/80 py-16 sm:py-20 scroll-mt-20">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6">
+            <ProposalBudgetSimulator />
+          </div>
+        </section>
+
+        {/* 4. 11 TARGET DEPARTMENTS EXPLORER */}
+        <section id="departments" className="max-w-6xl mx-auto px-4 sm:px-6 py-16 sm:py-20 scroll-mt-20">
+          <SectionHeading
+            title="กลุ่มงานเป้าหมาย 11 ฝ่ายงาน (Corporate RE&LO · 199 คน)"
+            subtitle="อ้างอิงโครงสร้าง Summary Manpower 2026 รวมรอบทดลองเดิมปี 2026 ที่หมดอายุแล้วเข้ามาในชุด 20 ที่นั่งนี้อย่างครบถ้วน"
+          />
+          <ProposalDepartmentExplorer />
+        </section>
+
+        {/* 5. GOVERNANCE: 4-STAGE LIFECYCLE + 3 TRUST PILLARS + 3Ts + TRIAL EXIT RULES */}
+        <section id="governance" className="bg-[#F3F8FF] border-y border-blue-100/80 py-16 sm:py-20 scroll-mt-20">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 space-y-16">
+            <div id="lifecycle" className="scroll-mt-20">
+              <SectionHeading
+                title="เส้นทาง 4 ขั้นตอน"
+                subtitle="ตั้งแต่พนักงานยื่นคำขอจนถึงการทบทวนผลรายเดือน เพื่อดูว่าควรต่ออายุหรือหมุนเวียนสิทธิ์ให้ทีมอื่น"
+              />
+              <ProposalLifecycleInteractive />
+            </div>
+
+            <div id="trust" className="scroll-mt-20">
               <SectionHeading
                 title="3 หลักที่ทำให้ไว้วางใจได้"
                 subtitle="กติกาหลักที่ออกแบบมาเพื่อป้องกันข้อมูลรั่วไหล คุมค่าใช้จ่าย และพิสูจน์ผลลัพธ์ได้จริง"
@@ -420,23 +453,9 @@ export default function AiProposalLandingPage() {
           </div>
         </section>
 
-        {/* 4. INTERACTIVE BUDGET & 20-SEAT SIMULATOR */}
-        <section id="budget" className="max-w-6xl mx-auto px-4 sm:px-6 py-16 sm:py-20 scroll-mt-20">
-          <ProposalBudgetSimulator />
-        </section>
-
-        {/* 5. 8 TARGET DEPARTMENTS EXPLORER */}
-        <section id="departments" className="max-w-6xl mx-auto px-4 sm:px-6 pb-16 sm:pb-20 scroll-mt-20">
-          <SectionHeading
-            title="กลุ่มงานเป้าหมาย 8 ฝ่ายงาน"
-            subtitle="กดเลือกแต่ละฝ่ายเพื่อดูโจทย์งานจริง แพ็กเกจที่เหมาะสม และชั่วโมงที่คาดว่าจะประหยัดได้ต่อสัปดาห์ (17 ที่นั่งเริ่มต้น + สำรอง 3 ที่นั่ง)"
-          />
-          <ProposalDepartmentExplorer />
-        </section>
-
         {/* 6. 2027 ROLLOUT ROADMAP (VISUAL TIMELINE) */}
-        <section id="roadmap" className="bg-[#F3F8FF] border-y border-blue-100/80 py-16 sm:py-20 scroll-mt-20">
-          <div className="max-w-6xl mx-auto px-4 sm:px-6">
+        <section id="roadmap" className="max-w-6xl mx-auto px-4 sm:px-6 py-16 sm:py-20 scroll-mt-20">
+          <div>
             <SectionHeading
               title="แผนการขับเคลื่อนตลอดปี 2027"
               subtitle="วางเส้นทาง 3 ช่วง พร้อมจุดทบทวนผลตอบแทนกลางปี เพื่อคุมงบประมาณก่อนขยายผล"
@@ -521,12 +540,14 @@ export default function AiProposalLandingPage() {
         </section>
 
         {/* 7. EXECUTIVE APPROVAL & CLOSING BANNER */}
-        <section id="approval" className="max-w-6xl mx-auto px-4 sm:px-6 py-16 sm:py-20 scroll-mt-20">
-          <SectionHeading
-            title="ประเด็นที่ขอรับการอนุมัติจากฝ่ายจัดการ"
-            subtitle="4 ข้อตัดสินใจหลักเพื่อเปิดใช้งานโครงการ AI Enterprise Hub ในไตรมาส 1 ปี 2027"
-          />
-          <ProposalDecisionSection />
+        <section id="approval" className="bg-[#F3F8FF] border-t border-blue-100/80 py-16 sm:py-20 scroll-mt-20">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6">
+            <SectionHeading
+              title="ประเด็นที่ขอรับการอนุมัติจากฝ่ายจัดการ"
+              subtitle="4 ข้อตัดสินใจหลักเพื่อเปิดใช้งานโครงการ AI Enterprise Hub ในไตรมาส 1 ปี 2027"
+            />
+            <ProposalDecisionSection />
+          </div>
         </section>
       </main>
 

@@ -6,6 +6,8 @@ export const PROPOSAL_CONSTANTS = {
   pilotTotalSeats: 20,
   pilotStandardSeats: 17,
   pilotPremiumSeats: 3,
+  aiChatMonthlyUsd: 200,
+  aiChatUrl: 'https://worklog-imp.pages.dev/ai-chat',
   bahtPerUsd: AI_BAHT_PER_USD,
   weeksPerMonth: WEEKS_PER_MONTH,
   hourlyRateThb: HOURLY_RATE_THB,
@@ -13,6 +15,7 @@ export const PROPOSAL_CONSTANTS = {
   standardMonthlyUsd: AI_PLANS.team_standard.priceMonthlyUsd,
   premiumAnnualUsd: AI_PLANS.team_premium.priceAnnualUsd,
   premiumMonthlyUsd: AI_PLANS.team_premium.priceMonthlyUsd,
+  totalDepartments: DEPARTMENT_AI_PRESETS.length,
   baselineWeeklyHoursSaved: DEPARTMENT_AI_PRESETS.reduce(
     (sum, dept) => sum + dept.prefillForm.targetHoursSaved,
     0
@@ -23,6 +26,10 @@ export const PROPOSAL_CONSTANTS = {
   ),
   baselineActualHeadcount: DEPARTMENT_AI_PRESETS.reduce(
     (sum, dept) => sum + dept.headcountActual,
+    0
+  ),
+  baselineOcHeadcount: DEPARTMENT_AI_PRESETS.reduce(
+    (sum, dept) => sum + dept.headcountOc,
     0
   ),
 } as const;
@@ -50,7 +57,7 @@ export const LIFECYCLE_STAGES: LifecycleStage[] = [
       'พนักงานระบุงานเดิม (As-Is) เวลาที่ใช้ก่อนและหลังมี AI และเลือกหัวหน้าสายงานเป็นผู้รับรอง พร้อมยืนยันกติกาการปกปิดข้อมูลส่วนบุคคลก่อนส่งคำขอ',
     bullets: [
       'ลองใช้งานเบื้องต้นผ่าน AI Chat ของบริษัทได้ก่อนยื่นขอสิทธิ์',
-      'เลือกแพ็กเกจ Standard สำหรับงานประจำวัน หรือ Premium สำหรับงานเขียนโค้ดและวิเคราะห์ข้อมูลทั้งวัน',
+      'เลือกแพ็กเกจ Standard สำหรับงานประจำวัน หรือ Premium สำหรับงานเขียนโค้ดและออกแบบระบบทั้งวัน',
       'ทุกคำขอต้องระบุหน้าที่ของ AI (AI JD) และห้ามใช้บัญชีร่วมกัน',
     ],
   },
@@ -60,7 +67,7 @@ export const LIFECYCLE_STAGES: LifecycleStage[] = [
     title: 'พิจารณา',
     shortDesc: 'CoE ให้คะแนน 4 ด้าน ผ่านที่ 70 จาก 100',
     badge: 'ตัดรอบวันที่ 15',
-    owner: 'คณะกรรมการ AI CoE (Process Improvement, IT, Legal/DPO)',
+    owner: 'คณะกรรมการ AI CoE (Process Improvement และ HR)',
     summary:
       'คณะกรรมการคัดกรองคำขอเดือนละครั้งตามรอบวางบิล เพื่อให้สิทธิ์ที่จำกัดไปอยู่กับงานที่พร้อมและวัดผลได้จริง',
     bullets: [
@@ -135,6 +142,94 @@ export const TRUST_PILLARS = [
   },
 ] as const;
 
+export const GLH_COMPARISON_ROWS = [
+  {
+    topic: 'แพ็กเกจฝั่ง Claude Team',
+    glh: 'Premium ล้วน 10 ที่นั่ง ($1,000/เดือน)',
+    ours: 'ผสม Standard 17 + Premium 3 = 20 ที่นั่ง ($640/เดือน)',
+    advantage: 'ประหยัดงบ Claude 36% และได้คนใช้มากกว่า 2 เท่า',
+  },
+  {
+    topic: 'AI สำหรับพนักงานทั่วไป',
+    glh: 'ขอทำ Web UI ใหม่ + งบ Pay-As-You-Go $600/เดือน',
+    ours: 'เปิดเติมเครดิต Prepaid $200/เดือน (~7,000 บ.) บนหน้า AI Chat ที่มีอยู่แล้ว (worklog-imp.pages.dev/ai-chat) ให้พนักงานทั้ง 199 คนใช้ ChatGPT / Claude / Gemini / DeepSeek',
+    advantage: 'งบรวมทั้ง 2 ชั้นอยู่ที่ $840/เดือน (~29,400 บ.) ประหยัดกว่างบรวมของ GLH ($1,600/ด.) ถึง 48% และคุมเพดานเครดิตได้ 100%',
+  },
+  {
+    topic: 'ขั้นตอนขออนุมัติสิทธิ์และคณะกรรมการ',
+    glh: 'เขียน JD ส่งทาง E-Memo / Email โดยมี HR จัดสรรสิทธิ์ และ IT เป็น Admin',
+    ours: 'ยื่นผ่านพอร์ทัล AI Enterprise Hub + หัวหน้าสายงานรับรอง โดยมี Process Improvement (รวมทีม DIT/IT) และ HR ร่วมเป็นคณะกรรมการ CoE ประเมิน 100 คะแนน (ผ่าน ≥ 70)',
+    advantage: 'แนวทาง HR + Tech เหมือน GLH แต่โปร่งใส ตรวจสอบคะแนนและประวัติย้อนหลังได้',
+  },
+  {
+    topic: 'ระยะทดลองและการวัดผล',
+    glh: 'ทดลอง 1 เดือน วัดผลผ่าน Google Calendar (Before/After)',
+    ours: 'ทดลอง 90 วัน ดึงวันและชั่วโมงจริงจาก Daily Worklog พร้อมระบบตรวจสิทธิ์ว่าง >30 วัน',
+    advantage: 'ตัดปัญหา Ghost Seat และคำนวณ ROI เป็นบาทได้รายฝ่าย',
+  },
+  {
+    topic: 'การขยายความรู้ข้ามกลุ่ม',
+    glh: 'ใช้ Claude Team + จัดกิจกรรม BU Sharing / KM Days',
+    ours: 'ใช้มาตรฐาน Claude Team เหมือนกันทั้งกลุ่ม พร้อมรองรับ BU Sharing / KM Days ข้ามหน่วยงาน',
+    advantage: 'ต่อยอด Shared Projects และคลัง Prompt ร่วมกันในเครือได้ทันที',
+  },
+] as const;
+
+export const CLAUDE_VS_CHATGPT_ROWS = [
+  {
+    topic: 'ราคา Standard (รายปี / รายเดือน)',
+    claude: '$20 / $25 ต่อที่นั่ง/เดือน',
+    chatgpt: '$20–$25 / $30 ต่อที่นั่ง/เดือน',
+  },
+  {
+    topic: 'แพ็กเกจงานหนัก (Heavy Tier)',
+    claude: 'Team Premium $100/$125 (โควตาสูงขึ้น 5 เท่า ผสมในทีมเดียวกันได้)',
+    chatgpt: 'ระดับ Pro/Credits ~$100–$125 หรือซื้อเครดิตเพิ่มรายพื้นที่',
+  },
+  {
+    topic: 'ความปลอดภัยข้อมูลองค์กร',
+    claude: 'Zero Data Training (ไม่นำข้อมูลไปเทรนโมเดล) + DPA + Admin Console',
+    chatgpt: 'Zero Data Training + Admin Console',
+  },
+  {
+    topic: 'จุดเด่นเทียบกับงาน 11 ฝ่าย RE&LO',
+    claude: 'ภาษาไทยสุภาพเป็นธรรมชาติ อ่านงบการเงิน สัญญา 50–100 หน้าแม่นยำ มี Shared Projects และ Claude Code',
+    chatgpt: 'เด่นด้านสร้างภาพและเสียง (Multimodal), Custom GPTs และค้นหาเว็บทั่วไป',
+  },
+  {
+    topic: 'ความสอดคล้องกับกลุ่มบริษัท',
+    claude: 'ตรงกับมาตรฐานที่ GLH ใช้ และ Accounting LO เคยมีประสบการณ์ใช้งานมาก่อน',
+    chatgpt: 'สามารถเปิดเสริมในหน้า AI Chat (Pay-As-You-Go) ได้ภายหลังหากทีมการตลาดหรือทั่วไปต้องการใช้',
+  },
+] as const;
+
+export const PREMIUM_VS_FIVE_STANDARD = [
+  {
+    no: 1,
+    title: 'ความต่อเนื่องของบริบทและไฟล์งาน',
+    detail:
+      'งานพัฒนาซอฟต์แวร์หรือตรวจเอกสารขนาดใหญ่ต้องคุยต่อเนื่องในแชตและ Project เดียว ถ้าสลับ 5 บัญชี Standard พอติดลิมิตต้องล็อกเอาต์ อัปโหลดไฟล์เดิม และอธิบายโจทย์ใหม่ทุกครั้ง',
+  },
+  {
+    no: 2,
+    title: 'เพดานงานหนักต่อรอบ 5 ชั่วโมงและ Claude Code',
+    detail:
+      'Claude Code CLI บน Terminal ใช้ Token สูงต่อครั้ง บัญชี Standard 1 บัญชีจะเต็มภายในไม่กี่คำสั่งและต้องรอรีเซ็ต แต่ Premium ขยายเพดานต่อรอบให้ 5 เท่าในบัญชีเดียวเพื่อทำงานต่อได้ทั้งวัน',
+  },
+  {
+    no: 3,
+    title: 'เงื่อนไขผู้ให้บริการ (ToS) และหลัก Audit',
+    detail:
+      'การเปิด 5 บัญชีให้พนักงาน 1 คนเวียนล็อกอินเพื่อหลบโควตาขัดเงื่อนไขของ Anthropic เสี่ยงถูกระงับ Workspace และผิดหลัก 1 คน = 1 บัญชี ในระเบียบ WI-PI-AI-001',
+  },
+  {
+    no: 4,
+    title: 'การจัดสรรเฉพาะกลุ่มที่จำเป็นจริง',
+    detail:
+      'เราจึงจำกัด Premium ไว้แค่ 3 ที่นั่ง (DIT 2 + Process Improvement 1) ส่วนอีก 17 ที่นั่งใน 9 ฝ่ายงานใช้ Standard ($20) ทั้งหมด เพื่อไม่ให้งบบานเหมือนการเหมา Premium ทุกคน',
+  },
+] as const;
+
 export const ROADMAP_2027 = [
   {
     phase: 'Q1 2027 (ม.ค. – มี.ค.)',
@@ -143,7 +238,7 @@ export const ROADMAP_2027 = [
     items: [
       'ประกาศใช้ระเบียบ WI-PI-AI-001 และแต่งตั้งคณะกรรมการ AI CoE',
       'พัฒนาปุ่มให้หัวหน้าสายงานกดยืนยันคำขอในระบบ และตั้งค่างบประมาณปรับได้',
-      'เปิดรับคำขอรอบแรก 8 ฝ่ายงานหลัก ในรอบทดลอง 90 วัน',
+      'เปิดรับคำขอรอบแรกครบทั้ง 11 ฝ่ายงาน Corporate RE&LO ในรอบทดลอง 90 วัน',
     ],
   },
   {
@@ -152,8 +247,8 @@ export const ROADMAP_2027 = [
     status: 'ติดตาม ROI',
     items: [
       'ใช้ระบบตรวจสิทธิ์ว่าง (>30 วัน) หมุนเวียนโควตาให้ทีมใน Waiting List',
-      'จัดรอบแลกเปลี่ยน Use Case ข้ามฝ่ายงาน (Transform Us / KM Days)',
-      'ทบทวนผลตอบแทนครึ่งปี เพื่อประเมินความเหมาะสมในการขยายเพิ่มเป็น 35 ที่นั่ง',
+      'จัดรอบแลกเปลี่ยน Use Case ข้ามหน่วยงานและกลุ่มบริษัท (BU Sharing / KM Days)',
+      'ทบทวนผลตอบแทนครึ่งปี เพื่อประเมินความเหมาะสมในการขยายเพิ่มเป็น 35 ที่นั่ง หรือเปิดเติมเครดิต AI Chat กลาง',
     ],
   },
   {
@@ -176,13 +271,15 @@ export const EXECUTIVE_APPROVAL_ITEMS = [
   },
   {
     no: 2,
-    title: 'อนุมัติงบประมาณปี 2027 สำหรับ Pilot Pool 20 ที่นั่ง',
-    detail: 'วงเงินประมาณ 268,800 บาท/ปี (22,400 บาท/เดือน แบบวางบิลรายปี ไม่รวมภาษี) แบ่งเป็น Standard 17 และ Premium 3',
+    title: 'อนุมัติงบประมาณปี 2027 โมเดล 2 ชั้น (Claude Team 20 ที่นั่ง + AI Chat กลาง)',
+    detail:
+      'Claude Team 20 ที่นั่ง (Standard 17 + Premium 3) = 22,400 บ./เดือน (268,800 บ./ปี) + เครดิต AI Chat (OpenRouter) $200/เดือน = 7,000 บ./เดือน (84,000 บ./ปี) รวมประมาณ 29,400 บ./เดือน หรือ 352,800 บ./ปี (วางบิลรายปี ไม่รวมภาษี)',
   },
   {
     no: 3,
-    title: 'แต่งตั้งคณะกรรมการ AI CoE',
-    detail: 'ประกอบด้วยฝ่ายปรับปรุงกระบวนการ ฝ่าย IT และตัวแทนฝ่ายกฎหมาย/DPO เพื่อพิจารณาคำขอทุกวันที่ 15',
+    title: 'แต่งตั้งคณะกรรมการ AI CoE (Process Improvement + HR)',
+    detail:
+      'เดินแนวทางเดียวกับ GLH โดยฝ่าย Process Improvement (รวมทีม DIT/IT) ดูแลด้านกระบวนการ ROI และระบบบัญชี ส่วนฝ่าย HR ร่วมคัดกรอง AI JD และขับเคลื่อน Workshop / KM Days พิจารณาตัดรอบทุกวันที่ 15',
   },
   {
     no: 4,
@@ -193,10 +290,10 @@ export const EXECUTIVE_APPROVAL_ITEMS = [
 
 export const EMAIL_APPROVAL_REPLY_TEXT = `เรียน ทีม Process Improvement และคณะทำงาน AI Enterprise Hub
 
-รับทราบและอนุมัติโครงการ AI Enterprise Hub สำหรับปี 2027 ตามที่เสนอทั้ง 4 ข้อ:
+รับทราบและอนุมัติโครงการ AI Enterprise Hub สำหรับปี 2027 ครอบคลุมทั้ง 11 ฝ่ายงาน Corporate RE&LO ตามที่เสนอทั้ง 4 ข้อ:
 1. อนุมัติกรอบแนวทางการใช้งานและประกาศใช้ระเบียบ WI-PI-AI-001
-2. อนุมัติงบประมาณ Pilot Pool 20 ที่นั่ง (Standard 17 / Premium 3) วงเงินประมาณ 268,800 บาท/ปี (วางบิลรายปี)
-3. เห็นชอบการจัดตั้งคณะกรรมการ AI CoE เพื่อพิจารณาคำขอรอบวันที่ 15
+2. อนุมัติงบประมาณโมเดล 2 ชั้น: Claude Team 20 ที่นั่ง (Standard 17 / Premium 3) 268,800 บาท/ปี + เครดิต AI Chat กลาง $200/เดือน (84,000 บาท/ปี) รวมประมาณ 352,800 บาท/ปี (วางบิลรายปี)
+3. เห็นชอบการจัดตั้งคณะกรรมการ AI CoE (ฝ่าย Process Improvement รวมทีม DIT/IT และฝ่าย HR) เพื่อพิจารณาคำขอรอบวันที่ 15
 4. ให้ดำเนินการปรับระบบยืนยันของหัวหน้าสายงานและขั้นตอนตรวจบิลรายเดือนให้พร้อมก่อนเปิดใช้งานใน Q1/2027
 
 ขอให้รายงานความคืบหน้าและผลการใช้งานจริงอีกครั้งในรอบทบทวน Q2/2027`;

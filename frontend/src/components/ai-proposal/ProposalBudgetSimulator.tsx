@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { AlertTriangle, RotateCcw, SlidersHorizontal } from 'lucide-react';
+import { AlertTriangle, Check, ExternalLink, RotateCcw, SlidersHorizontal } from 'lucide-react';
 import {
   Bar,
   BarChart,
@@ -16,8 +16,8 @@ import { PROPOSAL_CONSTANTS } from './aiProposalData';
 type BillingCycle = 'annual' | 'monthly';
 
 const PRESETS = [
-  { id: 'pilot', label: 'Pilot Pool ปี 2027 (แนะนำ)', standard: 17, premium: 3 },
-  { id: 'baseline', label: 'Baseline 8 ฝ่าย (17 ที่นั่ง)', standard: 15, premium: 2 },
+  { id: 'pilot', label: 'Pilot Pool 11 ฝ่าย (แนะนำ · 20 ที่นั่ง)', standard: 17, premium: 3 },
+  { id: 'glh', label: 'เทียบโมเดล GLH (Premium ล้วน 10 ที่นั่ง)', standard: 0, premium: 10 },
   { id: 'scale', label: 'เฟสขยายผล Q3 (35 ที่นั่ง)', standard: 30, premium: 5 },
 ] as const;
 
@@ -25,6 +25,7 @@ export default function ProposalBudgetSimulator() {
   const [standardSeats, setStandardSeats] = useState<number>(PROPOSAL_CONSTANTS.pilotStandardSeats);
   const [premiumSeats, setPremiumSeats] = useState<number>(PROPOSAL_CONSTANTS.pilotPremiumSeats);
   const [billing, setBilling] = useState<BillingCycle>('annual');
+  const [includeAiChat, setIncludeAiChat] = useState<boolean>(true);
 
   const calc = useMemo(() => {
     const totalSeats = standardSeats + premiumSeats;
@@ -37,11 +38,16 @@ export default function ProposalBudgetSimulator() {
         ? PROPOSAL_CONSTANTS.premiumAnnualUsd
         : PROPOSAL_CONSTANTS.premiumMonthlyUsd;
 
-    const monthlyUsd = standardSeats * stdUnit + premiumSeats * premUnit;
+    const claudeUsd = standardSeats * stdUnit + premiumSeats * premUnit;
+    const claudeThb = claudeUsd * PROPOSAL_CONSTANTS.bahtPerUsd;
+    const aiChatUsd = includeAiChat ? PROPOSAL_CONSTANTS.aiChatMonthlyUsd : 0;
+    const aiChatThb = aiChatUsd * PROPOSAL_CONSTANTS.bahtPerUsd;
+
+    const monthlyUsd = claudeUsd + aiChatUsd;
     const monthlyThb = monthlyUsd * PROPOSAL_CONSTANTS.bahtPerUsd;
     const annualThb = monthlyThb * 12;
 
-    // Estimate projected time value proportionally from the 17-seat baseline (87 hrs/wk)
+    // Estimate projected time value proportionally from the 20-seat baseline (113 hrs/wk)
     const avgHoursPerSeatWeek =
       PROPOSAL_CONSTANTS.baselineWeeklyHoursSaved / PROPOSAL_CONSTANTS.baselineSeats;
     const estWeeklyHours = Math.round(totalSeats * avgHoursPerSeatWeek);
@@ -56,6 +62,8 @@ export default function ProposalBudgetSimulator() {
       totalSeats,
       stdUnit,
       premUnit,
+      claudeThb,
+      aiChatThb,
       monthlyUsd,
       monthlyThb,
       annualThb,
@@ -67,7 +75,7 @@ export default function ProposalBudgetSimulator() {
       overPilotCap: totalSeats > PROPOSAL_CONSTANTS.pilotTotalSeats,
       belowMin: totalSeats > 0 && totalSeats < TEAM_MIN_SEATS,
     };
-  }, [standardSeats, premiumSeats, billing]);
+  }, [standardSeats, premiumSeats, billing, includeAiChat]);
 
   // Build exact 20-dot Pilot Pool matrix (or expanded slots if simulated > 20)
   const matrixCount = Math.max(PROPOSAL_CONSTANTS.pilotTotalSeats, calc.totalSeats);
@@ -166,19 +174,54 @@ export default function ProposalBudgetSimulator() {
           })}
           {(standardSeats !== PROPOSAL_CONSTANTS.pilotStandardSeats ||
             premiumSeats !== PROPOSAL_CONSTANTS.pilotPremiumSeats ||
-            billing !== 'annual') && (
+            billing !== 'annual' ||
+            !includeAiChat) && (
             <button
               type="button"
               onClick={() => {
                 setStandardSeats(PROPOSAL_CONSTANTS.pilotStandardSeats);
                 setPremiumSeats(PROPOSAL_CONSTANTS.pilotPremiumSeats);
                 setBilling('annual');
+                setIncludeAiChat(true);
               }}
               className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs text-sky-200 hover:text-white cursor-pointer"
             >
               <RotateCcw size={12} /> รีเซ็ตค่าที่เสนอ
             </button>
           )}
+        </div>
+
+        {/* Layer 1: AI Chat (OpenRouter $200/mo) Toggle Strip */}
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white/10 border border-white/15 px-4 py-3">
+          <button
+            type="button"
+            onClick={() => setIncludeAiChat((v) => !v)}
+            aria-pressed={includeAiChat}
+            className="inline-flex items-center gap-2.5 text-left cursor-pointer"
+          >
+            <span
+              className={`w-5 h-5 rounded-md flex items-center justify-center border transition-colors shrink-0 ${
+                includeAiChat
+                  ? 'bg-emerald-400 border-emerald-300 text-[#081C4A]'
+                  : 'bg-white/10 border-white/30 text-transparent'
+              }`}
+            >
+              <Check size={13} strokeWidth={3} />
+            </span>
+            <span className="text-xs sm:text-sm font-semibold text-white">
+              รวมงบ AI Chat กลาง (+${PROPOSAL_CONSTANTS.aiChatMonthlyUsd}/ด. ≈ 7,000 บ. สำหรับพนักงานทั้ง 199 คน)
+            </span>
+          </button>
+
+          <a
+            href={PROPOSAL_CONSTANTS.aiChatUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 border border-white/20 text-xs font-semibold text-sky-100 whitespace-nowrap transition-colors"
+          >
+            <span>เปิดดูหน้า AI Chat</span>
+            <ExternalLink size={12} />
+          </a>
         </div>
 
         {/* Main 2-Column Balanced Interactive Grid */}
@@ -201,6 +244,11 @@ export default function ProposalBudgetSimulator() {
                   </strong>{' '}
                   (${calc.monthlyUsd.toLocaleString('en-US')}/เดือน)
                 </p>
+                {includeAiChat && (
+                  <p className="mt-0.5 text-[11px] text-sky-200 tabular-nums">
+                    Claude Team {calc.claudeThb.toLocaleString('th-TH')} บ. + AI Chat {calc.aiChatThb.toLocaleString('th-TH')} บ.
+                  </p>
+                )}
               </div>
 
               <div className="rounded-xl bg-emerald-500/20 border border-emerald-300/30 px-3.5 py-2 text-right">
@@ -237,7 +285,7 @@ export default function ProposalBudgetSimulator() {
                   className="w-full accent-sky-400 cursor-pointer"
                 />
                 <p className="text-[11px] text-blue-200/80 mt-0.5">
-                  สำหรับงานเอกสาร บัญชี จัดซื้อ กฎหมาย HR Audit BD และโรงงาน
+                  สำหรับงานการเงิน บัญชี กฎหมาย HR BD Audit Share Holding และบริหาร
                 </p>
               </div>
 

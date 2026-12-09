@@ -49,7 +49,7 @@ export interface AssessmentResult {
   keyFeatures: string[];
   complianceNotice: string;
   multiDeviceRule: string;
-  suggestedDepartmentId?: string; // e.g. 'accounting_finance', 'digital_innovation_it', 'business_development_commercial', etc.
+  suggestedDepartmentId?: string; // e.g. 'accounting_re', 'digital_innovation_it', 'business_development', etc.
 }
 
 export const WIZARD_QUESTIONS: WizardQuestion[] = [
@@ -304,9 +304,9 @@ export function evaluateAiNeeds(answers: WizardAnswers): AssessmentResult {
     dataSensitivity === 'confidential' ||
     specialNeeds === 'long_docs'
   ) {
-    let deptId = 'accounting_finance';
+    let deptId = 'accounting_re';
     if (primaryGoal === 'research_analysis') deptId = 'legal_compliance';
-    else if (specialNeeds === 'long_docs' && primaryGoal !== 'numbers_accounting') deptId = 'process_improvement_audit';
+    else if (specialNeeds === 'long_docs' && primaryGoal !== 'numbers_accounting') deptId = 'internal_audit';
     return {
       matchedRouteId: 'subscription_team',
       recommendedProvider: 'Anthropic Claude',
@@ -348,7 +348,7 @@ export function evaluateAiNeeds(answers: WizardAnswers): AssessmentResult {
       ],
       complianceNotice: 'ตรวจสอบลิขสิทธิ์และห้ามนำข้อมูลลูกค้าแบบไม่ปกปิดขึ้นประมวลผล',
       multiDeviceRule: '1 ผู้ใช้ล็อกอินได้ทั้งคอมพิวเตอร์และมือถือ ห้ามแชร์บัญชีร่วมกัน',
-      suggestedDepartmentId: 'business_development_commercial',
+      suggestedDepartmentId: 'business_development',
     };
   }
 

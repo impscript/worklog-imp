@@ -80,7 +80,9 @@ export default function AiDepartmentPresetMatcher({
 }: AiDepartmentPresetMatcherProps) {
   // 'wizard' = 5 short questions, 'presets' = recommendations by department
   const [activeMode, setActiveMode] = useState<'wizard' | 'presets'>('presets');
-  const [selectedDeptId, setSelectedDeptId] = useState<string>('accounting_finance');
+  const [selectedDeptId, setSelectedDeptId] = useState<string>(
+    DEPARTMENT_AI_PRESETS[0]?.id ?? 'finance_insurance'
+  );
   const [inspectorTab, setInspectorTab] = useState<'blueprint' | 'security'>('blueprint');
   // Shows a "done" state on the apply button for a moment
   const [appliedDeptId, setAppliedDeptId] = useState<string | null>(null);
@@ -254,6 +256,11 @@ export default function AiDepartmentPresetMatcher({
                     <strong className="text-theme-text tabular-nums">{selectedPreset.headcountActual}</strong> คน (OC{' '}
                     <span className="tabular-nums">{selectedPreset.headcountOc}</span>)
                   </p>
+                  {selectedPreset.expiredPilotNote && (
+                    <p className="mt-2 inline-flex items-center px-2.5 py-1 rounded-lg bg-amber-500/10 border border-amber-500/25 text-[11px] font-medium text-amber-700 dark:text-amber-300">
+                      {selectedPreset.expiredPilotNote}
+                    </p>
+                  )}
                 </div>
               </div>
 
