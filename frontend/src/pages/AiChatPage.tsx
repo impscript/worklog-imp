@@ -689,7 +689,7 @@ export default function AiChatPage() {
         onOpenApiKeyModal={() => setIsApiKeyModalOpen(true)}
         onOpenTaskKitsModal={() => setIsTaskKitModalOpen(true)}
         onOpenGraduationModal={() => setIsGraduationModalOpen(true)}
-        onBackToWorklog={() => navigate('/dashboard')}
+        onBackToWorklog={() => navigate('/')}
         hasApiKey={!!apiKey.trim()}
         theme={theme}
         onToggleTheme={toggleTheme}
@@ -703,7 +703,7 @@ export default function AiChatPage() {
           onToggleSidebar={() => setIsSidebarOpen((v) => !v)}
           onOpenMobileHistory={() => setIsMobileSidebarOpen(true)}
           onCreateNewChat={() => createSession()}
-          onBackToWorklog={() => navigate('/dashboard')}
+          onBackToWorklog={() => navigate('/')}
           activeModelInfo={activeModelInfo}
           selectedModel={selectedModel}
           onSelectModel={setSelectedModel}
