@@ -811,11 +811,6 @@ export default function ProjectRegistryPage() {
   }, [projects, editingProject]);
 
   /* ── Modal Actions ── */
-  const openAddModal = () => {
-    setEditingProject(null);
-    setIsModalOpen(true);
-  };
-
   const openEditModal = (project: Project) => {
     setEditingProject(project);
     setIsModalOpen(true);
@@ -986,13 +981,6 @@ export default function ProjectRegistryPage() {
               <FileText size={16} className="text-indigo-600 dark:text-indigo-400" />
               <span>Notes Summary</span>
             </button>
-            <button
-              onClick={openAddModal}
-              className="hidden md:flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold text-white bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 shadow-lg shadow-indigo-500/25 transition-all active:scale-95 cursor-pointer"
-            >
-              <Plus size={16} />
-              <span>Add Project</span>
-            </button>
           </div>
         </div>
 
@@ -1096,13 +1084,6 @@ export default function ProjectRegistryPage() {
           >
             <RefreshCw size={15} className={cn(isLoading && 'animate-spin')} />
           </button>
-          {/* Mobile add button */}
-          <button
-            onClick={openAddModal}
-            className="md:hidden p-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-lg shadow-indigo-500/25"
-          >
-            <Plus size={16} />
-          </button>
         </div>
 
         {/* ── Content ── */}
@@ -1120,16 +1101,8 @@ export default function ProjectRegistryPage() {
             </div>
             <h3 className="text-base font-bold text-theme-text mb-1">ไม่พบโปรเจค</h3>
             <p className="text-xs text-theme-text-muted mb-4">
-              {searchQuery ? 'ลองเปลี่ยนคำค้นหา' : 'ยังไม่มีโปรเจคในระบบ คลิก Add Project เพื่อเพิ่ม'}
+              {searchQuery ? 'ลองเปลี่ยนคำค้นหา' : 'ยังไม่มีโปรเจคในระบบ เพิ่มโปรเจคได้ที่ Master Data'}
             </p>
-            {!searchQuery && (
-              <button
-                onClick={openAddModal}
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold text-white bg-gradient-to-r from-indigo-600 to-violet-600 shadow-lg shadow-indigo-500/25 transition-all"
-              >
-                <Plus size={16} /> Add First Project
-              </button>
-            )}
           </div>
         ) : viewMode === 'tree' ? (
           /* ── Tree View ── */
@@ -1259,15 +1232,6 @@ export default function ProjectRegistryPage() {
           })()}
         />
       )}
-
-
-      {/* ── Mobile FAB ── */}
-      <button
-        onClick={openAddModal}
-        className="md:hidden fixed bottom-6 right-6 z-40 w-14 h-14 rounded-full bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-2xl shadow-indigo-500/40 flex items-center justify-center active:scale-90 transition-transform"
-      >
-        <Plus size={24} />
-      </button>
     </AppLayout>
   );
 }
