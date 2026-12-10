@@ -603,6 +603,7 @@ export default function ProjectGanttPage() {
             into that subset via the shared status/type/usage-status filters. */}
         <ExecutiveSummaryKPIs
           projects={kpiSummary.roots}
+          scopeRows={visibleKpiOverviewProjects}
           moduleCount={kpiSummary.moduleCount}
           totalSavings={kpiSummary.totalSavings}
           selectedStatuses={selectedStatuses}

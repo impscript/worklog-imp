@@ -1,11 +1,19 @@
-import React from 'react';
-import { Layers, DollarSign, Activity, PlayCircle, CheckCircle2, PlusCircle, Rocket, Check } from 'lucide-react';
+import React, { useMemo } from 'react';
+import { Layers, DollarSign, Activity, PlayCircle, CheckCircle2, PlusCircle, Rocket, Check, BarChart3 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { isAddOnPlusType, roundSavingsForDisplay, type GanttProject, type ProjectStatus } from '../../lib/project-management';
+import {
+  getProjectTypeMeta,
+  isAddOnPlusType,
+  roundSavingsForDisplay,
+  type GanttProject,
+  type ProjectStatus,
+} from '../../lib/project-management';
 
 interface ExecutiveSummaryKPIsProps {
   /** One entry per top-level project: a module is counted through its parent, never on its own. */
   projects: GanttProject[];
+  /** Every row inside the current scope, parents and modules alike, for the parent / module split by type. */
+  scopeRows: GanttProject[];
   /** Modules under those projects, shown beside the project count (not added to it). */
   moduleCount: number;
   /** Savings summed without double counting (a parent's figure is the sum of its modules'). */
@@ -173,8 +181,47 @@ const MiniStatTile: React.FC<{
   );
 };
 
+interface TypeBreakdownRow {
+  key: string;
+  label: string;
+  icon: string;
+  parents: number;
+  modules: number;
+}
+
+// Parents (no parent project) and modules (children) counted separately, grouped by project type. A module is
+// counted as a module even when its parent is hidden or filtered out, so the two numbers always add up to the rows
+// the filters leave in.
+function summariseStructure(rows: GanttProject[]) {
+  const byType = new Map<string, TypeBreakdownRow>();
+  let parents = 0;
+  let modules = 0;
+  for (const row of rows) {
+    const type = (row.worklog_project_type || 'Project').trim() || 'Project';
+    const key = type.toLowerCase();
+    let entry = byType.get(key);
+    if (!entry) {
+      const meta = getProjectTypeMeta(type);
+      entry = { key, label: meta.label, icon: meta.icon, parents: 0, modules: 0 };
+      byType.set(key, entry);
+    }
+    if (row.parent_project_id) {
+      entry.modules += 1;
+      modules += 1;
+    } else {
+      entry.parents += 1;
+      parents += 1;
+    }
+  }
+  const types = Array.from(byType.values()).sort(
+    (a, b) => b.parents + b.modules - (a.parents + a.modules) || a.label.localeCompare(b.label)
+  );
+  return { parents, modules, types };
+}
+
 export const ExecutiveSummaryKPIs: React.FC<ExecutiveSummaryKPIsProps> = ({
   projects,
+  scopeRows,
   moduleCount,
   totalSavings,
   selectedStatuses,
@@ -187,6 +234,8 @@ export const ExecutiveSummaryKPIs: React.FC<ExecutiveSummaryKPIsProps> = ({
   onShowParentsOnlyChange,
 }) => {
   const { t } = useTranslation();
+  const structure = useMemo(() => summariseStructure(scopeRows), [scopeRows]);
+  const maxTypeTotal = structure.types.reduce((max, row) => Math.max(max, row.parents + row.modules), 0);
   const totalProjects = projects.length;
   const completedCount = projects.filter((p) => p.status === 'completed').length;
   const onHoldCount = projects.filter((p) => p.status === 'on_hold').length;
@@ -214,9 +263,9 @@ export const ExecutiveSummaryKPIs: React.FC<ExecutiveSummaryKPIsProps> = ({
 
   return (
     <div className="rounded-[24px] bg-slate-100 dark:bg-white/[0.04] border border-black/[0.04] dark:border-white/[0.06] p-3.5 md:p-4 mb-3 select-none">
-      <div className="grid grid-cols-1 md:grid-cols-[1.35fr_0.85fr_0.85fr] gap-3 items-start">
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-[1.3fr_1fr_0.95fr] gap-3 items-start">
         {/* SECTION 1: Project Portfolio — amount + status breakdown (clickable to drill) */}
-        <div className="flex flex-col gap-2">
+        <div className="flex flex-col gap-2 md:col-span-2 xl:col-span-1">
           <div className="flex items-center gap-2 flex-wrap">
             <span className="text-[12px] font-medium text-theme-text-muted">{t('gantt.kpi.portfolio')}</span>
             <span className="text-lg font-bold text-theme-text tracking-tight tabular-nums leading-none">
@@ -317,7 +366,79 @@ export const ExecutiveSummaryKPIs: React.FC<ExecutiveSummaryKPIsProps> = ({
           </div>
         </div>
 
-        {/* SECTION 2: Usage Status — how many shipped projects are still actively used
+        {/* SECTION 2: Structure — parent projects vs modules, split by project type. Counts only; the
+            drill-down cards above and the Usage list below keep the clicking. */}
+        <div className="flex flex-col gap-2">
+          <div className="flex items-center justify-between">
+            <span className="text-[12px] font-medium text-theme-text-muted">{t('gantt.kpi.structureSection')}</span>
+            <SectionBadge colorClass="bg-sky-500">
+              <BarChart3 size={12.5} strokeWidth={2.25} />
+            </SectionBadge>
+          </div>
+
+          <div className="rounded-xl bg-white dark:bg-white/[0.06] px-3 py-2.5 flex flex-col gap-2.5">
+            <div className="grid grid-cols-2 divide-x divide-black/[0.05] dark:divide-white/[0.08]">
+              <div className="flex flex-col items-center" title={t('gantt.kpi.parentProjectsHint')}>
+                <span className="text-[22px] leading-none font-bold text-blue-600 dark:text-blue-400 tabular-nums">
+                  {structure.parents}
+                </span>
+                <span className="text-[10px] text-theme-text-muted mt-1">{t('gantt.kpi.parentProjects')}</span>
+              </div>
+              <div className="flex flex-col items-center" title={t('gantt.kpi.moduleRowsHint')}>
+                <span className="text-[22px] leading-none font-bold text-violet-600 dark:text-violet-400 tabular-nums">
+                  {structure.modules}
+                </span>
+                <span className="text-[10px] text-theme-text-muted mt-1">{t('gantt.kpi.moduleRows')}</span>
+              </div>
+            </div>
+
+            {structure.types.length > 0 && (
+              <ul className="flex flex-col gap-1.5 border-t border-black/[0.05] dark:border-white/[0.08] pt-2">
+                {structure.types.map((row) => {
+                  const total = row.parents + row.modules;
+                  const barWidth = maxTypeTotal > 0 ? (total / maxTypeTotal) * 100 : 0;
+                  return (
+                    <li
+                      key={row.key}
+                      className="flex items-center gap-2 text-[10.5px]"
+                      title={`${row.label}: ${row.parents} ${t('gantt.kpi.parentProjects')} · ${row.modules} ${t('gantt.kpi.moduleRows')}`}
+                    >
+                      <span className="w-[88px] shrink-0 truncate text-theme-text-muted">
+                        <span aria-hidden="true">{row.icon}</span> {row.label}
+                      </span>
+                      <span className="flex-1 min-w-0 h-2 rounded-full bg-black/5 dark:bg-white/10 overflow-hidden">
+                        <span className="flex h-full" style={{ width: `${barWidth}%` }}>
+                          <span className="h-full bg-blue-500" style={{ flexGrow: row.parents }} />
+                          <span className="h-full bg-violet-400" style={{ flexGrow: row.modules }} />
+                        </span>
+                      </span>
+                      <span className="w-[42px] shrink-0 text-right font-semibold text-theme-text tabular-nums">
+                        {row.parents}
+                        <span className="font-normal text-theme-text-muted"> · </span>
+                        {row.modules}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+
+            <div className="flex items-center justify-end gap-3 text-[9px] text-theme-text-muted">
+              <span className="inline-flex items-center gap-1">
+                <span className="w-2 h-2 rounded-full bg-blue-500" />
+                {t('gantt.kpi.parentProjects')}
+              </span>
+              <span className="inline-flex items-center gap-1">
+                <span className="w-2 h-2 rounded-full bg-violet-400" />
+                {t('gantt.kpi.moduleRows')}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        {/* Usage + savings share one column so the three columns end up about the same height. */}
+        <div className="flex flex-col gap-3">
+        {/* SECTION 3: Usage Status — how many shipped projects are still actively used
             (clickable to drill). Ring on the left, the narrower breakdown list on the right. */}
         <div className="flex flex-col gap-2">
           <div className="flex items-center justify-between">
@@ -371,7 +492,7 @@ export const ExecutiveSummaryKPIs: React.FC<ExecutiveSummaryKPIsProps> = ({
           </div>
         </div>
 
-        {/* SECTION 3: Cost Saving — total value realization */}
+        {/* SECTION 4: Cost Saving — total value realization */}
         <div className="flex flex-col gap-2">
           <div className="flex items-center justify-between">
             <span className="text-[12px] font-medium text-theme-text-muted">{t('gantt.kpi.totalSavings')}</span>
@@ -386,6 +507,7 @@ export const ExecutiveSummaryKPIs: React.FC<ExecutiveSummaryKPIsProps> = ({
             </div>
             <div className="text-[10px] text-theme-text-muted mt-1 leading-snug">{t('gantt.kpi.savingsBreakdown')}</div>
           </div>
+        </div>
         </div>
       </div>
     </div>

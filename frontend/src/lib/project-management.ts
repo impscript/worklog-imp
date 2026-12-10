@@ -782,6 +782,37 @@ function deriveTypesFromStructure(
 }
 
 /**
+ * Registry ids that Master Data has switched off. Turning "Active" off on a Project Structure row does not always reach
+ * the registry's `status` (only a rename or a brand-new row does), so a project could stay on the roadmap after it was
+ * deactivated. A module is off when every Master Data row that points at it is inactive; a top-level project is off when
+ * every row under it (its own and its modules') is inactive. Rows with no Master Data entry at all are left alone: they
+ * were created by hand in the registry and nothing says they are inactive.
+ */
+function deriveInactiveFromStructure(
+  rows: StructureTypeRow[],
+  registry: { id: string; parent_project_id?: string | null }[]
+): Set<string> {
+  const activeRows = new Set<string>();
+  const anyRows = new Set<string>();
+  const note = (id: string | null | undefined, isActive: boolean) => {
+    if (!id) return;
+    anyRows.add(id);
+    if (isActive) activeRows.add(id);
+  };
+  for (const row of rows) {
+    const isActive = row.is_active !== false;
+    note(row.module_id, isActive);
+    note(row.project_id, isActive);
+  }
+
+  const inactive = new Set<string>();
+  for (const p of registry) {
+    if (anyRows.has(p.id) && !activeRows.has(p.id)) inactive.add(p.id);
+  }
+  return inactive;
+}
+
+/**
  * Fetch all projects for Gantt Roadmap view with team members, milestones, and cost savings
  */
 export async function fetchGanttProjects(workspaceId?: string | null): Promise<GanttProject[]> {
@@ -900,6 +931,7 @@ export async function fetchGanttProjects(workspaceId?: string | null): Promise<G
         }),
       ]);
     const structureTypeById = deriveTypesFromStructure(structureTypeRows, rawProjects);
+    const structureInactiveIds = deriveInactiveFromStructure(structureTypeRows, rawProjects);
 
     // Index the rows by project once, instead of filtering every table again for every project
     const teamByProject = groupByProject(teamData);
@@ -933,7 +965,7 @@ export async function fetchGanttProjects(workspaceId?: string | null): Promise<G
     });
 
     // 7. Assemble Full Gantt Projects
-    const projects: GanttProject[] = rawProjects.map((p) => {
+    const projects: GanttProject[] = rawProjects.filter((p) => !structureInactiveIds.has(p.id)).map((p) => {
       const pTeam = teamByProject.get(p.id) ?? [];
       const pMilestones = milestonesByProject.get(p.id) ?? [];
       const pSavings = savingsByProject.get(p.id);
