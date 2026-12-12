@@ -1,26 +1,35 @@
-import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useState, type ReactNode } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
   ArrowDown,
   Calendar,
   Check,
   Coins,
   ExternalLink,
+  Layers,
   Printer,
   Search,
   Shield,
   Sparkles,
   X,
 } from 'lucide-react';
+import {
+  ChatGptLogo,
+  ClaudeLogo,
+  OpenRouterLogo,
+} from '../components/ai-proposal/AiBrandLogos';
+import PlanSwitcherPills from '../components/ai-proposal/PlanSwitcherPills';
 import ProposalBudgetSimulator from '../components/ai-proposal/ProposalBudgetSimulator';
 import ProposalComparisonTabs from '../components/ai-proposal/ProposalComparisonTabs';
 import ProposalDecisionSection from '../components/ai-proposal/ProposalDecisionSection';
 import ProposalDepartmentExplorer from '../components/ai-proposal/ProposalDepartmentExplorer';
 import ProposalLifecycleInteractive from '../components/ai-proposal/ProposalLifecycleInteractive';
 import {
-  PROPOSAL_CONSTANTS,
+  PROPOSAL_PLANS,
+  PROPOSAL_PLAN_ORDER,
   ROADMAP_2027,
   TRUST_PILLARS,
+  type ProposalPlanId,
 } from '../components/ai-proposal/aiProposalData';
 
 const NAV_LINKS = [
@@ -37,50 +46,74 @@ const TRUST_ICONS = {
   provable: Search,
 } as const;
 
+function parsePlanId(raw: string | null): ProposalPlanId {
+  if (raw === 'a' || raw === 'b' || raw === 'c') return raw;
+  return 'a';
+}
+
 function SectionHeading({
   title,
   subtitle,
   pill,
+  rightSlot,
 }: {
   title: string;
   subtitle?: string;
   pill?: string;
+  rightSlot?: ReactNode;
 }) {
   return (
-    <div className="mb-8">
-      <div className="flex flex-wrap items-center gap-3">
-        <span
-          aria-hidden="true"
-          className="w-1.5 h-7 rounded-full bg-blue-700 inline-block shrink-0"
-        />
-        <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 text-balance">
-          {title}
-        </h2>
-        {pill && (
-          <span className="px-3 py-1 rounded-full bg-blue-50 border border-blue-200 text-blue-700 text-xs font-semibold whitespace-nowrap">
-            {pill}
-          </span>
+    <div className="mb-8 flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+      <div>
+        <div className="flex flex-wrap items-center gap-3">
+          <span
+            aria-hidden="true"
+            className="w-1.5 h-7 rounded-full bg-blue-700 inline-block shrink-0"
+          />
+          <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 text-balance">
+            {title}
+          </h2>
+          {pill && (
+            <span className="px-3 py-1 rounded-full bg-blue-50 border border-blue-200 text-blue-700 text-xs font-semibold whitespace-nowrap">
+              {pill}
+            </span>
+          )}
+        </div>
+        {subtitle && (
+          <p className="mt-2 pl-4 text-sm sm:text-base text-slate-600 max-w-2xl leading-relaxed text-pretty">
+            {subtitle}
+          </p>
         )}
       </div>
-      {subtitle && (
-        <p className="mt-2 pl-4 text-sm sm:text-base text-slate-600 max-w-2xl leading-relaxed text-pretty">
-          {subtitle}
-        </p>
-      )}
+      {rightSlot && <div className="shrink-0">{rightSlot}</div>}
     </div>
   );
 }
 
 export default function AiProposalLandingPage() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const planId = parsePlanId(searchParams.get('plan'));
+  const activePlan = PROPOSAL_PLANS[planId];
   const [scrollPct, setScrollPct] = useState(0);
+
+  const selectPlan = (nextId: ProposalPlanId) => {
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        next.set('plan', nextId);
+        return next;
+      },
+      { replace: true }
+    );
+  };
 
   useEffect(() => {
     const prevTitle = document.title;
-    document.title = 'ข้อเสนอโครงการ AI Enterprise Hub ปี 2027';
+    document.title = `ข้อเสนอโครงการ AI Enterprise Hub ปี 2027 (${activePlan.code})`;
     return () => {
       document.title = prevTitle;
     };
-  }, []);
+  }, [activePlan.code]);
 
   useEffect(() => {
     const onScroll = () => {
@@ -144,6 +177,9 @@ export default function AiProposalLandingPage() {
           </nav>
 
           <div className="flex items-center gap-2 shrink-0">
+            <span className="hidden lg:inline-flex items-center px-2.5 py-1 rounded-full bg-blue-50 border border-blue-200 text-blue-800 text-[11px] font-bold">
+              กำลังดู: {activePlan.code}
+            </span>
             <button
               type="button"
               onClick={() => window.print()}
@@ -164,7 +200,7 @@ export default function AiProposalLandingPage() {
       </header>
 
       <main id="top">
-        {/* 1. HERO BANNER */}
+        {/* 1. HERO BANNER WITH 3-STYLE PACKAGE SWITCHER & ISOMETRIC VISUAL */}
         <section className="relative bg-gradient-to-br from-[#081C4A] via-[#0F317E] to-[#1A50CE] text-white overflow-hidden">
           {/* Curved bottom wave */}
           <div
@@ -172,105 +208,226 @@ export default function AiProposalLandingPage() {
             className="pointer-events-none absolute -bottom-1 left-0 right-0 h-12 sm:h-16 bg-white rounded-t-[2.5rem] sm:rounded-t-[4rem]"
           />
 
-          <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-12 pb-24 sm:pt-16 sm:pb-28 relative">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
-              <div className="lg:col-span-7 space-y-6">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="px-3.5 py-1 rounded-full border border-white/30 bg-white/10 text-sky-100 text-xs font-semibold">
-                    ขออนุมัติโครงการปี 2027
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-8 pb-24 sm:pt-12 sm:pb-28 relative space-y-8">
+            {/* 3 Strategic Plan Switcher Cards */}
+            <div className="space-y-2.5 print:hidden">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-sky-200">
+                <span className="inline-flex items-center gap-1.5 font-semibold">
+                  <Layers size={14} />
+                  เลือกดูทางเลือกเชิงกลยุทธ์ 3 รูปแบบ (ข้อมูลทั้งหน้าและอีเมลอนุมัติจะเปลี่ยนตามแผนที่เลือก)
+                </span>
+                <span className="text-[11px] text-blue-200/90">
+                  เทียบกับงบอ้างอิง GLH ($1,600/เดือน)
+                </span>
+              </div>
+
+              <div
+                role="tablist"
+                aria-label="ทางเลือกแผนโครงการ AI Enterprise Hub ปี 2027"
+                className="grid grid-cols-1 md:grid-cols-3 gap-3"
+              >
+                {PROPOSAL_PLAN_ORDER.map((id) => {
+                  const p = PROPOSAL_PLANS[id];
+                  const selected = p.id === planId;
+                  const hasChatGpt =
+                    p.defaults.chatgptStandardSeats + p.defaults.chatgptPremiumSeats > 0;
+                  const hasOpenRouter = p.defaults.openRouterMonthlyUsd > 0;
+                  return (
+                    <button
+                      key={p.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={selected}
+                      onClick={() => selectPlan(p.id)}
+                      className={`text-left rounded-2xl p-4 border transition-all cursor-pointer flex flex-col justify-between gap-2.5 ${
+                        selected
+                          ? 'bg-white text-[#0B245B] border-white shadow-xl ring-2 ring-sky-300'
+                          : 'bg-white/10 hover:bg-white/16 text-white border-white/20 backdrop-blur-sm'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-1.5">
+                          <span
+                            className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
+                              selected
+                                ? 'bg-[#0B245B] text-white'
+                                : 'bg-white/15 text-sky-200'
+                            }`}
+                          >
+                            {p.code}
+                          </span>
+                          {/* Brand Logo Marks */}
+                          <span className="inline-flex items-center gap-1">
+                            <span
+                              title="Claude Team"
+                              className={`w-5 h-5 rounded-md flex items-center justify-center ${
+                                selected
+                                  ? 'bg-[#D97757]/12 text-[#D97757]'
+                                  : 'bg-white/12 text-[#F5A88E]'
+                              }`}
+                            >
+                              <ClaudeLogo className="w-3.5 h-3.5" />
+                            </span>
+                            {hasChatGpt && (
+                              <span
+                                title="ChatGPT Team"
+                                className={`w-5 h-5 rounded-md flex items-center justify-center ${
+                                  selected
+                                    ? 'bg-[#10A37F]/12 text-[#10A37F]'
+                                    : 'bg-white/12 text-emerald-300'
+                                }`}
+                              >
+                                <ChatGptLogo className="w-3.5 h-3.5" />
+                              </span>
+                            )}
+                            {hasOpenRouter && (
+                              <span
+                                title={`OpenRouter $${p.defaults.openRouterMonthlyUsd}/ด.`}
+                                className={`w-5 h-5 rounded-md flex items-center justify-center ${
+                                  selected
+                                    ? 'bg-indigo-500/12 text-indigo-600'
+                                    : 'bg-white/12 text-sky-200'
+                                }`}
+                              >
+                                <OpenRouterLogo className="w-3.5 h-3.5" />
+                              </span>
+                            )}
+                          </span>
+                        </div>
+                        <span
+                          className={`text-xs font-bold tabular-nums ${
+                            selected ? 'text-emerald-700' : 'text-emerald-300'
+                          }`}
+                        >
+                          ประหยัด {p.savingsVsGlhPct}%
+                        </span>
+                      </div>
+
+                      <div>
+                        <p className="text-sm sm:text-base font-extrabold leading-snug truncate">
+                          {p.shortTitle}
+                        </p>
+                        <p
+                          className={`text-xs mt-1 leading-relaxed line-clamp-2 ${
+                            selected ? 'text-slate-600' : 'text-blue-100/85'
+                          }`}
+                        >
+                          {p.cardTagline}
+                        </p>
+                      </div>
+
+                      <div
+                        className={`pt-2 border-t flex items-baseline justify-between text-xs tabular-nums ${
+                          selected
+                            ? 'border-slate-200 text-slate-700'
+                            : 'border-white/15 text-sky-100'
+                        }`}
+                      >
+                        <span className="font-bold">
+                          {p.monthlyThb.toLocaleString('th-TH')} บ./ด.
+                        </span>
+                        <span className="opacity-80">(${p.monthlyUsd}/เดือน)</span>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Hero Main Content + Isometric Architecture Card */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+              <div className="lg:col-span-6 space-y-5">
+                <p className="text-xs font-semibold uppercase tracking-wider text-sky-300">
+                  ข้อเสนอโครงการปี 2027 · {activePlan.code} ({activePlan.shortTitle})
+                </p>
+
+                <h1 className="text-3xl sm:text-4xl lg:text-[2.5rem] font-extrabold tracking-tight leading-[1.18]">
+                  แนวทาง<span className="whitespace-nowrap">ใช้งาน AI</span> ในองค์กร
+                </h1>
+
+                <p className="text-base sm:text-lg font-medium text-sky-100 leading-snug">
+                  {activePlan.heroSubtitle}
+                </p>
+
+                <p className="text-sm sm:text-base text-blue-100/88 leading-relaxed max-w-xl text-pretty">
+                  {activePlan.heroSummary}
+                </p>
+
+                {/* Active Provider Stack Strip */}
+                <div className="flex flex-wrap items-center gap-2.5 pt-0.5">
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 border border-white/15 text-xs font-semibold text-white">
+                    <ClaudeLogo className="w-3.5 h-3.5 text-[#F5A88E]" />
+                    Claude Team ({activePlan.defaults.claudeStandardSeats + activePlan.defaults.claudePremiumSeats})
                   </span>
-                  <span className="px-3.5 py-1 rounded-full bg-white text-[#0B245B] text-xs font-bold">
-                    Claude Team
-                  </span>
-                  <span className="px-3.5 py-1 rounded-full bg-sky-400 text-[#081C4A] text-xs font-bold">
-                    Pilot Pool 20 ที่นั่ง
+                  {activePlan.defaults.chatgptStandardSeats + activePlan.defaults.chatgptPremiumSeats >
+                    0 && (
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 border border-white/15 text-xs font-semibold text-white">
+                      <ChatGptLogo className="w-3.5 h-3.5 text-emerald-300" />
+                      ChatGPT Business (
+                      {activePlan.defaults.chatgptStandardSeats +
+                        activePlan.defaults.chatgptPremiumSeats}
+                      )
+                    </span>
+                  )}
+                  <span
+                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-semibold ${
+                      activePlan.defaults.openRouterMonthlyUsd > 0
+                        ? 'bg-white/10 border-white/15 text-sky-100'
+                        : 'bg-white/5 border-white/10 text-blue-200/60 line-through'
+                    }`}
+                  >
+                    <OpenRouterLogo className="w-3.5 h-3.5 text-sky-300" />
+                    {activePlan.defaults.openRouterMonthlyUsd > 0
+                      ? `OpenRouter ($${activePlan.defaults.openRouterMonthlyUsd}/ด.)`
+                      : 'OpenRouter ($0)'}
                   </span>
                 </div>
 
-                <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight leading-[1.18]">
-                  แนวทางการใช้งาน AI ในองค์กร
-                </h1>
-
-                <p className="text-lg sm:text-2xl font-medium text-sky-200 tracking-wide">
-                  ขอให้ง่าย &nbsp;·&nbsp; คุมได้ &nbsp;·&nbsp; วัดผลได้
-                </p>
-
-                <p className="text-sm sm:text-base text-blue-100/90 leading-relaxed max-w-xl text-pretty">
-                  รวมศูนย์การใช้งาน AI ของทั้ง {PROPOSAL_CONSTANTS.totalDepartments} ฝ่ายงาน Corporate RE&amp;LO ({PROPOSAL_CONSTANTS.baselineActualHeadcount} คน) ไว้ในระบบเดียว คุมงบประมาณรายปีชัดเจน และวัดเวลาที่ประหยัดได้จริงจาก Daily Worklog
-                </p>
-
-                <div className="flex flex-wrap items-center gap-3 pt-2 print:hidden">
+                <div className="flex flex-wrap items-center gap-3 pt-1 print:hidden">
                   <a
                     href="#comparison"
                     className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-white text-[#0B245B] hover:bg-sky-50 text-sm font-bold shadow-md transition-all active:scale-[0.98]"
                   >
-                    <span>ดูเปรียบเทียบและงบประมาณ</span>
+                    <span>เปรียบเทียบและคำนวณงบ</span>
                     <ArrowDown size={16} />
                   </a>
                   <a
-                    href={PROPOSAL_CONSTANTS.aiChatUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
+                    href="#approval"
                     className="inline-flex items-center gap-2 px-4 py-3 rounded-xl bg-white/12 hover:bg-white/20 border border-white/25 text-white text-sm font-semibold transition-all"
                   >
-                    <span>ทดลอง AI Chat กลาง</span>
-                    <ExternalLink size={15} />
-                  </a>
-                  <a
-                    href="#approval"
-                    className="inline-flex items-center gap-2 px-4 py-3 rounded-xl bg-sky-400/20 hover:bg-sky-400/30 border border-sky-300/35 text-sky-100 text-sm font-semibold transition-all"
-                  >
-                    <span>ดู 4 ข้อขออนุมัติ</span>
+                    <span>4 ข้อขออนุมัติ</span>
                   </a>
                 </div>
               </div>
 
-              {/* Studio Architectural Glass Visual + Live Snapshot */}
-              <div className="lg:col-span-5">
-                <div className="relative rounded-3xl overflow-hidden border border-white/25 bg-[#091E4D] shadow-2xl p-6 sm:p-7 flex flex-col justify-between min-h-[300px]">
+              {/* Isometric Architectural Visual + Slim Live Overlay */}
+              <div className="lg:col-span-6">
+                <div className="relative rounded-3xl overflow-hidden border border-white/20 bg-[#07163B] shadow-2xl aspect-[4/3] flex flex-col justify-between p-4">
                   <img
-                    src="/assets/ai-proposal-2027/closing-visual.jpg"
-                    alt="ภาพประกอบสถาปัตยกรรมโครงการ AI Enterprise Hub"
-                    className="absolute inset-0 w-full h-full object-cover opacity-80"
+                    key={activePlan.imagePath}
+                    src={activePlan.imagePath}
+                    alt={activePlan.imageAlt}
+                    className="absolute inset-0 w-full h-full object-cover"
                   />
                   <div
                     aria-hidden="true"
-                    className="absolute inset-0 bg-gradient-to-br from-[#081C4A]/70 via-[#0F317E]/45 to-transparent"
+                    className="absolute inset-0 bg-gradient-to-t from-[#061436]/85 via-transparent to-[#061436]/40"
                   />
 
                   <div className="relative flex items-center justify-between gap-2">
-                    <span className="px-3 py-1 rounded-full bg-white/15 backdrop-blur-md border border-white/20 text-[11px] font-semibold text-sky-100">
-                      WI-PI-AI-001 Governance
+                    <span className="px-2.5 py-1 rounded-full bg-[#081C4A]/70 backdrop-blur-md border border-white/15 text-[11px] font-semibold text-sky-100">
+                      WI-PI-AI-001
                     </span>
-                    <span className="px-3 py-1 rounded-full bg-emerald-400/20 border border-emerald-300/35 text-[11px] font-bold text-emerald-100">
+                    <span className="px-2.5 py-1 rounded-full bg-emerald-500/20 backdrop-blur-md border border-emerald-300/35 text-[11px] font-semibold text-emerald-100">
                       Zero Data Training
                     </span>
                   </div>
 
-                  <div className="relative my-5 rounded-2xl bg-white/12 backdrop-blur-md border border-white/20 p-4 space-y-3">
-                    <div className="flex items-center justify-between text-xs text-sky-100">
-                      <span>ผังโควตา Pilot ปี 2027</span>
-                      <span className="font-bold text-white tabular-nums">17 Std + 3 Prem</span>
-                    </div>
-                    <div className="grid grid-cols-10 gap-1.5" aria-hidden="true">
-                      {Array.from({ length: 20 }, (_, idx) => (
-                        <span
-                          key={idx}
-                          className={`h-2.5 rounded-full ${
-                            idx < 17 ? 'bg-sky-300' : 'bg-white'
-                          }`}
-                        />
-                      ))}
-                    </div>
-                    <div className="flex items-center justify-between text-[11px] text-blue-100/90 pt-1 border-t border-white/15">
-                      <span>เกณฑ์ CoE ≥ 70/100</span>
-                      <span>ตรวจสิทธิ์ว่าง &gt; 30 วัน</span>
-                    </div>
-                  </div>
-
-                  <div className="relative flex items-center justify-between text-xs text-white/95 bg-[#081C4A]/75 backdrop-blur-md border border-white/15 rounded-xl px-4 py-2.5">
-                    <span>ความพร้อมระบบพอร์ทัล</span>
-                    <span className="font-bold text-sky-300">พร้อมเปิดใช้ Q1 2027</span>
+                  <div className="relative rounded-2xl bg-[#081C4A]/75 backdrop-blur-md border border-white/15 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <span className="font-semibold text-white">{activePlan.visualCaption}</span>
+                    <span className="text-[11px] text-sky-200 font-semibold tabular-nums">
+                      CoE ≥ 70/100
+                    </span>
                   </div>
                 </div>
               </div>
@@ -284,52 +441,52 @@ export default function AiProposalLandingPage() {
           className="max-w-6xl mx-auto px-4 sm:px-6 -mt-10 sm:-mt-12 relative z-10"
         >
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="rounded-2xl bg-white border border-slate-200/90 p-5 sm:p-6 shadow-md shadow-slate-900/5 border-t-4 border-t-blue-700">
-              <p className="text-xs font-semibold text-slate-500">ความครอบคลุม (เพดาน 2 ชั้น)</p>
-              <p className="text-3xl font-extrabold text-slate-900 tabular-nums mt-1">
-                {PROPOSAL_CONSTANTS.baselineActualHeadcount} คน + ไม่เกิน {PROPOSAL_CONSTANTS.pilotTotalSeats} ที่นั่ง
+            <div className="rounded-2xl bg-white border border-slate-200/90 p-5 sm:p-6 shadow-md shadow-slate-900/5">
+              <p className="text-xs font-semibold text-slate-500">
+                ความครอบคลุม ({activePlan.code})
               </p>
-              <p className="text-xs text-slate-600 mt-1">
-                Claude Team เริ่มที่ {PROPOSAL_CONSTANTS.teamMinSeats}–{PROPOSAL_CONSTANTS.teamMaxSeats} ที่นั่ง (ทยอยเปิดตามจริง ไม่ต้องเหมา 20 ทีเดียว)
+              <p className="text-xl sm:text-2xl font-extrabold text-slate-900 tabular-nums mt-1.5 leading-snug">
+                {activePlan.kpiCoverageValue}
               </p>
+              <p className="text-xs text-slate-600 mt-1.5">{activePlan.kpiCoverageDesc}</p>
             </div>
 
-            <div className="rounded-2xl bg-white border border-slate-200/90 p-5 sm:p-6 shadow-md shadow-slate-900/5 border-t-4 border-t-sky-500">
-              <p className="text-xs font-semibold text-slate-500">เพดานงบรวมปี 2027 (2 ชั้น)</p>
-              <p className="text-3xl font-extrabold text-blue-700 tabular-nums mt-1">
-                ≤ 29,400 <span className="text-base font-bold text-slate-700">บาท/เดือน</span>
+            <div className="rounded-2xl bg-white border border-slate-200/90 p-5 sm:p-6 shadow-md shadow-slate-900/5">
+              <p className="text-xs font-semibold text-slate-500">
+                เพดานงบรวมปี 2027 ({activePlan.code})
               </p>
-              <p className="text-xs text-slate-600 mt-1">
-                เพดานสูงสุด (จ่ายจริงตามที่นั่งที่เปิดใช้ · ประหยัดกว่า GLH 48%)
+              <p className="text-3xl font-extrabold text-blue-700 tabular-nums mt-1.5">
+                {activePlan.kpiBudgetValue}{' '}
+                <span className="text-base font-bold text-slate-700">บาท/เดือน</span>
               </p>
+              <p className="text-xs text-slate-600 mt-1.5">{activePlan.kpiBudgetDesc}</p>
             </div>
 
-            <div className="rounded-2xl bg-white border border-slate-200/90 p-5 sm:p-6 shadow-md shadow-slate-900/5 border-t-4 border-t-emerald-600">
+            <div className="rounded-2xl bg-white border border-slate-200/90 p-5 sm:p-6 shadow-md shadow-slate-900/5">
               <p className="text-xs font-semibold text-slate-500">ผลตอบแทนเวลาทำงานที่คาดหวัง</p>
-              <p className="text-3xl font-extrabold text-emerald-700 tabular-nums mt-1">
-                3.4x – 4.8x ROI
+              <p className="text-3xl font-extrabold text-emerald-700 tabular-nums mt-1.5">
+                {activePlan.roiRange}
               </p>
-              <p className="text-xs text-slate-600 mt-1">
-                ลดเวลาซ้ำซ้อน ~{PROPOSAL_CONSTANTS.baselineWeeklyHoursSaved} ชม./สัปดาห์ (มูลค่า ~1.71 ลบ./ปี)
-              </p>
+              <p className="text-xs text-slate-600 mt-1.5">{activePlan.roiDesc}</p>
             </div>
           </div>
         </section>
 
-        {/* 2. STRATEGIC COMPARISON TABS (FIRST — ANSWERS GLH / CHATGPT / PREMIUM RIGHT AWAY) */}
+        {/* 2. STRATEGIC COMPARISON TABS */}
         <section id="comparison" className="max-w-6xl mx-auto px-4 sm:px-6 py-16 sm:py-20 scroll-mt-20">
           <SectionHeading
-            title="บทเปรียบเทียบเชิงกลยุทธ์"
+            title={`บทเปรียบเทียบเชิงกลยุทธ์ (${activePlan.code})`}
             subtitle="เทียบแนวทางเรากับโครงการ GLH, เปรียบเทียบ Claude Team กับ ChatGPT Business และคำตอบว่าทำไม 1 Premium จึงใช้ 5 Standard แทนไม่ได้"
             pill="คำตอบสำหรับฝ่ายจัดการ"
+            rightSlot={<PlanSwitcherPills planId={planId} onSelectPlan={selectPlan} />}
           />
-          <ProposalComparisonTabs />
+          <ProposalComparisonTabs planId={planId} />
         </section>
 
-        {/* 3. INTERACTIVE 2-TIER BUDGET & 20-SEAT SIMULATOR */}
+        {/* 3. INTERACTIVE BUDGET & 20-SEAT SIMULATOR */}
         <section id="budget" className="bg-[#F3F8FF] border-y border-blue-100/80 py-16 sm:py-20 scroll-mt-20">
           <div className="max-w-6xl mx-auto px-4 sm:px-6">
-            <ProposalBudgetSimulator />
+            <ProposalBudgetSimulator key={planId} planId={planId} onSelectPlan={selectPlan} />
           </div>
         </section>
 
@@ -338,8 +495,9 @@ export default function AiProposalLandingPage() {
           <SectionHeading
             title="กลุ่มงานเป้าหมาย 11 ฝ่ายงาน (Corporate RE&LO · 199 คน)"
             subtitle="อ้างอิงโครงสร้าง Summary Manpower 2026 รวมรอบทดลองเดิมปี 2026 ที่หมดอายุแล้วเข้ามาในชุด 20 ที่นั่งนี้อย่างครบถ้วน"
+            rightSlot={<PlanSwitcherPills planId={planId} onSelectPlan={selectPlan} />}
           />
-          <ProposalDepartmentExplorer />
+          <ProposalDepartmentExplorer planId={planId} />
         </section>
 
         {/* 5. GOVERNANCE: 4-STAGE LIFECYCLE + 3 TRUST PILLARS + 3Ts + TRIAL EXIT RULES */}
@@ -461,7 +619,6 @@ export default function AiProposalLandingPage() {
               subtitle="วางเส้นทาง 3 ช่วง พร้อมจุดทบทวนผลตอบแทนกลางปี เพื่อคุมงบประมาณก่อนขยายผล"
             />
 
-            {/* Visual 12-Month Track & Decision Gates (Desktop) */}
             <div className="hidden md:block mb-8 rounded-2xl bg-white border border-blue-200/80 p-5 shadow-xs">
               <div className="grid grid-cols-12 gap-2 text-[11px] font-semibold text-slate-500 mb-3">
                 <div className="col-span-3 text-blue-700">Q1 (ม.ค. – มี.ค.)</div>
@@ -499,7 +656,6 @@ export default function AiProposalLandingPage() {
               </div>
             </div>
 
-            {/* Phase Detail Cards (Vertical connected rail on mobile, 3 columns on desktop) */}
             <div className="relative pl-6 md:pl-0 border-l-2 border-blue-200 md:border-l-0 grid grid-cols-1 md:grid-cols-3 gap-5">
               {ROADMAP_2027.map((rm, idx) => (
                 <div
@@ -543,10 +699,11 @@ export default function AiProposalLandingPage() {
         <section id="approval" className="bg-[#F3F8FF] border-t border-blue-100/80 py-16 sm:py-20 scroll-mt-20">
           <div className="max-w-6xl mx-auto px-4 sm:px-6">
             <SectionHeading
-              title="ประเด็นที่ขอรับการอนุมัติจากฝ่ายจัดการ"
+              title={`ประเด็นที่ขอรับการอนุมัติจากฝ่ายจัดการ (${activePlan.code})`}
               subtitle="4 ข้อตัดสินใจหลักเพื่อเปิดใช้งานโครงการ AI Enterprise Hub ในไตรมาส 1 ปี 2027"
+              rightSlot={<PlanSwitcherPills planId={planId} onSelectPlan={selectPlan} />}
             />
-            <ProposalDecisionSection />
+            <ProposalDecisionSection planId={planId} />
           </div>
         </section>
       </main>
@@ -554,7 +711,7 @@ export default function AiProposalLandingPage() {
       <footer className="border-t border-slate-200 bg-slate-50 py-6 text-xs text-slate-500">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 flex flex-wrap items-center justify-between gap-3">
           <span>ผู้เสนอ: ทีม Process Improvement · อ้างอิงระเบียบปฏิบัติ WI-PI-AI-001</span>
-          <span>ราคาอ้างอิง Anthropic Team Plan (35 บาท/ดอลลาร์ ไม่รวมภาษี)</span>
+          <span>{activePlan.footerPricingNote}</span>
         </div>
       </footer>
     </div>

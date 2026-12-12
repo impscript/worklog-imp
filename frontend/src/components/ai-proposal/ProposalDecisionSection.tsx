@@ -1,23 +1,21 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Check, Copy, ExternalLink, Printer, ShieldCheck } from 'lucide-react';
-import {
-  EMAIL_APPROVAL_REPLY_TEXT,
-  EXECUTIVE_APPROVAL_ITEMS,
-} from './aiProposalData';
+import { PROPOSAL_PLANS, type ProposalPlanId } from './aiProposalData';
 
-export default function ProposalDecisionSection() {
+export default function ProposalDecisionSection({ planId }: { planId: ProposalPlanId }) {
   const [copied, setCopied] = useState(false);
+  const plan = PROPOSAL_PLANS[planId];
 
   const handleCopyReply = async () => {
     try {
-      await navigator.clipboard.writeText(EMAIL_APPROVAL_REPLY_TEXT);
+      await navigator.clipboard.writeText(plan.emailApprovalReplyText);
       setCopied(true);
       window.setTimeout(() => setCopied(false), 2600);
     } catch {
       // Fallback if clipboard API is blocked
       const area = document.createElement('textarea');
-      area.value = EMAIL_APPROVAL_REPLY_TEXT;
+      area.value = plan.emailApprovalReplyText;
       document.body.appendChild(area);
       area.select();
       document.execCommand('copy');
@@ -31,7 +29,7 @@ export default function ProposalDecisionSection() {
     <div className="space-y-8">
       {/* 4 Approval Items */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {EXECUTIVE_APPROVAL_ITEMS.map((item) => (
+        {plan.approvalItems.map((item) => (
           <div
             key={item.no}
             className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-xs flex items-start gap-4"
@@ -64,14 +62,12 @@ export default function ProposalDecisionSection() {
           <div className="max-w-2xl space-y-3">
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/20 text-sky-200 text-xs font-semibold">
               <ShieldCheck size={14} />
-              พร้อมเปิดใช้งานจริงในไตรมาส 1 ปี 2027
+              {plan.code} · พร้อมเปิดใช้งานจริงในไตรมาส 1 ปี 2027
             </span>
             <h3 className="text-2xl sm:text-3xl font-bold tracking-tight">
-              สรุปการตัดสินใจสำหรับฝ่ายจัดการ
+              สรุปการตัดสินใจสำหรับฝ่ายจัดการ ({plan.code})
             </h3>
-            <p className="text-sm text-blue-100 leading-relaxed">
-              หากเห็นชอบตามแนวทางและกรอบงบประมาณ 20 ที่นั่ง (268,800 บาท/ปี) สามารถคัดลอกข้อความตอบอนุมัติส่งกลับทางอีเมล หรือเปิดดูหน้าจอระบบจริงที่พัฒนาไว้แล้วได้ทันที
-            </p>
+            <p className="text-sm text-blue-100 leading-relaxed">{plan.closingSummaryText}</p>
           </div>
 
           <div className="flex flex-col sm:flex-row lg:flex-col gap-3 shrink-0 print:hidden">
@@ -83,12 +79,12 @@ export default function ProposalDecisionSection() {
               {copied ? (
                 <>
                   <Check size={17} className="text-emerald-600" />
-                  คัดลอกข้อความอนุมัติแล้ว
+                  คัดลอกข้อความอนุมัติ ({plan.code}) แล้ว
                 </>
               ) : (
                 <>
                   <Copy size={17} />
-                  คัดลอกข้อความตอบอนุมัติอีเมล
+                  คัดลอกข้อความอนุมัติ ({plan.code})
                 </>
               )}
             </button>

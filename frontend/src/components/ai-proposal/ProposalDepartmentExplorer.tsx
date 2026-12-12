@@ -14,6 +14,7 @@ import {
   Info,
 } from 'lucide-react';
 import { DEPARTMENT_AI_PRESETS, type DepartmentAiPreset } from '../ai-enterprise/aiDepartmentPresets';
+import { PROPOSAL_PLANS, type ProposalPlanId } from './aiProposalData';
 
 const DEPT_ICONS: Record<DepartmentAiPreset['iconName'], typeof Calculator> = {
   Calculator,
@@ -47,13 +48,19 @@ const DEEP_ANALYSIS_DEPT_IDS = new Set([
   'internal_audit',
 ]);
 
-function recommendedModelLabel(dept: DepartmentAiPreset): string {
+function recommendedModelLabel(dept: DepartmentAiPreset, planId: ProposalPlanId): string {
+  if (planId === 'b' || planId === 'c') {
+    if (dept.prefillForm.tier === 'team_premium') return 'Claude / GPT (Prem)';
+    return 'Claude / GPT (อิสระ)';
+  }
   if (dept.prefillForm.tier === 'team_premium') return 'Opus / Sonnet + Code';
   if (DEEP_ANALYSIS_DEPT_IDS.has(dept.id)) return 'Sonnet / Opus';
   return 'Sonnet / Haiku';
 }
 
-export default function ProposalDepartmentExplorer() {
+export default function ProposalDepartmentExplorer({ planId }: { planId: ProposalPlanId }) {
+  const plan = PROPOSAL_PLANS[planId];
+  const isDualVendor = planId === 'b' || planId === 'c';
   const sortedDepts = useMemo(
     () =>
       [...DEPARTMENT_AI_PRESETS].sort(
@@ -80,6 +87,11 @@ export default function ProposalDepartmentExplorer() {
 
   return (
     <div className="space-y-4">
+      <div className="rounded-xl bg-blue-50/80 border border-blue-200/80 px-4 py-2.5 text-xs text-blue-900 flex items-center gap-2">
+        <Info size={14} className="text-blue-700 shrink-0" />
+        <span>{plan.departmentBannerNote}</span>
+      </div>
+
       {/* Mobile (<lg): Compact 2-column selector so all 11 depts + detail fit cleanly */}
       <div className="lg:hidden rounded-2xl border border-slate-200 bg-white p-3.5 shadow-xs space-y-2.5">
         <div className="flex items-center justify-between text-xs">
@@ -244,8 +256,14 @@ export default function ProposalDepartmentExplorer() {
                     : 'bg-sky-50 text-sky-800 border-sky-200'
                 }`}
               >
-                {isPremium ? 'Claude Team Premium' : 'Claude Team Standard'} ·{' '}
-                {activeDept.recommendedSeats} ที่นั่ง
+                {isDualVendor
+                  ? isPremium
+                    ? 'งานหนัก (Claude Prem / GPT)'
+                    : 'เลือกค่ายอิสระ (Claude / GPT)'
+                  : isPremium
+                    ? 'Claude Team Premium'
+                    : 'Claude Team Standard'}{' '}
+                · {activeDept.recommendedSeats} ที่นั่ง
               </span>
             </div>
 
@@ -272,10 +290,10 @@ export default function ProposalDepartmentExplorer() {
                 {activeDept.prefillForm.targetHoursSaved} ชม. ({reductionPct}%)
               </p>
             </div>
-            <div className="rounded-xl bg-slate-50 border border-slate-200/70 px-3.5 py-2.5">
+            <div className="rounded-xl bg-slate-50 border border-slate-200/70 px-3.5 py-2.5 min-w-0">
               <p className="text-[11px] text-slate-500">โมเดลหลักที่ใช้</p>
-              <p className="text-sm font-bold text-slate-900 whitespace-nowrap">
-                {recommendedModelLabel(activeDept)}
+              <p className="text-sm font-bold text-slate-900 leading-snug text-pretty">
+                {recommendedModelLabel(activeDept, planId)}
               </p>
             </div>
           </div>

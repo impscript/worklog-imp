@@ -35,11 +35,11 @@ export default function ProposalLifecycleInteractive() {
       >
         <div
           aria-hidden="true"
-          className="hidden lg:block absolute top-8 left-[12.5%] right-[12.5%] h-0.5 bg-slate-200"
+          className="hidden lg:block absolute top-11 left-[12.5%] right-[12.5%] h-0.5 bg-slate-200"
         />
         <div
           aria-hidden="true"
-          className="hidden lg:block absolute top-8 left-[12.5%] h-0.5 bg-blue-600 transition-all duration-300"
+          className="hidden lg:block absolute top-11 left-[12.5%] h-0.5 bg-blue-600 transition-all duration-300"
           style={{ width: `${(activeIndex / (LIFECYCLE_STAGES.length - 1)) * 75}%` }}
         />
 
@@ -54,10 +54,10 @@ export default function ProposalLifecycleInteractive() {
               role="tab"
               aria-selected={isActive}
               onClick={() => setActiveIndex(idx)}
-              className={`group relative flex flex-col items-center text-center p-4 rounded-2xl border transition-all cursor-pointer ${
+              className={`group relative z-10 flex flex-col items-center text-center p-4 rounded-2xl border transition-all cursor-pointer ${
                 isActive
-                  ? 'bg-blue-50/70 border-blue-600/40 shadow-sm'
-                  : 'bg-white border-slate-200/80 hover:border-blue-300 hover:bg-slate-50/70'
+                  ? 'bg-[#EFF6FF] border-blue-600/50 shadow-sm ring-1 ring-blue-600/15'
+                  : 'bg-white border-slate-200/80 hover:border-blue-300 hover:bg-[#F8FAFC]'
               }`}
             >
               <div className="relative mb-3">

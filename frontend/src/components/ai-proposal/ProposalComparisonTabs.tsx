@@ -2,9 +2,10 @@ import { useState } from 'react';
 import { CheckCircle2, ExternalLink, Layers, Scale, ShieldAlert, Zap } from 'lucide-react';
 import {
   CLAUDE_VS_CHATGPT_ROWS,
-  GLH_COMPARISON_ROWS,
   PREMIUM_VS_FIVE_STANDARD,
   PROPOSAL_CONSTANTS,
+  PROPOSAL_PLANS,
+  type ProposalPlanId,
 } from './aiProposalData';
 
 type ComparisonTabId = 'glh' | 'chatgpt' | 'premium';
@@ -30,8 +31,10 @@ const TABS: Array<{ id: ComparisonTabId; label: string; sub: string; Icon: typeo
   },
 ];
 
-export default function ProposalComparisonTabs() {
+export default function ProposalComparisonTabs({ planId }: { planId: ProposalPlanId }) {
   const [activeTab, setActiveTab] = useState<ComparisonTabId>('glh');
+  const plan = PROPOSAL_PLANS[planId];
+  const isDualVendor = planId === 'b' || planId === 'c';
 
   return (
     <div className="space-y-6">
@@ -71,7 +74,7 @@ export default function ProposalComparisonTabs() {
                     active ? 'text-blue-200' : 'text-slate-500'
                   }`}
                 >
-                  {t.sub}
+                  {t.id === 'chatgpt' && isDualVendor ? 'จุดเด่นแต่ละค่ายเพื่อเลือกใช้' : t.sub}
                 </p>
               </div>
             </button>
@@ -83,38 +86,37 @@ export default function ProposalComparisonTabs() {
       {activeTab === 'glh' && (
         <div role="tabpanel" className="space-y-5">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="rounded-2xl bg-white border border-slate-200 p-5 shadow-xs border-t-4 border-t-blue-700">
-              <p className="text-xs font-semibold text-slate-500">ทิศทางเดียวกัน (โมเดล 2 ชั้น)</p>
-              <p className="text-xl font-extrabold text-slate-900 mt-1">
-                สอดคล้องกับ GLH
-              </p>
-              <p className="text-xs text-slate-600 mt-1 text-pretty">
-                AI Chat กลางให้ทุกคน 199 คนใช้ ChatGPT/Gemini/Claude + Claude Team 20 ที่นั่งสำหรับงานหลัก
-              </p>
-            </div>
-            <div className="rounded-2xl bg-white border border-slate-200 p-5 shadow-xs border-t-4 border-t-emerald-600">
-              <p className="text-xs font-semibold text-slate-500">ประหยัดงบรวม 2 ชั้น</p>
-              <p className="text-xl font-extrabold text-emerald-700 mt-1 tabular-nums">
-                ลดลง 48% ($840 vs $1,600)
-              </p>
-              <p className="text-xs text-slate-600 mt-1 text-pretty">
-                Claude Team ลดลง 36% ($640 vs $1,000) และคุมเพดาน AI Chat OpenRouter ที่ $200/เดือน
-              </p>
-            </div>
-            <div className="rounded-2xl bg-white border border-slate-200 p-5 shadow-xs border-t-4 border-t-sky-500">
-              <p className="text-xs font-semibold text-slate-500">ความครอบคลุมและระบบคุม</p>
-              <p className="text-xl font-extrabold text-blue-700 mt-1 tabular-nums">
-                199 คน + 20 ที่นั่ง Claude
-              </p>
-              <p className="text-xs text-slate-600 mt-1 text-pretty">
-                ได้ผู้ใช้ Claude Team มากกว่า GLH 2 เท่า พร้อมพอร์ทัล AI Enterprise Hub และ Daily Worklog วัดผลจริง
-              </p>
-            </div>
+            {plan.glhSummaryCards.map((card) => {
+              const borderClass =
+                card.accent === 'emerald'
+                  ? 'border-t-emerald-600'
+                  : card.accent === 'sky'
+                    ? 'border-t-sky-500'
+                    : 'border-t-blue-700';
+              const valueClass =
+                card.accent === 'emerald'
+                  ? 'text-emerald-700'
+                  : card.accent === 'sky'
+                    ? 'text-blue-700'
+                    : 'text-slate-900';
+              return (
+                <div
+                  key={card.label}
+                  className={`rounded-2xl bg-white border border-slate-200 p-5 shadow-xs border-t-4 ${borderClass}`}
+                >
+                  <p className="text-xs font-semibold text-slate-500">{card.label}</p>
+                  <p className={`text-xl font-extrabold mt-1 tabular-nums ${valueClass}`}>
+                    {card.value}
+                  </p>
+                  <p className="text-xs text-slate-600 mt-1 text-pretty">{card.desc}</p>
+                </div>
+              );
+            })}
           </div>
 
           {/* Mobile stacked cards (<md) */}
           <div className="md:hidden space-y-3">
-            {GLH_COMPARISON_ROWS.map((row) => (
+            {plan.glhComparisonRows.map((row) => (
               <div key={row.topic} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs space-y-2.5">
                 <h4 className="text-sm font-bold text-slate-900">{row.topic}</h4>
                 <div className="rounded-xl bg-slate-50 p-3 text-xs text-slate-600">
@@ -122,7 +124,9 @@ export default function ProposalComparisonTabs() {
                   {row.glh}
                 </div>
                 <div className="rounded-xl bg-blue-50/70 border border-blue-100 p-3 text-xs text-slate-800">
-                  <span className="font-bold text-blue-800 block mb-0.5">แผน Corporate RE&amp;LO ปี 2027:</span>
+                  <span className="font-bold text-blue-800 block mb-0.5">
+                    {plan.code} ({plan.shortTitle}):
+                  </span>
                   {row.ours}
                 </div>
                 <div className="flex items-start gap-1.5 text-xs font-medium text-emerald-800 pt-0.5">
@@ -141,15 +145,15 @@ export default function ProposalComparisonTabs() {
                   <th className="p-3.5 font-semibold min-w-[160px]">ประเด็นเปรียบเทียบ</th>
                   <th className="p-3.5 font-semibold min-w-[220px]">โครงการ GLH (ที่ขอไปแล้ว)</th>
                   <th className="p-3.5 font-semibold min-w-[260px] text-sky-200">
-                    แผน Corporate RE&amp;LO ปี 2027
+                    {plan.code} · {plan.shortTitle}
                   </th>
                   <th className="p-3.5 font-semibold min-w-[200px] text-emerald-300">
-                    จุดที่เราได้เปรียบ
+                    จุดที่เราได้เปรียบ / ข้อสังเกต
                   </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-200">
-                {GLH_COMPARISON_ROWS.map((row) => (
+                {plan.glhComparisonRows.map((row) => (
                   <tr key={row.topic} className="hover:bg-blue-50/35">
                     <td className="p-3.5 font-bold text-slate-900 align-top">{row.topic}</td>
                     <td className="p-3.5 text-slate-600 align-top text-pretty">{row.glh}</td>
@@ -179,7 +183,9 @@ export default function ProposalComparisonTabs() {
               <div key={row.topic} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs space-y-2.5">
                 <h4 className="text-sm font-bold text-slate-900">{row.topic}</h4>
                 <div className="rounded-xl bg-blue-50/70 border border-blue-100 p-3 text-xs text-slate-800">
-                  <span className="font-bold text-blue-800 block mb-0.5">Claude Team (ที่เสนอใช้เป็นหลัก):</span>
+                  <span className="font-bold text-blue-800 block mb-0.5">
+                    {isDualVendor ? 'Claude Team:' : 'Claude Team (ที่เสนอใช้เป็นหลัก):'}
+                  </span>
                   {row.claude}
                 </div>
                 <div className="rounded-xl bg-slate-50 p-3 text-xs text-slate-600">
@@ -197,7 +203,7 @@ export default function ProposalComparisonTabs() {
                 <tr className="bg-[#0B245B] text-white text-xs">
                   <th className="p-3.5 font-semibold min-w-[180px]">หัวข้อเปรียบเทียบ</th>
                   <th className="p-3.5 font-semibold min-w-[260px] text-sky-200">
-                    Claude Team (ที่เสนอใช้เป็นหลัก)
+                    {isDualVendor ? 'Claude Team (Anthropic)' : 'Claude Team (ที่เสนอใช้เป็นหลัก)'}
                   </th>
                   <th className="p-3.5 font-semibold min-w-[260px]">
                     ChatGPT Business / Team (OpenAI)
@@ -222,19 +228,25 @@ export default function ProposalComparisonTabs() {
             <div className="flex items-start gap-3">
               <CheckCircle2 size={20} className="text-blue-700 shrink-0 mt-0.5" />
               <div className="text-xs sm:text-sm text-slate-700 leading-relaxed text-pretty">
-                <strong className="text-slate-900">สรุปเชิงกลยุทธ์:</strong>{' '}
-                งานหลักของ 11 ฝ่ายงาน Corporate RE&amp;LO เน้นความแม่นยำของตัวเลข เอกสารไทย-อังกฤษขนาดยาว และการเขียนโค้ด ซึ่ง Claude Team ทำได้ดีกว่าและคุมงบได้ชัด ส่วนพนักงานทั่วไปทั้ง 199 คนยังใช้ ChatGPT / Gemini / DeepSeek ผ่านหน้า AI Chat ของบริษัทได้ควบคู่กัน
+                <strong className="text-slate-900">สรุปเชิงกลยุทธ์ ({plan.code}):</strong>{' '}
+                {planId === 'a'
+                  ? 'งานหลักของ 11 ฝ่ายงาน Corporate RE&LO เน้นความแม่นยำของตัวเลข เอกสารไทย-อังกฤษขนาดยาว และการเขียนโค้ด ซึ่ง Claude Team ทำได้ดีกว่าและคุมงบได้ชัด ส่วนพนักงานทั่วไปทั้ง 199 คนยังใช้ ChatGPT / Gemini / DeepSeek ผ่านหน้า AI Chat ของบริษัทได้ควบคู่กัน'
+                  : planId === 'b'
+                    ? 'งานเอกสารยาว/การเงิน/โค้ดเด่นที่ Claude Team ส่วนงานสร้างภาพ/เสียง/ค้นหาเว็บเด่นที่ ChatGPT Team — แผน B จึงเปิดให้แต่ละฝ่ายเลือกค่ายที่ถนัดได้อิสระ พร้อมมีหน้า AI Chat (OpenRouter งบประหยัด $50–$100/ด.) ติดโมเดลคุ้มค่าอย่าง DeepSeek, GLM, MiniMax ให้พนักงานทั่วไปใช้ควบคู่กัน'
+                    : 'แผน C เปิดให้แต่ละฝ่ายเลือก Claude Team หรือ ChatGPT Team ได้อิสระเฉพาะผู้ที่ผ่านเกณฑ์ CoE (ตัดงบ Web UI กลางออก) เพื่อให้ทุกบาทถูกใช้กับงานระดับทีมที่มี AI JD ชัดเจนและวัดผลได้จาก Daily Worklog'}
               </div>
             </div>
-            <a
-              href={PROPOSAL_CONSTANTS.aiChatUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 border border-blue-200 text-blue-800 text-xs font-bold whitespace-nowrap shrink-0 transition-colors"
-            >
-              <span>เปิดดูหน้า AI Chat กลาง</span>
-              <ExternalLink size={13} />
-            </a>
+            {plan.defaults.openRouterMonthlyUsd > 0 && (
+              <a
+                href={PROPOSAL_CONSTANTS.aiChatUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 border border-blue-200 text-blue-800 text-xs font-bold whitespace-nowrap shrink-0 transition-colors"
+              >
+                <span>เปิดดูหน้า AI Chat กลาง</span>
+                <ExternalLink size={13} />
+              </a>
+            )}
           </div>
         </div>
       )}
@@ -278,7 +290,10 @@ export default function ProposalComparisonTabs() {
           <div className="rounded-2xl bg-amber-50/80 border border-amber-200 p-4 flex items-start gap-3 text-xs sm:text-sm text-amber-900">
             <ShieldAlert size={18} className="text-amber-600 shrink-0 mt-0.5" />
             <span className="leading-relaxed text-pretty">
-              <strong>แนวทางคุมต้นทุนของเรา:</strong> ฝ่ายจัดการจะไม่ซื้อ Premium ให้ทุกคนเหมือนโมเดลเดิมของ GLH แต่จัดสรรเฉพาะสายงานที่ใช้ Claude Code และออกแบบระบบทั้งวันเพียง 3 ที่นั่ง (DIT 2 + Process Improvement 1) ส่วนอีก 17 ที่นั่งใน 9 ฝ่ายงานใช้ Standard ($20) ทั้งหมด
+              <strong>แนวทางคุมต้นทุนของเรา:</strong> ฝ่ายจัดการจะไม่ซื้อ Premium ให้ทุกคนเหมือนโมเดลเดิมของ GLH แต่จัดสรรเฉพาะสายงานที่ใช้ Claude Code / Codex และออกแบบระบบทั้งวันเพียง 3 ที่นั่ง{' '}
+              {isDualVendor
+                ? 'ส่วนอีก 17 ที่นั่งใน 9 ฝ่ายงานเลือกใช้แพ็กเกจ Standard ($20) ของค่ายที่ถนัด (Claude Standard หรือ ChatGPT Business Standard)'
+                : 'ส่วนอีก 17 ที่นั่งใน 9 ฝ่ายงานใช้ Standard ($20) ทั้งหมด'}
             </span>
           </div>
         </div>
