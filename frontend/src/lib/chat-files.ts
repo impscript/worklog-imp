@@ -285,7 +285,7 @@ export const RETIRED_CHAT_MODELS = [
   'qwen/qwen-2-7b-instruct:free',
 ];
 
-export const DEFAULT_VISION_CHAT_MODEL = 'google/gemini-2.5-flash';
+export const DEFAULT_VISION_CHAT_MODEL = 'google/gemini-3.1-flash-lite';
 export const DEFAULT_FREE_CHAT_MODEL = 'openrouter/free';
 
 export function isRetiredChatModel(modelId: string): boolean {

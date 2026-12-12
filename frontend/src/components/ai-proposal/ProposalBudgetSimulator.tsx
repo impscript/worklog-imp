@@ -281,9 +281,14 @@ export default function ProposalBudgetSimulator({
               {openRouterUsd === 0
                 ? 'พนักงานที่ไม่มีสิทธิ์ Team ใช้ Free Tier ส่วนตัวภายใต้กติกา PDPA Masking'
                 : openRouterUsd <= 100
-                  ? 'เน้นโมเดลคุ้มค่าราคาประหยัด (DeepSeek, GLM, MiniMax) คุมงบเบาแต่ยังครอบคลุมทั้งองค์กร'
+                  ? 'เน้นโมเดลคุ้มค่าราคาประหยัด (Gemini Flash Lite, DeepSeek, GLM, MiniMax) คุมงบเบาแต่ยังครอบคลุมทั้งองค์กร'
                   : 'งบเต็มรูปแบบ ใช้ได้ครบทั้ง ChatGPT, Claude, Gemini และ DeepSeek บนหน้า AI Chat'}
             </span>
+            {openRouterUsd > 0 && openRouterUsd <= 100 && (
+              <span className="text-[11px] text-sky-200/90 block leading-relaxed">
+                ราคา/1M โทเคน (เข้า/ออก): Gemini 3.1 Flash Lite $0.25/$1.5 · DeepSeek V4.1 Flash $0.14/$0.42 · GLM 5.3 Flash $0.07/$0.24 · MiniMax M3.1 Flash $0.15/$0.6 · Claude Haiku 5.5 $0.1/$0.5
+              </span>
+            )}
           </div>
 
           <div className="flex flex-wrap items-center gap-1.5">

@@ -229,9 +229,9 @@ export const PROPOSAL_PLANS: Record<ProposalPlanId, ProposalPlanConfig> = {
     code: 'แผน B',
     shortTitle: '2 ค่ายหลัก + Web UI ประหยัด',
     cardTagline: 'เลือก Claude / ChatGPT อิสระ + คง Web UI โมเดลคุ้มค่า',
-    heroSubtitle: 'เปิดกว้าง 2 ค่ายหลัก + Web UI งบประหยัด (DeepSeek, GLM, MiniMax)',
+    heroSubtitle: 'เปิดกว้าง 2 ค่ายหลัก + Web UI งบประหยัด (Gemini Flash Lite, DeepSeek, GLM, MiniMax)',
     heroSummary:
-      'แต่ละฝ่ายเลือกใช้งาน Claude Team หรือ ChatGPT Team ได้อย่างอิสระในโควตา 20 ที่นั่ง พร้อมคงหน้า Web UI OpenRouter ด้วยงบเบาเพียง $50–$100/เดือน เน้นโมเดลคุ้มค่า (DeepSeek, GLM, MiniMax) ให้พนักงาน 199 คนใช้งานได้อย่างปลอดภัย',
+      'แต่ละฝ่ายเลือกใช้งาน Claude Team หรือ ChatGPT Team ได้อย่างอิสระในโควตา 20 ที่นั่ง พร้อมคงหน้า Web UI OpenRouter ด้วยงบเบาเพียง $50–$100/เดือน เน้นโมเดลคุ้มค่า (Gemini Flash Lite, DeepSeek, GLM, MiniMax) ให้พนักงาน 199 คนใช้งานได้อย่างปลอดภัย',
     heroBadges: ['แผน B · สมดุล 2 ค่าย + Web UI เบา', '20 ที่นั่ง (เลือกค่ายอิสระ)', 'OpenRouter $50–$100/ด.'],
     imagePath: '/assets/ai-proposal-2027/plan-b-isometric.jpg',
     imageAlt: 'แผนภาพ Isometric แผน B: Claude Team และ ChatGPT Team คู่ขนาน พร้อม Gateway OpenRouter งบประหยัด',
@@ -269,7 +269,7 @@ export const PROPOSAL_PLANS: Record<ProposalPlanId, ProposalPlanConfig> = {
       {
         label: 'ไม่ทิ้งพนักงานทั่วไป 199 คน',
         value: 'Web UI โมเดลประหยัด',
-        desc: 'ใช้ DeepSeek, GLM, MiniMax บนหน้า AI Chat เดิม ช่วยลดความเสี่ยงพนักงานนำข้อมูลบริษัทไปวางในเว็บฟรีส่วนตัว',
+        desc: 'ใช้ Gemini Flash Lite, DeepSeek, GLM, MiniMax บนหน้า AI Chat เดิม ช่วยลดความเสี่ยงพนักงานนำข้อมูลบริษัทไปวางในเว็บฟรีส่วนตัว',
         accent: 'sky',
       },
     ],
@@ -283,7 +283,7 @@ export const PROPOSAL_PLANS: Record<ProposalPlanId, ProposalPlanConfig> = {
       {
         topic: 'AI สำหรับพนักงานทั่วไป (199 คน)',
         glh: 'ขอทำ Web UI ใหม่ + งบ Pay-As-You-Go $600/เดือน',
-        ours: 'ลดงบ AI Chat กลางเหลือ $50–$100/เดือน (~1,750–3,500 บ.) โดยตั้งค่าโมเดลราคาประหยัดคุณภาพสูง (DeepSeek, GLM, MiniMax) แทนรุ่นแพง',
+        ours: 'ลดงบ AI Chat กลางเหลือ $50–$100/เดือน (~1,750–3,500 บ.) โดยตั้งค่าโมเดลราคาประหยัดคุณภาพสูง (Gemini Flash Lite, DeepSeek, GLM, MiniMax) แทนรุ่นแพง',
         advantage: 'ประหยัดกว่างบ Web UI ของ GLH ถึง 83–92% แต่ยังคงมีพื้นที่ปลอดภัยให้พนักงาน 199 คนใช้งาน',
       },
       {
@@ -328,7 +328,7 @@ export const PROPOSAL_PLANS: Record<ProposalPlanId, ProposalPlanConfig> = {
       {
         no: 4,
         title: 'ปรับระบบพอร์ทัลและตั้งค่าโมเดลประหยัดบน AI Chat กลาง',
-        detail: 'เพิ่มช่องเลือกค่ายในฟอร์มคำขอ และตั้งค่า Default Model ในหน้า AI Chat เป็นกลุ่มโมเดลคุ้มค่า (DeepSeek, GLM, MiniMax) เพื่อคุมงบ $50–$100/ด.',
+        detail: 'เพิ่มช่องเลือกค่ายในฟอร์มคำขอ และตั้งค่า Default Model ในหน้า AI Chat เป็น Gemini 3.1 Flash Lite พร้อมกลุ่มโมเดลคุ้มค่า (DeepSeek V4.1 Flash, GLM 5.3 Flash, MiniMax M3.1 Flash, Claude Haiku 5.5) เพื่อคุมงบ $50–$100/ด.',
       },
     ],
     closingSummaryText:
@@ -337,7 +337,7 @@ export const PROPOSAL_PLANS: Record<ProposalPlanId, ProposalPlanConfig> = {
 
 รับทราบและอนุมัติโครงการ AI Enterprise Hub สำหรับปี 2027 (แผน B: Claude Team + ChatGPT Business + OpenRouter งบประหยัด) ครอบคลุมทั้ง 11 ฝ่ายงาน Corporate RE&LO ตามที่เสนอทั้ง 4 ข้อ:
 1. อนุมัติกรอบแนวทางการใช้งานแบบเปิดกว้าง 2 ค่าย (Claude Team / ChatGPT Business) ตามระเบียบ WI-PI-AI-001
-2. อนุมัติเพดานงบประมาณโมเดล 2 ชั้น: สิทธิ์ระดับทีมไม่เกิน 20 ที่นั่ง (17 Std + 3 Prem = 22,400 บาท/เดือน โดยทยอยเปิดจ่ายตามจริง) + เครดิต AI Chat กลางงบประหยัด $75/เดือน (กรอบ $50–$100/ด. เน้นโมเดลคุ้มค่า DeepSeek/GLM/MiniMax ≈ 31,500 บาท/ปี) รวมเพดานตั้งต้น 300,300 บาท/ปี (วางบิลรายปี)
+2. อนุมัติเพดานงบประมาณโมเดล 2 ชั้น: สิทธิ์ระดับทีมไม่เกิน 20 ที่นั่ง (17 Std + 3 Prem = 22,400 บาท/เดือน โดยทยอยเปิดจ่ายตามจริง) + เครดิต AI Chat กลางงบประหยัด $75/เดือน (กรอบ $50–$100/ด. เน้นโมเดลคุ้มค่า Gemini/DeepSeek/GLM/MiniMax ≈ 31,500 บาท/ปี) รวมเพดานตั้งต้น 300,300 บาท/ปี (วางบิลรายปี)
 3. เห็นชอบการจัดตั้งคณะกรรมการ AI CoE (ฝ่าย Process Improvement รวมทีม DIT/IT และฝ่าย HR) เพื่อพิจารณาคำขอรอบวันที่ 15
 4. ให้ดำเนินการปรับระบบเลือกค่ายและตั้งค่าโมเดลประหยัดในหน้า AI Chat ให้พร้อมก่อนเปิดใช้งานใน Q1/2027
 
