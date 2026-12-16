@@ -945,6 +945,12 @@ export default function AdminPage() {
           m.holding.toLowerCase().includes(q) || 
           m.department_operator.toLowerCase().includes(q)
         );
+        // Keep every person contiguous so the table can render their holdings / roles as one group.
+        data.sort((a, b) =>
+          (a.name || '').localeCompare(b.name || '') ||
+          (a.holding || '').localeCompare(b.holding || '') ||
+          (a.department_operator || '').localeCompare(b.department_operator || '')
+        );
         break;
       case 'map_project':
         data = projectStructures.filter(p => {
@@ -1582,6 +1588,18 @@ export default function AdminPage() {
     });
   }
 
+  // User Mappings are grouped by person (name) so someone with several holdings / roles reads as one block.
+  const userGroupKey = (r: { name?: string }) => (r.name || '').trim().toLowerCase();
+  const userGroups = new Map<string, typeof filteredData>();
+  if (activeTab === 'map_user') {
+    filteredData.forEach((r) => {
+      const key = userGroupKey(r);
+      const list = userGroups.get(key);
+      if (list) list.push(r);
+      else userGroups.set(key, [r]);
+    });
+  }
+
   const distinctSalarySources = Array.from(
     new Map(salaryRates.filter(r => r.source_url || r.source_label).map(r => [r.source_url || r.source_label, r])).values()
   );
@@ -2033,7 +2051,7 @@ export default function AdminPage() {
                         )}
                         {activeTab === 'map_user' && (
                           <tr>
-                            <th className="px-6 py-4 font-semibold">Name</th>
+                            <th className="px-6 py-4 font-semibold w-16"></th>
                             <th className="px-6 py-4 font-semibold">Holding</th>
                             <th className="px-6 py-4 font-semibold">Department Operator (Role)</th>
                             <th className="px-6 py-4 font-semibold">Status (สถานะ)</th>
@@ -2089,6 +2107,8 @@ export default function AdminPage() {
                           const prevRow = idx > 0 ? paginatedData[idx - 1] : null;
                           const isStructGroupStart = activeTab === 'map_project' && (!prevRow || structGroupKey(prevRow) !== structGroupKey(row));
                           const isStructTypeStart = !prevRow || structGroupKey(prevRow) !== structGroupKey(row) || prevRow.project_type !== row.project_type;
+                          const isUserGroupStart = activeTab === 'map_user' && (!prevRow || userGroupKey(prevRow) !== userGroupKey(row));
+                          const userGroupRows = activeTab === 'map_user' ? (userGroups.get(userGroupKey(row)) ?? []) : [];
                           const structGroupRows = activeTab === 'map_project' ? (structGroups.get(structGroupKey(row)) ?? []) : [];
                           const structTypeCounts = new Map<string, number>();
                           structGroupRows.forEach((r) => {
@@ -2115,9 +2135,36 @@ export default function AdminPage() {
                                 </td>
                               </tr>
                             )}
+                            {isUserGroupStart && (() => {
+                              const matchedUser = usersList.find(u => u.id === row.user_id || u.emp_id === row.name);
+                              const holdingNames = Array.from(new Set(userGroupRows.map(r => r.holding).filter(Boolean)));
+                              const activeCount = userGroupRows.filter(r => r.is_active !== false).length;
+                              return (
+                                <tr className="bg-indigo-500/5 dark:bg-indigo-500/10 border-t-2 border-indigo-500/20">
+                                  <td colSpan={6} className="px-6 py-3">
+                                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                                      <span className="font-bold text-indigo-400 text-sm">{row.name}</span>
+                                      {matchedUser && (
+                                        <span className="text-xs font-medium text-theme-text-secondary">
+                                          {matchedUser.full_name}{matchedUser.nickname ? ` (${matchedUser.nickname})` : ''}
+                                        </span>
+                                      )}
+                                      <span className="text-[11px] text-theme-text-muted">
+                                        {userGroupRows.length} รายการ · {holdingNames.length} Holding
+                                      </span>
+                                      {activeCount < userGroupRows.length && (
+                                        <span className="px-2 py-0.5 text-[11px] font-semibold rounded-md border border-theme-border bg-theme-surface-tertiary text-theme-text-muted">
+                                          Inactive {userGroupRows.length - activeCount}
+                                        </span>
+                                      )}
+                                    </div>
+                                  </td>
+                                </tr>
+                              );
+                            })()}
                             <tr className={cn(
                               'hover:bg-theme-surface-secondary dark:hover:bg-theme-surface-secondary/30 transition-colors',
-                              activeTab === 'map_project' && row.is_active === false && 'opacity-60'
+                              (activeTab === 'map_project' || activeTab === 'map_user') && row.is_active === false && 'opacity-60'
                             )}>
                               {activeTab === 'holding' && (
                                 <>
@@ -2226,22 +2273,13 @@ export default function AdminPage() {
                               )}
                               {activeTab === 'map_user' && (
                                 <>
-                                  <td className="px-6 py-4">
-                                    <div className="font-bold text-theme-text">{row.name}</div>
-                                    {(() => {
-                                      const matchedUser = usersList.find(u => u.id === row.user_id || u.emp_id === row.name);
-                                      if (matchedUser) {
-                                        return (
-                                          <div className="text-xs text-theme-text-secondary mt-0.5 font-medium">
-                                            {matchedUser.full_name} {matchedUser.nickname ? `(${matchedUser.nickname})` : ''}
-                                          </div>
-                                        );
-                                      }
-                                      return null;
-                                    })()}
+                                  <td className="px-6 py-3 align-middle">
+                                    <span className="pl-3 text-theme-text-muted/50 text-sm" aria-hidden="true">↳</span>
                                   </td>
-                                  <td className="px-6 py-4 text-theme-text-secondary">{row.holding}</td>
-                                  <td className="px-6 py-4 text-indigo-400 font-semibold">{row.department_operator}</td>
+                                  <td className="px-6 py-3 font-semibold text-theme-text">{row.holding}</td>
+                                  <td className="px-6 py-3">
+                                    <span className="px-2 py-0.5 text-xs font-semibold rounded-md border border-indigo-400/25 bg-indigo-500/10 text-indigo-400">{row.department_operator}</span>
+                                  </td>
                                   {renderStatusToggle(row, canModify)}
                                   <td className="px-6 py-4">{renderScopeBadge(row)}</td>
                                   <td className="px-6 py-4 text-right space-x-2">
