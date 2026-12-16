@@ -263,7 +263,7 @@ export const ExecutiveSummaryKPIs: React.FC<ExecutiveSummaryKPIsProps> = ({
 
   return (
     <div className="rounded-[24px] bg-slate-100 dark:bg-white/[0.04] border border-black/[0.04] dark:border-white/[0.06] p-3.5 md:p-4 mb-3 select-none">
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-[1.3fr_1fr_0.95fr] gap-3 items-start">
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-[1.3fr_1fr_0.95fr] gap-3 items-stretch">
         {/* SECTION 1: Project Portfolio — amount + status breakdown (clickable to drill) */}
         <div className="flex flex-col gap-2 md:col-span-2 xl:col-span-1">
           <div className="flex items-center gap-2 flex-wrap">
@@ -316,7 +316,7 @@ export const ExecutiveSummaryKPIs: React.FC<ExecutiveSummaryKPIsProps> = ({
             </SectionBadge>
           </div>
 
-          <div className="rounded-xl bg-white dark:bg-white/[0.06] px-2 py-3.5 grid grid-cols-4 gap-1 divide-x divide-black/[0.05] dark:divide-white/[0.08]">
+          <div className="flex-1 content-center rounded-xl bg-white dark:bg-white/[0.06] px-2 py-3.5 grid grid-cols-4 gap-1 divide-x divide-black/[0.05] dark:divide-white/[0.08]">
             <MiniStatTile
               icon={<PlayCircle size={12} strokeWidth={2.5} />}
               iconBgClass="bg-emerald-500"
@@ -376,7 +376,7 @@ export const ExecutiveSummaryKPIs: React.FC<ExecutiveSummaryKPIsProps> = ({
             </SectionBadge>
           </div>
 
-          <div className="rounded-xl bg-white dark:bg-white/[0.06] px-3 py-2.5 flex flex-col gap-2.5">
+          <div className="flex-1 rounded-xl bg-white dark:bg-white/[0.06] px-3 py-2.5 flex flex-col gap-2.5">
             <div className="grid grid-cols-2 divide-x divide-black/[0.05] dark:divide-white/[0.08]">
               <div className="flex flex-col items-center" title={t('gantt.kpi.parentProjectsHint')}>
                 <span className="text-[22px] leading-none font-bold text-blue-600 dark:text-blue-400 tabular-nums">
@@ -423,7 +423,7 @@ export const ExecutiveSummaryKPIs: React.FC<ExecutiveSummaryKPIsProps> = ({
               </ul>
             )}
 
-            <div className="flex items-center justify-end gap-3 text-[9px] text-theme-text-muted">
+            <div className="mt-auto flex items-center justify-end gap-3 text-[9px] text-theme-text-muted">
               <span className="inline-flex items-center gap-1">
                 <span className="w-2 h-2 rounded-full bg-blue-500" />
                 {t('gantt.kpi.parentProjects')}
@@ -436,7 +436,8 @@ export const ExecutiveSummaryKPIs: React.FC<ExecutiveSummaryKPIsProps> = ({
           </div>
         </div>
 
-        {/* Usage + savings share one column so the three columns end up about the same height. */}
+        {/* Usage + savings share one column. The grid stretches every column to the tallest one and the savings
+            card takes the leftover height, so the three cards end on the same line. */}
         <div className="flex flex-col gap-3">
         {/* SECTION 3: Usage Status — how many shipped projects are still actively used
             (clickable to drill). Ring on the left, the narrower breakdown list on the right. */}
@@ -493,7 +494,7 @@ export const ExecutiveSummaryKPIs: React.FC<ExecutiveSummaryKPIsProps> = ({
         </div>
 
         {/* SECTION 4: Cost Saving — total value realization */}
-        <div className="flex flex-col gap-2">
+        <div className="flex flex-col gap-2 flex-1">
           <div className="flex items-center justify-between">
             <span className="text-[12px] font-medium text-theme-text-muted">{t('gantt.kpi.totalSavings')}</span>
             <SectionBadge colorClass="bg-emerald-500">
@@ -501,7 +502,7 @@ export const ExecutiveSummaryKPIs: React.FC<ExecutiveSummaryKPIsProps> = ({
             </SectionBadge>
           </div>
 
-          <div className="rounded-xl bg-white dark:bg-white/[0.06] px-3 py-3 text-center">
+          <div className="flex-1 flex flex-col justify-center rounded-xl bg-white dark:bg-white/[0.06] px-3 py-3 text-center">
             <div className="text-[22px] font-bold text-emerald-600 dark:text-emerald-400 tracking-tight tabular-nums">
               ฿{roundSavingsForDisplay(totalSavings).toLocaleString('th-TH')}
             </div>
