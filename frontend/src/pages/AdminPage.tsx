@@ -84,6 +84,9 @@ export default function AdminPage() {
   const [filterBU, setFilterBU] = useState<string[]>([]);
   const [filterDepartment, setFilterDepartment] = useState<string[]>([]);
 
+  // User Mappings specific filter
+  const [filterUserName, setFilterUserName] = useState<string[]>([]);
+
   // IT Salary Rate specific filters
   const [filterSalaryCategory, setFilterSalaryCategory] = useState('');
   const [filterSalaryRole, setFilterSalaryRole] = useState('');
@@ -97,6 +100,7 @@ export default function AdminPage() {
     setFilterType([]);
     setFilterBU([]);
     setFilterDepartment([]);
+    setFilterUserName([]);
   };
 
   const resetSalaryRateFilters = () => {
@@ -122,7 +126,7 @@ export default function AdminPage() {
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [activeTab, searchQuery, filterProject, filterHolding, filterRole, filterType, filterBU, filterDepartment, filterSalaryCategory, filterSalaryRole, filterSalaryMin, filterSalaryMax]);
+  }, [activeTab, searchQuery, filterProject, filterHolding, filterRole, filterType, filterBU, filterDepartment, filterUserName, filterSalaryCategory, filterSalaryRole, filterSalaryMin, filterSalaryMax]);
 
   // Database Data States
   const [holdings, setHoldings] = useState<any[]>([]);
@@ -940,10 +944,11 @@ export default function AdminPage() {
         break;
       }
       case 'map_user':
-        data = userMappings.filter(m => 
-          m.name.toLowerCase().includes(q) || 
-          m.holding.toLowerCase().includes(q) || 
-          m.department_operator.toLowerCase().includes(q)
+        data = userMappings.filter(m =>
+          (m.name.toLowerCase().includes(q) ||
+          m.holding.toLowerCase().includes(q) ||
+          m.department_operator.toLowerCase().includes(q)) &&
+          (filterUserName.length === 0 || filterUserName.includes(m.name))
         );
         // Keep every person contiguous so the table can render their holdings / roles as one group.
         data.sort((a, b) =>
@@ -1569,6 +1574,15 @@ export default function AdminPage() {
     );
   };
 
+  // Name filter options for User Mappings: the emp id, plus the person's real name so either can be searched.
+  const userNameOptions = Array.from(new Set(userMappings.map((m) => m.name as string).filter(Boolean)))
+    .sort((a, b) => a.localeCompare(b))
+    .map((name) => {
+      const u = usersList.find((x) => x.emp_id === name || userMappings.some((m) => m.name === name && m.user_id && m.user_id === x.id));
+      const full = u ? `${u.full_name}${u.nickname ? ` (${u.nickname})` : ''}` : '';
+      return { value: name, label: full ? `${name} — ${full}` : name };
+    });
+
   const hasStructureFilters = filterProject.length > 0 || filterHolding.length > 0 || filterRole.length > 0 || filterType.length > 0 || filterBU.length > 0 || filterDepartment.length > 0;
   const filteredData = getFilteredData();
   const totalPages = Math.ceil(filteredData.length / entriesPerPage);
@@ -1858,6 +1872,19 @@ export default function AdminPage() {
                       />
                     </div>
                   )}
+                  {activeTab === 'map_user' && (
+                    <div className="flex flex-wrap items-center gap-2 flex-1 min-w-0">
+                      <MultiSelectFilter
+                        className="w-full sm:w-56"
+                        label="Name"
+                        defaultAllLabel="All Names"
+                        options={userNameOptions}
+                        selectedValues={filterUserName}
+                        onChange={setFilterUserName}
+                        alwaysShowSearch
+                      />
+                    </div>
+                  )}
                   <div className="flex items-center gap-4 self-stretch md:self-auto justify-end">
                     {(activeTab !== 'holiday' && activeTab !== 'users' && activeTab !== 'map_project') && (
                       <div className="flex items-center gap-2">
@@ -1876,6 +1903,18 @@ export default function AdminPage() {
 
                     {activeTab === 'map_project' && (
                       (hasStructureFilters || searchQuery) && (
+                        <button
+                          onClick={() => { setSearchQuery(''); resetFilters(); }}
+                          className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-rose-400 hover:text-rose-300 bg-rose-500/10 hover:bg-rose-500/20 rounded-lg transition-all"
+                        >
+                          <RotateCcw size={12} />
+                          Clear All Filters
+                        </button>
+                      )
+                    )}
+
+                    {activeTab === 'map_user' && (
+                      (filterUserName.length > 0 || searchQuery) && (
                         <button
                           onClick={() => { setSearchQuery(''); resetFilters(); }}
                           className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-rose-400 hover:text-rose-300 bg-rose-500/10 hover:bg-rose-500/20 rounded-lg transition-all"
