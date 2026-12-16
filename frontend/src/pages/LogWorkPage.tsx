@@ -2104,13 +2104,13 @@ export default function LogWorkPage() {
 
             {/* Row 2: Module & Action */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <DropdownField 
-                label="Module / Phase" 
-                value={module} 
-                onChange={setModule} 
-                options={availableModules} 
+              <SearchableCombobox
+                label="Module / Phase"
+                value={module}
+                onChange={setModule}
+                options={availableModules}
                 disabled={!selectedProjectKey || availableModules.length === 0}
-                placeholder={availableModules.length === 0 && selectedProjectKey ? "No Module (Auto-skip)" : "Select Module"}
+                placeholder={availableModules.length === 0 && selectedProjectKey ? "No Module (Auto-skip)" : "Search module..."}
               />
               <SearchableCombobox
                 label="Action"
