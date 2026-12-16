@@ -14,6 +14,138 @@ export interface GCalConnection {
   calendarName?: string;
 }
 
+/**
+ * The "Key: Value" block employees type at the top of a calendar event so it can be synced back to a worklog:
+ *
+ *   Holding: Double A
+ *   Department Operator: IT
+ *   Project Type: Project
+ *   Project Name: ERP - Netsuite
+ *   Module: Function Readiness - O2C
+ *   BU: Sale - Domestic
+ *   Department: Sale
+ *   Action: Check & Correction
+ *
+ * Everything that is not part of the block (the free text around it) comes back in `remainingText`.
+ */
+export interface StructuredEventBlock {
+  holding: string;
+  departmentOperator: string;
+  projectType: string;
+  projectName: string;
+  module: string;
+  bu: string;
+  department: string;
+  action: string;
+  remainingText: string;
+  /** How many of the eight keys were found. */
+  fieldCount: number;
+}
+
+type BlockField = 'holding' | 'departmentOperator' | 'projectType' | 'projectName' | 'module' | 'bu' | 'department' | 'action';
+
+// Labels are compared as lowercase letters only, so case, spaces, hyphens and underscores do not matter.
+const BLOCK_LABEL_ALIASES: Record<string, BlockField> = {
+  holding: 'holding',
+  departmentoperator: 'departmentOperator',
+  deptoperator: 'departmentOperator',
+  roleoperator: 'departmentOperator',
+  operator: 'departmentOperator',
+  projecttype: 'projectType',
+  type: 'projectType',
+  projectname: 'projectName',
+  project: 'projectName',
+  module: 'module',
+  modulephase: 'module',
+  bu: 'bu',
+  businessunit: 'bu',
+  department: 'department',
+  dept: 'department',
+  targetdepartment: 'department',
+  action: 'action',
+  actionname: 'action'
+};
+
+const MIN_BLOCK_FIELDS = 3;
+// A label line: optional bullet, a word-ish label that starts with a letter, then a half- or full-width colon.
+// Emoji-prefixed lines from the app's own format (e.g. "📦 Module: x") never match because they start with an emoji.
+const BLOCK_LINE = /^[\s\-•*·]*([A-Za-z][A-Za-z _-]{0,30}?)\s*[:：]\s*(.*)$/;
+const EMPTY_VALUES = new Set(['', '-', '–', '—', 'n/a', 'na', 'none', 'null', 'ไม่มี']);
+
+function blockFieldOfLine(line: string): { field: BlockField; value: string } | null {
+  const m = line.match(BLOCK_LINE);
+  if (!m) return null;
+  const field = BLOCK_LABEL_ALIASES[m[1].toLowerCase().replace(/[^a-z]/g, '')];
+  if (!field) return null;
+  const value = m[2].trim();
+  return { field, value: EMPTY_VALUES.has(value.toLowerCase()) ? '' : value };
+}
+
+/**
+ * Reads the Key: Value block out of an event description (plain text, HTML already converted).
+ * Returns null unless at least three of the eight keys are present, so an ordinary note that merely
+ * contains a line such as "Action: call back" is not mistaken for a worklog.
+ */
+export function parseStructuredEventBlock(text: string): StructuredEventBlock | null {
+  if (!text) return null;
+  const lines = text.replace(/\r/g, '').split('\n');
+
+  let best: { fields: Partial<Record<BlockField, string>>; used: Set<number> } | null = null;
+  let fields: Partial<Record<BlockField, string>> = {};
+  let used = new Set<number>();
+  let open = false;
+
+  const close = () => {
+    if (open && Object.keys(fields).length >= MIN_BLOCK_FIELDS && !best) best = { fields, used };
+    fields = {};
+    used = new Set<number>();
+    open = false;
+  };
+
+  for (let i = 0; i < lines.length && !best; i++) {
+    const line = lines[i];
+    if (!line.trim()) {
+      if (!open) continue;
+      // A single blank line inside the block is fine when the next non-blank line is still one of the keys.
+      let j = i + 1;
+      while (j < lines.length && !lines[j].trim()) j++;
+      if (j < lines.length && blockFieldOfLine(lines[j])) continue;
+      close();
+      continue;
+    }
+    const hit = blockFieldOfLine(line);
+    if (hit) {
+      if (!(hit.field in fields)) fields[hit.field] = hit.value;
+      used.add(i);
+      open = true;
+    } else {
+      close();
+    }
+  }
+  if (!best) close();
+  const found = best as { fields: Partial<Record<BlockField, string>>; used: Set<number> } | null;
+  if (!found) return null;
+
+  const remainingText = lines
+    .filter((_, i) => !found.used.has(i))
+    .join('\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+
+  return {
+    holding: found.fields.holding ?? '',
+    departmentOperator: found.fields.departmentOperator ?? '',
+    projectType: found.fields.projectType ?? '',
+    projectName: found.fields.projectName ?? '',
+    module: found.fields.module ?? '',
+    bu: found.fields.bu ?? '',
+    department: found.fields.department ?? '',
+    action: found.fields.action ?? '',
+    remainingText,
+    fieldCount: Object.keys(found.fields).length
+  };
+}
+
 class GoogleCalendarService {
   private _tokens: Record<string, { token: string; expiry: number; email?: string }> = {};
 
@@ -667,6 +799,11 @@ class GoogleCalendarService {
       return true;
     }
 
+    // The plain "Key: Value" block employees type themselves (Holding / Project Name / Module / ...)
+    if (parseStructuredEventBlock(desc)) {
+      return true;
+    }
+
     // Summary prefix patterns like [Project], (Project), [Support MA], (Support MA), [Upgrade], (Upgrade), [Management], (Management), [OT / ...], (OT / ...)
     if (
       /^(\[|\()(?:\s*OT\s*\/)?\s*(?:Project|Support\s*MA|Support\s*Go-Live|Support|Upgrade|Management|Task|Other|E-Learning)(?:\s*\/[^)\]]+)?(\]|\))/i.test(summary)
@@ -675,6 +812,16 @@ class GoogleCalendarService {
     }
 
     return false;
+  }
+
+  /** True when the event description carries the employee-typed Key: Value block (see StructuredEventBlock). */
+  hasStructuredBlock(evt: { description?: string | null } | null | undefined): boolean {
+    if (!evt) return false;
+    let desc = (evt.description || '').trim();
+    if (desc.includes('<') || desc.includes('&')) {
+      desc = this.convertHtmlToPlainText(desc);
+    }
+    return parseStructuredEventBlock(desc) !== null;
   }
 
   private _generateConsistentLogId(_eventId?: string): string {
@@ -707,6 +854,9 @@ class GoogleCalendarService {
     }
 
     try {
+      // The employee-typed Key: Value block, when present, is the source of truth for the classification fields
+      const block = parseStructuredEventBlock(desc);
+
       // 1. Extract UUID or fallback so valid entries without embedded ID are NEVER dropped
       let logId: string | null = null;
       const idMatch = desc.match(/🆔\s*ID:\s*([0-9a-fA-F-]{36})/i);
@@ -742,6 +892,8 @@ class GoogleCalendarService {
         isOT = true;
       }
 
+      if (block?.projectType) parsedProjectType = block.projectType;
+
       // Standardize project type names
       if (/^support\s*ma$/i.test(parsedProjectType)) parsedProjectType = 'Support MA';
       else if (/^support\s*go-?live$/i.test(parsedProjectType)) parsedProjectType = 'Support Go-Live';
@@ -768,6 +920,8 @@ class GoogleCalendarService {
         }
       }
 
+      if (block?.projectName) projectName = block.projectName;
+
       // 4. Extract Module (📦 Module: ...)
       let moduleName: string | null = null;
       const moduleMatch = desc.match(/📦\s*Module:\s*([^\n]+)/i);
@@ -789,6 +943,12 @@ class GoogleCalendarService {
         if (department === 'N/A' || department === '-') department = '';
       }
 
+      if (block) {
+        if (block.module) moduleName = block.module;
+        if (block.bu) bu = block.bu;
+        if (block.department) department = block.department;
+      }
+
       // 6. Extract Action Name (⚡ Action: ...)
       let actionName = 'Others';
       const actionMatch = desc.match(/⚡\s*Action:\s*([^\n]+)/i);
@@ -802,6 +962,8 @@ class GoogleCalendarService {
           actionName = cleanSummary;
         }
       }
+
+      if (block?.action) actionName = block.action;
 
       // 7. Extract Dates and Times from event object
       const startDateTime = evt.start?.dateTime || evt.start?.date;
@@ -897,6 +1059,9 @@ class GoogleCalendarService {
         description = '';
       }
 
+      // With the Key: Value block, everything outside it is the work note (the block itself is not repeated in it)
+      if (block) description = block.remainingText;
+
       return {
         id: logId,
         user_id: userId,
@@ -914,7 +1079,10 @@ class GoogleCalendarService {
         description,
         channel: 'Web App',
         is_ot: isOT,
-        gcal_event_id: evt.id
+        gcal_event_id: evt.id,
+        // Only the Key: Value block carries these two; the emoji format never did
+        ...(block?.holding ? { holding: block.holding } : {}),
+        ...(block?.departmentOperator ? { department_operator: block.departmentOperator } : {})
       };
     } catch (err) {
       console.warn('[GCal Recovery] Failed to parse event:', evt.id, err);

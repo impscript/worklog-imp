@@ -1,10 +1,11 @@
 import { useState, useMemo, useEffect, useCallback, Fragment } from 'react';
-import { X, Clock, Sparkles, RefreshCw, CheckCircle2, Search, Layers, ChevronDown } from 'lucide-react';
+import { X, Clock, Sparkles, RefreshCw, CheckCircle2, Search, Layers, ChevronDown, AlertTriangle } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
-import { googleCalendar } from '../../lib/google-calendar';
+import { googleCalendar, parseStructuredEventBlock, type StructuredEventBlock } from '../../lib/google-calendar';
 import { useNotification } from '../../context/NotificationContext';
 import { cn } from '../../lib/utils';
 import ModalPortal from './ModalPortal';
+import { ConfirmDialogModal } from './ConfirmDialogModal';
 
 interface ProjectStructure {
   id?: string;
@@ -55,6 +56,11 @@ export interface RecoverableEvent {
   // Existing state in DB
   alreadyInDB: boolean;
   existingWorklogId?: string;
+  /** The stored worklog's current values, used to offer an update when the calendar block has changed. */
+  existingSnapshot?: ExistingSnapshot;
+
+  /** The employee-typed Key: Value block in the description, exactly as written (null when there is none). */
+  block: StructuredEventBlock | null;
 
   // Detected pattern from event
   hasPattern: boolean;
@@ -67,6 +73,19 @@ export interface RecoverableEvent {
   detectedDept?: string;
   detectedActionName?: string;
   detectedDescription?: string;
+}
+
+/** Worklog columns a calendar block can change. */
+interface ExistingSnapshot {
+  holding: string;
+  department_operator: string;
+  project_type: string;
+  project_name: string;
+  module: string;
+  bu: string;
+  department: string;
+  action_name: string;
+  description: string;
 }
 
 interface RecoverGCalModalProps {
@@ -224,7 +243,119 @@ function missingFields(m: RowMapping, projs: ProjectStructure[]): string[] {
   return out;
 }
 
+// ── Calendar Key: Value block → Master Data ─────────────────────────────────
+// Values typed in the calendar are matched exactly, ignoring only case, spaces and dashes. A value that does not match
+// is never replaced by a guess: the field stays empty and the row is flagged so the person picks it by hand.
+const looseKey = (s?: string | null) => (s || '').toLowerCase().replace(/[\s\-–—_]+/g, '');
+
+function matchLoose(value: string, options: string[]): string {
+  const key = looseKey(value);
+  return options.find(o => looseKey(o) === key) ?? '';
+}
+
+/** A value written in the calendar must match an option; a field left out is filled only when there is a single choice. */
+function matchOrAuto(value: string, options: string[]): string {
+  if (value) return matchLoose(value, options);
+  return options.length === 1 ? options[0] : '';
+}
+
+function resolveBlockMapping(block: StructuredEventBlock, projs: ProjectStructure[], roles: UserRole[], actions: MasterAction[]): RowMapping {
+  const holding = matchOrAuto(block.holding, holdingOptions(projs));
+  const roleOperator = matchOrAuto(block.departmentOperator, roleOptions(roles, holding));
+  let projectType = matchOrAuto(block.projectType, typeOptions(projs, holding, roleOperator));
+
+  let projectKey = '';
+  if (holding && roleOperator) {
+    if (block.projectName) {
+      const wanted = looseKey(block.projectName);
+      let hit = projectOptions(projs, holding, roleOperator, projectType).find(o => looseKey(o.label) === wanted);
+      if (!hit && !block.projectType) {
+        // No type written in the calendar: look for the project under each of the person's types.
+        for (const t of typeOptions(projs, holding, roleOperator)) {
+          hit = projectOptions(projs, holding, roleOperator, t).find(o => looseKey(o.label) === wanted);
+          if (hit) { projectType = t; break; }
+        }
+      }
+      projectKey = hit?.value ?? '';
+    } else {
+      const only = projectOptions(projs, holding, roleOperator, projectType);
+      projectKey = only.length === 1 ? only[0].value : '';
+    }
+  }
+
+  const module = matchOrAuto(block.module, moduleOptions(projs, projectKey, projectType));
+  const { bus, depts } = buDeptOptions(projs, projectKey, projectType, module);
+  const bu = matchOrAuto(block.bu, bus);
+  const department = matchOrAuto(block.department, depts);
+  const actionName = matchOrAuto(block.action, actionOptions(actions, projectType));
+  return { holding, roleOperator, projectType, projectKey, module, bu, department, actionName };
+}
+
+/** Fields the calendar filled in but that did not land on the same value in the row (empty, or moved to another type). */
+function blockMismatches(block: StructuredEventBlock, m: RowMapping): { field: keyof RowMapping; label: string; wanted: string }[] {
+  const checks: { field: keyof RowMapping; label: string; wanted: string; got: string }[] = [
+    { field: 'holding', label: 'Holding', wanted: block.holding, got: m.holding },
+    { field: 'roleOperator', label: 'Department Operator', wanted: block.departmentOperator, got: m.roleOperator },
+    { field: 'projectType', label: 'Project Type', wanted: block.projectType, got: m.projectType },
+    { field: 'projectKey', label: 'Project Name', wanted: block.projectName, got: m.projectKey.split('|')[0] },
+    { field: 'module', label: 'Module', wanted: block.module, got: m.module },
+    { field: 'bu', label: 'BU', wanted: block.bu, got: m.bu },
+    { field: 'department', label: 'Department', wanted: block.department, got: m.department },
+    { field: 'actionName', label: 'Action', wanted: block.action, got: m.actionName }
+  ];
+  return checks
+    .filter(c => c.wanted && looseKey(c.wanted) !== looseKey(c.got))
+    .map(({ field, label, wanted }) => ({ field, label, wanted }));
+}
+
+interface UpdateChange {
+  column: keyof ExistingSnapshot;
+  label: string;
+  from: string;
+  to: string;
+}
+
+interface UpdateProposal {
+  worklogId: string;
+  changes: UpdateChange[];
+}
+
+/**
+ * For a worklog that was already imported: what the calendar block now says that the stored worklog does not.
+ * Only values the calendar actually wrote and that match Master Data are proposed, and an empty note never wipes one.
+ */
+function buildUpdateProposal(ev: RecoverableEvent, projs: ProjectStructure[], roles: UserRole[], actions: MasterAction[]): UpdateProposal | null {
+  if (!ev.block || !ev.existingWorklogId || !ev.existingSnapshot) return null;
+  const m = resolveBlockMapping(ev.block, projs, roles, actions);
+  const snap = ev.existingSnapshot;
+  const b = ev.block;
+  const candidates: { column: keyof ExistingSnapshot; label: string; written: string; resolved: string }[] = [
+    { column: 'holding', label: 'Holding', written: b.holding, resolved: m.holding },
+    { column: 'department_operator', label: 'Department Operator', written: b.departmentOperator, resolved: m.roleOperator },
+    { column: 'project_type', label: 'Project Type', written: b.projectType, resolved: m.projectType },
+    { column: 'project_name', label: 'Project Name', written: b.projectName, resolved: m.projectKey.split('|')[0] },
+    { column: 'module', label: 'Module', written: b.module, resolved: m.module },
+    { column: 'bu', label: 'BU', written: b.bu, resolved: m.bu },
+    { column: 'department', label: 'Department', written: b.department, resolved: m.department },
+    { column: 'action_name', label: 'Action', written: b.action, resolved: m.actionName }
+  ];
+
+  const changes: UpdateChange[] = [];
+  for (const c of candidates) {
+    if (!c.written || !c.resolved) continue;
+    if (looseKey(snap[c.column]) === looseKey(c.resolved)) continue;
+    changes.push({ column: c.column, label: c.label, from: snap[c.column], to: c.resolved });
+  }
+
+  const note = (ev.detectedDescription || '').trim();
+  if (note && note !== snap.description.trim()) {
+    changes.push({ column: 'description', label: 'รายละเอียดงาน', from: snap.description, to: note });
+  }
+  return changes.length > 0 ? { worklogId: ev.existingWorklogId, changes } : null;
+}
+
 function buildDefaultMapping(ev: RecoverableEvent, projs: ProjectStructure[], roles: UserRole[], actions: MasterAction[]): RowMapping {
+  if (ev.block) return resolveBlockMapping(ev.block, projs, roles, actions);
   if (!ev.hasPattern) return normalizeMapping(EMPTY_MAPPING, projs, roles, actions);
 
   const seed: RowMapping = {
@@ -314,6 +445,8 @@ export default function RecoverGCalModal({
   const [showQuickFill, setShowQuickFill] = useState(true);
   const [rowOverrides, setRowOverrides] = useState<Record<string, RowMapping>>({});
   const [isImporting, setIsImporting] = useState(false);
+  const [pendingUpdate, setPendingUpdate] = useState<{ event: RecoverableEvent; proposal: UpdateProposal } | null>(null);
+  const [appliedUpdateIds, setAppliedUpdateIds] = useState<string[]>([]);
   const [importProgress, setImportProgress] = useState<{ current: number; total: number } | null>(null);
 
   // ── Target Mapping Dropdown States ───────────────────────────────────────
@@ -590,16 +723,28 @@ export default function RecoverGCalModal({
       // whichever workspace it was saved into.
       const { data: existingLogs } = await supabase
         .from('col_worklog')
-        .select('id, gcal_event_id, work_date, start_time, end_time, project_name, action_name')
+        .select('id, gcal_event_id, work_date, start_time, end_time, project_name, action_name, holding, department_operator, project_type, module, bu, department, description')
         .eq('user_id', sessionUser.id)
         .gte('work_date', rangeFrom)
         .lte('work_date', rangeTo);
       const existingGcalIdMap = new Map<string, string>();
       const existingLogIdSet = new Set<string>();
       const existingDateSigSet = new Set<string>();
+      const existingSnapshots = new Map<string, ExistingSnapshot>();
 
       (existingLogs || []).forEach(log => {
         existingLogIdSet.add(log.id);
+        existingSnapshots.set(log.id, {
+          holding: log.holding || '',
+          department_operator: log.department_operator || '',
+          project_type: log.project_type || '',
+          project_name: log.project_name || '',
+          module: log.module || '',
+          bu: log.bu || '',
+          department: log.department || '',
+          action_name: log.action_name || '',
+          description: log.description || ''
+        });
         if (log.gcal_event_id) {
           existingGcalIdMap.set(log.gcal_event_id, log.id);
         }
@@ -646,6 +791,8 @@ export default function RecoverGCalModal({
         const existsById = existingGcalIdMap.has(evt.id) || Boolean(stampedId && existingLogIdSet.has(stampedId));
         const existingWorklogId = existingGcalIdMap.get(evt.id) ?? (stampedId && existingLogIdSet.has(stampedId) ? stampedId : undefined);
         const hasPattern = Boolean(parsedWorklog);
+        const block = parseStructuredEventBlock(cleanDesc);
+        const existingSnapshot = existingWorklogId ? existingSnapshots.get(existingWorklogId) : undefined;
 
         if (isAllDay) {
           const diffDays = Math.max(1, Math.min(31, Math.round((endDate.getTime() - startDate.getTime()) / 86400000)));
@@ -675,6 +822,8 @@ export default function RecoverGCalModal({
               isOT: parsedWorklog?.is_ot || false,
               alreadyInDB,
               existingWorklogId,
+              existingSnapshot,
+              block,
               hasPattern,
               detectedProjectName: parsedWorklog?.project_name,
               detectedProjectType: parsedWorklog?.project_type,
@@ -722,6 +871,8 @@ export default function RecoverGCalModal({
             isOT: parsedWorklog?.is_ot || false,
             alreadyInDB,
             existingWorklogId,
+            existingSnapshot,
+            block,
             hasPattern,
             detectedProjectName: parsedWorklog?.project_name,
             detectedProjectType: parsedWorklog?.project_type,
@@ -943,6 +1094,18 @@ export default function RecoverGCalModal({
     return out;
   }, [events, allowedProjects, mapUserRole, masterActions]);
 
+  // Already-imported events whose calendar block now says something different from the stored worklog.
+  const updateProposals = useMemo(() => {
+    const out: Record<string, UpdateProposal> = {};
+    if (allowedProjects.length === 0) return out;
+    for (const ev of events) {
+      if (!ev.alreadyInDB || appliedUpdateIds.includes(ev.id)) continue;
+      const proposal = buildUpdateProposal(ev, allowedProjects, mapUserRole, masterActions);
+      if (proposal) out[ev.id] = proposal;
+    }
+    return out;
+  }, [events, allowedProjects, mapUserRole, masterActions, appliedUpdateIds]);
+
   const getMapping = useCallback(
     (id: string): RowMapping => rowOverrides[id] ?? defaultMappings[id] ?? EMPTY_MAPPING,
     [rowOverrides, defaultMappings]
@@ -981,6 +1144,22 @@ export default function RecoverGCalModal({
       return next;
     });
     showToast(`ใช้ค่านี้กับ ${targets.length} แถวที่เลือกแล้ว`, 'success');
+  };
+
+  // Overwrites a stored worklog with the calendar values, only after the person confirmed it in the dialog.
+  const applyWorklogUpdate = async () => {
+    if (!pendingUpdate) return;
+    const { event, proposal } = pendingUpdate;
+    const patch: Record<string, string | null> = {};
+    for (const c of proposal.changes) patch[c.column] = c.column === 'module' && !c.to ? null : c.to;
+    const { error } = await supabase.from('col_worklog').update(patch).eq('id', proposal.worklogId);
+    if (error) {
+      showToast('อัปเดตใบงานไม่สำเร็จ: ' + error.message, 'error');
+      return;
+    }
+    setAppliedUpdateIds(prev => [...prev, event.id]);
+    showToast('อัปเดตใบงานจากปฏิทินเรียบร้อยแล้ว', 'success');
+    onRecoverySuccess();
   };
 
   // ── Handle Recovery Import ────────────────────────────────────────────────
@@ -1566,6 +1745,25 @@ export default function RecoverGCalModal({
                             {ev.duration}
                           </td>
                         </tr>
+                        {ev.alreadyInDB && updateProposals[ev.id] && (
+                          <tr className="border-b border-theme-border/50 bg-amber-500/5">
+                            <td />
+                            <td colSpan={5} className="px-3 pb-3 pt-0">
+                              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                                <p className="text-[11px] font-semibold text-amber-500">
+                                  ข้อมูลในปฏิทินต่างจากใบงานที่บันทึกไว้: {updateProposals[ev.id].changes.map(c => c.label).join(', ')}
+                                </p>
+                                <button
+                                  type="button"
+                                  onClick={() => setPendingUpdate({ event: ev, proposal: updateProposals[ev.id] })}
+                                  className="px-3 py-1 text-[11px] font-bold rounded-lg border border-amber-500/40 text-amber-500 hover:bg-amber-500/10 transition-all cursor-pointer"
+                                >
+                                  ดูรายละเอียดและอัปเดต
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        )}
                         {!ev.alreadyInDB && (
                           <tr
                             className={cn(
@@ -1601,6 +1799,18 @@ export default function RecoverGCalModal({
                                   );
                                 })}
                               </div>
+                              {ev.block && (() => {
+                                const gaps = blockMismatches(ev.block, rowMap);
+                                if (gaps.length === 0) return null;
+                                return (
+                                  <p className="mt-1 flex items-start gap-1 text-[10px] font-semibold text-amber-500">
+                                    <AlertTriangle size={11} className="mt-px shrink-0" />
+                                    <span>
+                                      ในปฏิทินระบุ {gaps.map(g => `${g.label} "${g.wanted}"`).join(', ')} แต่ไม่พบใน Master Data หรือสิทธิ์ของคุณ — กรุณาเลือกเอง
+                                    </span>
+                                  </p>
+                                );
+                              })()}
                               {rowMissing.length > 0 && (
                                 <p className="mt-1 text-[10px] font-semibold text-rose-500">
                                   ยังไม่ครบ: {rowMissing.join(', ')}
@@ -1683,6 +1893,22 @@ export default function RecoverGCalModal({
 
       </div>
     </div>
+    {pendingUpdate && (
+      <div className="relative z-[110]">
+      <ConfirmDialogModal
+        isOpen
+        variant="warning"
+        title="อัปเดตใบงานจากปฏิทิน"
+        message={`ใบงานวันที่ ${pendingUpdate.event.workDate} ${pendingUpdate.event.startTime} จะถูกแก้ไขตามข้อมูลในปฏิทิน`}
+        description={pendingUpdate.proposal.changes
+          .map(c => `${c.label}: ${c.from || '(ว่าง)'} → ${c.to.length > 80 ? c.to.slice(0, 80) + '…' : c.to}`)
+          .join('\n')}
+        confirmText="อัปเดตใบงาน"
+        onClose={() => setPendingUpdate(null)}
+        onConfirm={applyWorklogUpdate}
+      />
+      </div>
+    )}
     </ModalPortal>
   );
 }

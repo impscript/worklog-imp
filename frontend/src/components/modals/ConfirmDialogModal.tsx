@@ -89,7 +89,7 @@ export const ConfirmDialogModal: React.FC<ConfirmDialogModalProps> = ({
               {message}
             </p>
             {description && (
-              <p className="text-xs text-theme-text-muted leading-relaxed pt-1">
+              <p className="text-xs text-theme-text-muted leading-relaxed pt-1 whitespace-pre-line">
                 {description}
               </p>
             )}
