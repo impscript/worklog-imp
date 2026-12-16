@@ -1,6 +1,5 @@
 export const DEFAULT_WORK_START_TIME = '08:00';
 export const DEFAULT_WORK_END_TIME = '17:00';
-export const NEXT_WORKLOG_GAP_MINUTES = 5;
 
 interface WorklogTimeEntry {
   start_time?: string | null;
@@ -56,8 +55,8 @@ export function getNextDefaultTimeRange(entries: WorklogTimeEntry[]): { startTim
     return { startTime: DEFAULT_WORK_START_TIME, endTime: DEFAULT_WORK_END_TIME };
   }
 
-  // Keep the suggested entry inside the selected work date at the end-of-day boundary.
-  const nextStartMinutes = Math.min(latestEndMinutes + NEXT_WORKLOG_GAP_MINUTES, (24 * 60) - 1);
+  // The next entry starts exactly when the latest one ends (no gap), kept inside the selected work date.
+  const nextStartMinutes = Math.min(latestEndMinutes, (24 * 60) - 1);
   const defaultEndMinutes = parseTimeToMinutes(DEFAULT_WORK_END_TIME) || 0;
   const nextEndMinutes = nextStartMinutes < defaultEndMinutes
     ? defaultEndMinutes
