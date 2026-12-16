@@ -1,7 +1,7 @@
 import { useState, useMemo, useEffect, useCallback, Fragment } from 'react';
 import { X, Clock, Sparkles, RefreshCw, CheckCircle2, Search, Layers, ChevronDown, AlertTriangle } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
-import { googleCalendar, parseStructuredEventBlock, type StructuredEventBlock } from '../../lib/google-calendar';
+import { googleCalendar, syncWorklogToGCal, parseStructuredEventBlock, type StructuredEventBlock } from '../../lib/google-calendar';
 import { useNotification } from '../../context/NotificationContext';
 import { cn } from '../../lib/utils';
 import ModalPortal from './ModalPortal';
@@ -447,7 +447,7 @@ export default function RecoverGCalModal({
   const [isImporting, setIsImporting] = useState(false);
   const [pendingUpdate, setPendingUpdate] = useState<{ event: RecoverableEvent; proposal: UpdateProposal } | null>(null);
   const [appliedUpdateIds, setAppliedUpdateIds] = useState<string[]>([]);
-  const [importProgress, setImportProgress] = useState<{ current: number; total: number } | null>(null);
+  const [importProgress, setImportProgress] = useState<{ current: number; total: number; phase: 'import' | 'sync' } | null>(null);
 
   // ── Target Mapping Dropdown States ───────────────────────────────────────
   const [selectedHolding, setSelectedHolding] = useState('');
@@ -1146,6 +1146,41 @@ export default function RecoverGCalModal({
     showToast(`ใช้ค่านี้กับ ${targets.length} แถวที่เลือกแล้ว`, 'success');
   };
 
+  // After a save, write the worklog back to the Google Calendar event it came from so both sides hold the same data
+  // (title and description are rewritten in the app's own format). Needs "Google Calendar sync" turned on in the profile.
+  const syncWorklogsBackToCalendar = async (
+    worklogIds: string[],
+    onProgress?: (done: number) => void
+  ): Promise<{ synced: number; failed: number; syncOff: boolean }> => {
+    if (worklogIds.length === 0 || !sessionUser?.id) return { synced: 0, failed: 0, syncOff: false };
+    if (!(await googleCalendar.isSyncEnabled(sessionUser.id))) return { synced: 0, failed: 0, syncOff: true };
+    let synced = 0;
+    let failed = 0;
+    // One at a time: keeps well under the Calendar API rate limit and lets a failure not stop the rest.
+    for (const id of worklogIds) {
+      const ok = await syncWorklogToGCal(id, 'update');
+      if (ok) synced += 1;
+      else failed += 1;
+      onProgress?.(synced + failed);
+    }
+    return { synced, failed, syncOff: false };
+  };
+
+  const reportCalendarSync = (r: { synced: number; failed: number; syncOff: boolean }, skippedAllDay = 0) => {
+    if (r.syncOff) {
+      showToast('บันทึกแล้ว แต่ยังไม่ได้อัปเดตกลับไปที่ Google Calendar เพราะยังไม่ได้เปิดการซิงก์ในโปรไฟล์', 'warning');
+      return;
+    }
+    if (r.failed > 0) {
+      showToast(`อัปเดตกลับไปที่ Google Calendar ${r.synced} รายการ, ไม่สำเร็จ ${r.failed} รายการ (ใบงานบันทึกในระบบแล้ว)`, 'warning');
+    } else if (r.synced > 0) {
+      showToast(`อัปเดตกลับไปที่ Google Calendar แล้ว ${r.synced} รายการ`, 'success');
+    }
+    if (skippedAllDay > 0) {
+      showToast(`ไม่ได้อัปเดต ${skippedAllDay} รายการที่เป็น event ทั้งวันกลับไปที่ปฏิทิน`, 'info');
+    }
+  };
+
   // Overwrites a stored worklog with the calendar values, only after the person confirmed it in the dialog.
   const applyWorklogUpdate = async () => {
     if (!pendingUpdate) return;
@@ -1159,6 +1194,8 @@ export default function RecoverGCalModal({
     }
     setAppliedUpdateIds(prev => [...prev, event.id]);
     showToast('อัปเดตใบงานจากปฏิทินเรียบร้อยแล้ว', 'success');
+    if (event.isAllDay) reportCalendarSync({ synced: 0, failed: 0, syncOff: false }, 1);
+    else reportCalendarSync(await syncWorklogsBackToCalendar([proposal.worklogId]));
     onRecoverySuccess();
   };
 
@@ -1195,7 +1232,7 @@ export default function RecoverGCalModal({
     }
 
     setIsImporting(true);
-    setImportProgress({ current: 0, total: newItems.length });
+    setImportProgress({ current: 0, total: newItems.length, phase: 'import' });
 
     try {
       const activeWs = workspaceId || sessionUser.activeWorkspaceId || sessionUser.active_workspace_id;
@@ -1249,19 +1286,35 @@ export default function RecoverGCalModal({
 
       const BATCH_SIZE = 50;
       let totalSuccess = 0;
+      const insertedIds: string[] = [];
+      let allDaySkipped = 0;
 
       for (let i = 0; i < inserts.length; i += BATCH_SIZE) {
         const chunk = inserts.slice(i, i + BATCH_SIZE);
-        const { error } = await supabase.from('col_worklog').insert(chunk);
+        const { data: saved, error } = await supabase.from('col_worklog').insert(chunk).select('id, break_time');
         if (error) {
           throw new Error(`Batch ${Math.floor(i / BATCH_SIZE) + 1} ล้มเหลว (${error.message})`);
         }
+        // break_time carries the all-day flag. An all-day event can feed several worklogs and has no time slot,
+        // so it is left as written on the calendar instead of being rewritten as a timed event.
+        for (const row of saved ?? []) {
+          if (row.break_time) allDaySkipped += 1;
+          else insertedIds.push(row.id);
+        }
         totalSuccess += chunk.length;
-        setImportProgress({ current: totalSuccess, total: inserts.length });
+        setImportProgress({ current: totalSuccess, total: inserts.length, phase: 'import' });
       }
+
+      // Write the saved worklogs back to the calendar events they came from.
+      setImportProgress({ current: 0, total: insertedIds.length, phase: 'sync' });
+      const syncResult = await syncWorklogsBackToCalendar(
+        insertedIds,
+        done => setImportProgress({ current: done, total: insertedIds.length, phase: 'sync' })
+      );
 
       const skippedNote = existingItems.length > 0 ? ` (ข้าม ${existingItems.length} รายการที่มีอยู่ในระบบแล้ว)` : '';
       showToast(`กู้คืนใบงานสำเร็จจำนวน ${totalSuccess} รายการเข้าสู่ระบบเรียบร้อยแล้ว!${skippedNote}`, 'success');
+      reportCalendarSync(syncResult, allDaySkipped);
       onRecoverySuccess();
       onClose();
     } catch (err: unknown) {
@@ -1836,7 +1889,7 @@ export default function RecoverGCalModal({
             {importProgress ? (
               <span className="flex items-center gap-2 font-bold text-indigo-500">
                 <RefreshCw size={13} className="animate-spin" />
-                กำลังนำเข้า {importProgress.current} จาก {importProgress.total} รายการ...
+                {importProgress.phase === 'sync' ? 'กำลังอัปเดตกลับไปที่ Google Calendar' : 'กำลังนำเข้า'} {importProgress.current} จาก {importProgress.total} รายการ...
               </span>
             ) : (
               <span>
