@@ -139,8 +139,8 @@ const StatRow: React.FC<{
   </button>
 );
 
-// Compact vertical tile: icon badge, value/percent, label, thin bar underneath —
-// sized to sit 4-across in one row and match the Usage Status table's height.
+// Vertical tile: icon badge, value/percent, label, bar underneath. It stretches to fill its grid cell, so the four
+// tiles (a 2x2 block on wide screens, one row of four on narrower ones) use the whole Portfolio card.
 // Clickable to drill the Gantt/Kanban list below into just this category; the
 // on-track/at-risk or scope breakdown that used to print inline now shows as a
 // hover tooltip instead, since a single row leaves no room for a second line.
@@ -162,19 +162,19 @@ const MiniStatTile: React.FC<{
       type="button"
       onClick={onClick}
       title={hint}
-      className={`flex flex-col items-center text-center gap-0.5 rounded-lg py-1.5 px-1 transition-colors cursor-pointer hover:bg-black/[0.03] dark:hover:bg-white/[0.05] ${
+      className={`h-full min-h-[84px] flex flex-col items-center justify-center text-center gap-1.5 rounded-xl bg-slate-50 dark:bg-white/[0.04] py-3 px-2 transition-colors cursor-pointer hover:bg-slate-100 dark:hover:bg-white/[0.08] ${
         active ? activeClass : ''
       }`}
     >
-      <span className="flex items-center gap-1">
-        <span className={`w-5 h-5 rounded-full flex items-center justify-center text-white shrink-0 ${iconBgClass}`}>{icon}</span>
-        <span className="text-[12px] font-bold text-theme-text tabular-nums leading-none">
+      <span className="flex items-center gap-2">
+        <span className={`w-8 h-8 rounded-full flex items-center justify-center text-white shrink-0 ${iconBgClass}`}>{icon}</span>
+        <span className="text-[26px] font-bold text-theme-text tabular-nums leading-none">
           {value}
-          <span className="text-[8px] font-normal text-theme-text-muted ml-0.5">{pct}%</span>
+          <span className="text-[11px] font-normal text-theme-text-muted ml-1">{pct}%</span>
         </span>
       </span>
-      <span className="text-[8.5px] text-theme-text-muted leading-tight truncate max-w-full">{label}</span>
-      <div className="w-full h-1 rounded-full bg-black/5 dark:bg-white/10 overflow-hidden">
+      <span className="text-[11px] text-theme-text-muted leading-tight truncate max-w-full">{label}</span>
+      <div className="w-full h-1.5 rounded-full bg-black/5 dark:bg-white/10 overflow-hidden">
         <div className={`h-full rounded-full ${barColorClass}`} style={{ width: `${pct}%` }} />
       </div>
     </button>
@@ -316,9 +316,9 @@ export const ExecutiveSummaryKPIs: React.FC<ExecutiveSummaryKPIsProps> = ({
             </SectionBadge>
           </div>
 
-          <div className="flex-1 content-center rounded-xl bg-white dark:bg-white/[0.06] px-2 py-3.5 grid grid-cols-4 gap-1 divide-x divide-black/[0.05] dark:divide-white/[0.08]">
+          <div className="flex-1 rounded-xl bg-white dark:bg-white/[0.06] p-2 grid grid-cols-4 xl:grid-cols-2 xl:grid-rows-2 gap-2">
             <MiniStatTile
-              icon={<PlayCircle size={12} strokeWidth={2.5} />}
+              icon={<PlayCircle size={16} strokeWidth={2.5} />}
               iconBgClass="bg-emerald-500"
               label={t('gantt.kpi.inProgress')}
               value={inProgressCount}
@@ -330,7 +330,7 @@ export const ExecutiveSummaryKPIs: React.FC<ExecutiveSummaryKPIsProps> = ({
               onClick={() => toggleStatus('in_progress')}
             />
             <MiniStatTile
-              icon={<CheckCircle2 size={12} strokeWidth={2.5} />}
+              icon={<CheckCircle2 size={16} strokeWidth={2.5} />}
               iconBgClass="bg-blue-500"
               label={t('gantt.kpi.completed')}
               value={completedCount}
@@ -341,7 +341,7 @@ export const ExecutiveSummaryKPIs: React.FC<ExecutiveSummaryKPIsProps> = ({
               onClick={() => toggleStatus('completed')}
             />
             <MiniStatTile
-              icon={<PlusCircle size={12} strokeWidth={2.5} />}
+              icon={<PlusCircle size={16} strokeWidth={2.5} />}
               iconBgClass="bg-violet-500"
               label={t('gantt.kpi.addOnProjects')}
               value={addOnCount}
@@ -352,7 +352,7 @@ export const ExecutiveSummaryKPIs: React.FC<ExecutiveSummaryKPIsProps> = ({
               onClick={() => toggleTypes(ADD_ON_TYPES)}
             />
             <MiniStatTile
-              icon={<Rocket size={12} strokeWidth={2.5} />}
+              icon={<Rocket size={16} strokeWidth={2.5} />}
               iconBgClass="bg-amber-500"
               label={t('gantt.kpi.mainProjects')}
               value={projectCount}
