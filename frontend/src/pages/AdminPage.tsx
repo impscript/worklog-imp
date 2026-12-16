@@ -1073,6 +1073,35 @@ export default function AdminPage() {
     );
   };
 
+  // Export the Project Types shown in the table (current search / status filter) to CSV
+  const handleExportProjectTypes = () => {
+    const rows = getFilteredData();
+    if (rows.length === 0) {
+      showToast('ไม่มีข้อมูลเพื่อส่งออก / No records to export', 'warning');
+      return;
+    }
+    const headers = ['id', 'type_name', 'color', 'is_active', 'workspace_id'];
+    const csvContent = [
+      headers.join(','),
+      ...rows.map(row =>
+        headers.map(h => {
+          const raw = h === 'is_active' ? (row.is_active !== false) : row[h];
+          return `"${String(raw ?? '').replace(/"/g, '""')}"`;
+        }).join(',')
+      )
+    ].join('\n');
+    const blob = new Blob([new Uint8Array([0xEF, 0xBB, 0xBF]), csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.setAttribute('href', url);
+    link.setAttribute('download', `project_types_${new Date().toISOString().split('T')[0]}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+    showToast(`ส่งออก Project Types สำเร็จ (${rows.length} รายการ)`, 'success');
+  };
+
   // Open modal for Create/Edit
   const openModal = (row: any = null) => {
     setIsHolidayDropdownOpen(false);
@@ -1783,6 +1812,17 @@ export default function AdminPage() {
                       onChange={handleImportCSV} 
                     />
                   </>
+                )}
+                {activeTab === 'project_type' && (
+                  <button
+                    type="button"
+                    onClick={handleExportProjectTypes}
+                    className="inline-flex items-center gap-1.5 h-10 shrink-0 whitespace-nowrap bg-theme-surface border border-theme-border hover:bg-theme-surface-secondary text-theme-text-secondary hover:text-theme-text px-3 rounded-xl font-bold transition-all active:scale-95 text-sm shadow-sm"
+                    title="Export Project Types to CSV"
+                  >
+                    <Download size={16} className="text-indigo-400" />
+                    <span>Export</span>
+                  </button>
                 )}
                 <button 
                   onClick={() => openModal()}
