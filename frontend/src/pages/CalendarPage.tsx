@@ -2004,24 +2004,32 @@ ${task.description}` : task.title;
                       <button
                         onClick={openCleanSyncRange}
                         disabled={isSyncing}
-                        className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl border text-[11px] font-bold bg-rose-500/10 border-rose-500/30 text-rose-400 hover:bg-rose-500/20 shrink-0 cursor-pointer"
+                        title="ส่งใบงานใน Worklog ไปอัปเดตที่ Google Calendar"
+                        className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl border text-[11px] font-bold bg-sky-500/10 border-sky-500/30 text-sky-400 hover:bg-sky-500/20 shrink-0 cursor-pointer"
                       >
                         <svg className={cn("w-3 h-3", isSyncing ? 'animate-spin' : '')} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
                         </svg>
-                        <span>ล้างและซิงค์ใหม่</span>
+                        <span className="flex flex-col items-start leading-tight">
+                          <span>Resync</span>
+                          <span className="text-[9px] font-semibold opacity-75">Worklog → Google</span>
+                        </span>
                       </button>
                     )}
 
                     <button
                       onClick={handleRecoverLogs}
                       disabled={isSyncing}
+                      title="ดึงข้อมูลจาก Google Calendar มาที่ Worklog"
                       className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl border text-[11px] font-bold bg-emerald-500/10 border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/20 shrink-0 cursor-pointer"
                     >
                       <svg className={cn("w-3 h-3", isSyncing ? 'animate-spin' : '')} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
                       </svg>
-                      <span>กู้คืนจาก GCal</span>
+                      <span className="flex flex-col items-start leading-tight">
+                        <span>Resync</span>
+                        <span className="text-[9px] font-semibold opacity-75">Google → Worklog</span>
+                      </span>
                     </button>
                   </div>
                 )}
@@ -2050,6 +2058,9 @@ ${task.description}` : task.title;
             </div>
             <p className="text-[10px] text-theme-text-muted mt-1.5 truncate font-mono">
               {syncProgress.status}
+            </p>
+            <p className="text-[10px] text-theme-text-secondary mt-1">
+              กำลังส่งใบงานจาก Worklog ไปอัปเดตที่ Google Calendar: ปรับ event เดิมให้ตรงกับใบงาน สร้าง event ที่ยังไม่มี และลบเฉพาะ event ซ้ำ
             </p>
           </div>
         )}
@@ -2414,13 +2425,16 @@ ${task.description}` : task.title;
         <ModalPortal>
           <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-in fade-in duration-200">
             <div className="w-full max-w-md bg-theme-surface-modal border border-theme-border rounded-3xl p-6 shadow-2xl animate-in zoom-in-95 duration-200 relative overflow-hidden">
-              <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-rose-500 via-purple-500 to-indigo-500" />
-              <h3 className="text-base font-black text-theme-text mb-1 tracking-tight">ล้างและซิงค์ใหม่ตามช่วงวันที่</h3>
-              <p className="text-[11px] text-theme-text-secondary mb-4 leading-relaxed">
-                เลือกช่วงวันที่ที่ต้องการ ระบบจะอัปเดต event เดิมบน Google Calendar ให้ตรงกับใบงานในระบบ
-                โดยคง event เดิมไว้ (ไม่ลบแล้วสร้างใหม่) และลบเฉพาะ event ที่ซ้ำของใบงานเดียวกัน
-                รายการอื่นใน Google จะไม่ถูกแตะ
+              <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-sky-500 via-blue-500 to-indigo-500" />
+              <h3 className="text-base font-black text-theme-text mb-1 tracking-tight">Resync ใหม่ตามช่วงวันที่</h3>
+              <p className="text-[11px] text-theme-text-secondary mb-1.5 leading-relaxed">
+                ส่งใบงานจาก <span className="font-bold text-theme-text">Worklog → Google Calendar</span> ตามช่วงวันที่ที่เลือก
               </p>
+              <ul className="text-[11px] text-theme-text-secondary mb-4 leading-relaxed list-disc pl-4 space-y-0.5">
+                <li>อัปเดต event เดิมบน Google Calendar ให้ตรงกับใบงานในระบบ (ไม่ลบแล้วสร้างใหม่)</li>
+                <li>สร้าง event ใหม่ให้ใบงานที่ยังไม่มีบน Google Calendar</li>
+                <li>ลบเฉพาะ event ที่ซ้ำของใบงานเดียวกัน รายการอื่นใน Google จะไม่ถูกแตะ</li>
+              </ul>
 
               <div className="flex flex-wrap gap-1.5 mb-3">
                 {([
@@ -2481,9 +2495,9 @@ ${task.description}` : task.title;
                       <button
                         disabled={Boolean(error)}
                         onClick={() => runCleanSync(start, end)}
-                        className="flex-1 py-2.5 bg-rose-500 hover:bg-rose-600 text-white text-xs font-black rounded-xl transition-all active:scale-[0.98] shadow-lg shadow-rose-500/10 cursor-pointer disabled:opacity-40 disabled:pointer-events-none"
+                        className="flex-1 py-2.5 bg-sky-500 hover:bg-sky-600 text-white text-xs font-black rounded-xl transition-all active:scale-[0.98] shadow-lg shadow-sky-500/10 cursor-pointer disabled:opacity-40 disabled:pointer-events-none"
                       >
-                        ล้างและซิงค์ใหม่
+                        Resync
                       </button>
                     </div>
                   </>

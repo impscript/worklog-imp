@@ -1346,14 +1346,11 @@ export default function RecoverGCalModal({
             <div>
               <h2 className="text-base sm:text-lg font-black text-theme-text flex items-center gap-2">
                 <span>กู้คืนใบงานจาก Google Calendar</span>
-                <span className="px-2 py-0.5 text-[10px] font-bold rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-500 uppercase tracking-wide">
-                  Smart Month Sync
-                </span>
               </h2>
               <p className="text-xs text-theme-text-secondary mt-0.5">
                 {scannedRange
                   ? <>ช่วง <span className="font-bold text-theme-text">{scannedRange.start} ถึง {scannedRange.end}</span> • สแกนพบ {events.length} รายการ ({missingCount} ยังไม่เคยนำเข้า)</>
-                  : <>ประจำเดือน <span className="font-bold text-theme-text">{monthLabel}</span> • เลือกช่วงวันที่ที่ต้องการดึงก่อน</>}
+                  : <>ดึงใบงานจาก <span className="font-bold text-theme-text">Google Calendar → Worklog</span> ตามช่วงวันที่ที่เลือก • นำเข้าเฉพาะรายการที่ยังไม่มีในระบบ แล้วอัปเดตกลับไปที่ Google Calendar ให้ตรงกัน</>}
               </p>
             </div>
           </div>
@@ -1593,7 +1590,7 @@ export default function RecoverGCalModal({
                   2. รายการนัดหมายที่ตรวจพบบนปฏิทิน ({selectedEventIds.length} จาก {events.length} รายการที่เลือก)
                 </h3>
                 <p className="text-[11px] text-theme-text-secondary mt-0.5">
-                  แต่ละแถวเลือก Type / Project / Module / Action ของตัวเองได้ (แถวที่ระบบตรวจพบ Pattern จะเติมให้อัตโนมัติ)
+                  กดปุ่มรีเฟรชด้านขวาเพื่อให้แน่ใจว่าใบงานที่ดึงถูกอัพเดตล่าสุด
                 </p>
               </div>
 
