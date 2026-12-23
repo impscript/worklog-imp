@@ -1073,19 +1073,33 @@ export default function AdminPage() {
     );
   };
 
-  // Export the Project Types shown in the table (current search / status filter) to CSV
-  const handleExportProjectTypes = () => {
+  // Export the Project Types / Actions shown in the table (current search / status filter) to CSV
+  const simpleExport = activeTab === 'project_type'
+    ? { label: 'Project Types', file: 'project_types', headers: ['id', 'type_name', 'color', 'is_active', 'workspace_id'] }
+    : activeTab === 'action'
+      ? { label: 'Actions', file: 'actions', headers: ['id', 'action_category', 'action_name', 'is_active', 'workspace'] }
+      : null;
+
+  const handleExportSimpleTable = () => {
+    if (!simpleExport) return;
     const rows = getFilteredData();
     if (rows.length === 0) {
       showToast('ไม่มีข้อมูลเพื่อส่งออก / No records to export', 'warning');
       return;
     }
-    const headers = ['id', 'type_name', 'color', 'is_active', 'workspace_id'];
+    const { headers } = simpleExport;
     const csvContent = [
       headers.join(','),
       ...rows.map(row =>
         headers.map(h => {
-          const raw = h === 'is_active' ? (row.is_active !== false) : row[h];
+          // "workspace" is the readable scope shown in the table rather than the internal id
+          const raw = h === 'is_active'
+            ? (row.is_active !== false)
+            : h === 'workspace'
+              ? (row.workspace_id
+                ? (workspaceNames[row.workspace_id] || (session?.activeWorkspaceId === row.workspace_id ? (session?.workspaceInviteCode || session?.workspaceName) : '') || row.workspace_id)
+                : 'Global')
+              : row[h];
           return `"${String(raw ?? '').replace(/"/g, '""')}"`;
         }).join(',')
       )
@@ -1094,12 +1108,12 @@ export default function AdminPage() {
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.setAttribute('href', url);
-    link.setAttribute('download', `project_types_${new Date().toISOString().split('T')[0]}.csv`);
+    link.setAttribute('download', `${simpleExport.file}_${new Date().toISOString().split('T')[0]}.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
     URL.revokeObjectURL(url);
-    showToast(`ส่งออก Project Types สำเร็จ (${rows.length} รายการ)`, 'success');
+    showToast(`ส่งออก ${simpleExport.label} สำเร็จ (${rows.length} รายการ)`, 'success');
   };
 
   // Open modal for Create/Edit
@@ -1813,12 +1827,12 @@ export default function AdminPage() {
                     />
                   </>
                 )}
-                {activeTab === 'project_type' && (
+                {simpleExport && (
                   <button
                     type="button"
-                    onClick={handleExportProjectTypes}
+                    onClick={handleExportSimpleTable}
                     className="inline-flex items-center gap-1.5 h-10 shrink-0 whitespace-nowrap bg-theme-surface border border-theme-border hover:bg-theme-surface-secondary text-theme-text-secondary hover:text-theme-text px-3 rounded-xl font-bold transition-all active:scale-95 text-sm shadow-sm"
-                    title="Export Project Types to CSV"
+                    title={`Export ${simpleExport.label} to CSV`}
                   >
                     <Download size={16} className="text-indigo-400" />
                     <span>Export</span>
