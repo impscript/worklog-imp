@@ -277,7 +277,7 @@ export const ExecutiveSummaryKPIs: React.FC<ExecutiveSummaryKPIsProps> = ({
                 className="text-[10px] font-medium text-theme-text-muted -ml-1"
                 title={t('gantt.kpi.modulesHint')}
               >
-                (+{moduleCount} {t('gantt.kpi.modulesUnit')})
+                ({moduleCount} {t('gantt.kpi.modulesUnit')})
               </span>
             )}
 
@@ -307,7 +307,7 @@ export const ExecutiveSummaryKPIs: React.FC<ExecutiveSummaryKPIsProps> = ({
 
             {onHoldCount > 0 && (
               <span className="text-[10.5px] font-semibold px-2 py-0.5 rounded-full bg-lime-200/70 text-lime-800 dark:bg-lime-400/15 dark:text-lime-300">
-                +{onHoldCount} {t('gantt.kpi.onHold')}
+                {onHoldCount} {t('gantt.kpi.onHold')}
               </span>
             )}
 
