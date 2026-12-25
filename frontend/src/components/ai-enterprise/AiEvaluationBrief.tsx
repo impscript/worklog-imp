@@ -31,7 +31,7 @@ const SUPERVISOR_STATUS: Record<string, { label: string; tone: string }> = {
 };
 
 const DECISION: Record<string, { label: string; tone: string }> = {
-  approve_sandbox: { label: 'อนุมัติสิทธิ์ทดลองใช้ 90 วัน', tone: 'text-emerald-700 dark:text-emerald-300' },
+  approve_sandbox: { label: 'อนุมัติสิทธิ์ทดลองใช้ 30 วัน', tone: 'text-emerald-700 dark:text-emerald-300' },
   waiting_list: { label: 'อยู่ในรายชื่อรอ', tone: 'text-amber-700 dark:text-amber-300' },
   revision_needed: { label: 'ส่งกลับปรับแก้', tone: 'text-rose-600 dark:text-rose-400' },
   reject: { label: 'ไม่อนุมัติ', tone: 'text-rose-600 dark:text-rose-400' },

@@ -240,7 +240,7 @@ export default function AiEnterprisePage() {
   const [formAllowPartialAllocation, setFormAllowPartialAllocation] = useState(false);
   // Tasks the requester wants AI to help with; the first one is owned by the requester (lead).
   const [formTasks, setFormTasks] = useState<AiUseCase[]>(() => [emptyUseCase(sessionLeadKey)]);
-  const [formContractMonths, setFormContractMonths] = useState(3);
+  const [formContractMonths, setFormContractMonths] = useState(1);
   const [formAiJd, setFormAiJd] = useState('');
   const [formExpectedBenefits, setFormExpectedBenefits] = useState('');
   const [formSupervisor, setFormSupervisor] = useState<AiSupervisor | null>(null);
@@ -1765,7 +1765,7 @@ export default function AiEnterprisePage() {
                   </span>
                   <span className="text-xs text-amber-500 font-semibold">
                     {effectivePerspective === 'my_impact'
-                      ? (myMetrics.activeRequest?.status === 'approved_sandbox' ? '• Sandbox 90 วัน' : '• ยังไม่มีคำขอ')
+                      ? (myMetrics.activeRequest?.status === 'approved_sandbox' ? '• Sandbox 30 วัน' : '• ยังไม่มีคำขอ')
                       : effectivePerspective === 'department'
                         ? `(จาก ${deptMetrics.approvedCount} โครงการ)`
                         : '/ 20 Seats (Seed Pool)'}
@@ -1776,7 +1776,7 @@ export default function AiEnterprisePage() {
                     ? (myMetrics.activeRequest?.title || 'ยังไม่มีโครงการที่บันทึก')
                     : effectivePerspective === 'department'
                       ? `โควตารวมเฉพาะฝ่าย ${sessionUser?.department || 'ของฉัน'}`
-                      : `Sandbox 90 วัน • อนุมัติแล้ว ${metrics.approvedCount} โครงการ`}
+                      : `Sandbox 30 วัน • อนุมัติแล้ว ${metrics.approvedCount} โครงการ`}
                 </p>
                 <div className="absolute bottom-0 left-0 right-0 h-1 bg-gradient-to-r from-amber-500 to-orange-400" />
               </div>
@@ -1919,7 +1919,7 @@ export default function AiEnterprisePage() {
                         <span className="text-xs font-bold text-theme-text">3. จัดสรรสิทธิ์ & IT SSO</span>
                       </div>
                       <p className="text-[11px] text-theme-text-muted mt-2">
-                        ออกบัญชี Claude Team Premium / Seed Pool ทดลอง 90 วัน
+                        ออกบัญชี Claude Team Premium / Seed Pool ทดลอง 30 วัน
                       </p>
                       <span className="inline-block mt-2 text-[10px] font-bold text-emerald-600 dark:text-emerald-400">
                         {myMetrics.activeRequest?.status === 'approved_sandbox' ? 'เปิดใช้งานพร้อมแล้ว' : 'รอดำเนินการ'}
@@ -2122,7 +2122,7 @@ export default function AiEnterprisePage() {
                               <div className="sm:text-right shrink-0 mt-2 sm:mt-0 flex sm:flex-col items-center sm:items-end justify-between gap-1.5">
                                 {req.status === 'approved_sandbox' ? (
                                   <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-600 border border-emerald-500/20">
-                                    ✓ อนุมัติ Sandbox (90 วัน)
+                                    ✓ อนุมัติ Sandbox (30 วัน)
                                   </span>
                                 ) : req.status === 'pending_review' ? (
                                   <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-indigo-500/10 text-indigo-600 border border-indigo-500/20">
@@ -2438,7 +2438,7 @@ export default function AiEnterprisePage() {
                           className="py-1.5 px-2.5 rounded-lg text-xs bg-theme-surface border border-theme-border/80 text-theme-text focus:outline-none focus:border-indigo-500 cursor-pointer shadow-2xs font-medium"
                         >
                           <option value="ALL">ทุกสถานะ</option>
-                          <option value="approved_sandbox">✓ อนุมัติ Sandbox (90 วัน)</option>
+                          <option value="approved_sandbox">✓ อนุมัติ Sandbox (30 วัน)</option>
                           <option value="pending_review">⏱️ รอพิจารณา (Pending)</option>
                           <option value="waiting_list">⏳ รอคิว (Waiting List)</option>
                           <option value="rejected">✕ ส่งกลับปรับปรุง</option>
@@ -2557,7 +2557,7 @@ export default function AiEnterprisePage() {
                                           <span>อนุมัติ Sandbox</span>
                                         </span>
                                         <span className="text-[10px] text-theme-text-muted mt-1 whitespace-nowrap font-medium">
-                                          ระยะเวลา 90 วัน
+                                          ระยะเวลา 30 วัน
                                         </span>
                                       </>
                                     ) : req.status === 'waiting_list' ? (
@@ -2650,7 +2650,7 @@ export default function AiEnterprisePage() {
                                       <span>อนุมัติ Sandbox</span>
                                     </span>
                                     <div className="text-[9.5px] text-theme-text-muted mt-0.5 font-medium">
-                                      ระยะเวลา 90 วัน
+                                      ระยะเวลา 30 วัน
                                     </div>
                                   </>
                                 ) : req.status === 'waiting_list' ? (
@@ -2994,8 +2994,8 @@ export default function AiEnterprisePage() {
                           onChange={(e) => setFormContractMonths(Number(e.target.value))}
                           className="w-full text-xs py-2 px-3 rounded-lg bg-theme-surface-secondary border border-theme-border text-theme-text focus:outline-none focus:border-indigo-500"
                         >
-                          <option value={1}>1 เดือน (ทดลองใช้งานระยะสั้น)</option>
-                          <option value={3}>3 เดือน (รอบ Sandbox 90 วัน - แนะนำ)</option>
+                          <option value={1}>1 เดือน (รอบ Sandbox 30 วัน - แนะนำ)</option>
+                          <option value={3}>3 เดือน (โครงการระยะสั้น)</option>
                           <option value={6}>6 เดือน (โครงการระยะกลาง)</option>
                           <option value={12}>12 เดือน (ประจำปี)</option>
                         </select>
@@ -3189,7 +3189,7 @@ export default function AiEnterprisePage() {
                     การพิจารณาคำขอและประเมินความคุ้มค่า
                   </h2>
                   <p className="text-xs text-theme-text-muted mt-1">
-                    คณะกรรมการพิจารณาคำขอตามเกณฑ์มาตรฐาน 4 ด้าน เพื่ออนุมัติสิทธิ์ทดลองใช้ 90 วัน หรือจัดเข้ารายชื่อรอ
+                    คณะกรรมการพิจารณาคำขอตามเกณฑ์มาตรฐาน 4 ด้าน เพื่ออนุมัติสิทธิ์ทดลองใช้ 30 วัน หรือจัดเข้ารายชื่อรอ
                   </p>
                 </div>
 
@@ -3338,7 +3338,7 @@ export default function AiEnterprisePage() {
                       onChange={(e) => setEvalDecision(e.target.value as 'approve_sandbox' | 'waiting_list' | 'revision_needed' | 'reject')}
                       className="w-full text-xs py-2 px-3 rounded-lg bg-theme-surface border border-theme-border text-theme-text focus:outline-none focus:border-indigo-500 font-bold"
                     >
-                      <option value="approve_sandbox">✓ อนุมัติสิทธิ์เข้า Sandbox (90 วัน)</option>
+                      <option value="approve_sandbox">✓ อนุมัติสิทธิ์เข้า Sandbox (30 วัน)</option>
                       <option value="waiting_list">⏳ ผ่านเกณฑ์แต่โควตาเต็ม (Waiting List)</option>
                       <option value="revision_needed">📝 ส่งกลับเพื่อปรับแก้ข้อเสนอ</option>
                       <option value="reject">✕ ไม่อนุมัติคำขอ</option>
@@ -3381,19 +3381,28 @@ export default function AiEnterprisePage() {
         {activeTab === 'governance' && (
           <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 animate-fade-in space-y-6">
             <div className="bg-theme-surface border border-theme-border/80 rounded-2xl shadow-sm p-6 sm:p-8 space-y-8">
-              <div className="border-b border-theme-border/60 pb-5">
-                <div className="flex items-center gap-2">
-                  <span className="px-2.5 py-0.5 rounded text-[10px] font-mono font-bold bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
-                    SOP: WI-PI-AI-001
-                  </span>
-                  <span className="text-xs text-theme-text-muted">Enterprise AI Work Instruction</span>
+              <div className="border-b border-theme-border/60 pb-5 flex flex-wrap items-start justify-between gap-4">
+                <div>
+                  <div className="flex items-center gap-2">
+                    <span className="px-2.5 py-0.5 rounded text-[10px] font-mono font-bold bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
+                      DRAFT: WI-PI-AI-001
+                    </span>
+                    <span className="text-xs text-theme-text-muted">Enterprise AI Work Instruction</span>
+                  </div>
+                  <h2 className="text-lg font-bold text-theme-text mt-2">
+                    (ร่าง) ระเบียบปฏิบัติและแนวทางกำกับดูแลการใช้งาน AI ในองค์กร
+                  </h2>
+                  <p className="text-xs text-theme-text-muted mt-1">
+                    คู่มือมาตรฐานความปลอดภัย การจัดสรรสิทธิ์ โครงสร้างคณะกรรมการ AI CoE และการปฏิบัติตามกฎหมาย PDPA
+                  </p>
                 </div>
-                <h2 className="text-lg font-bold text-theme-text mt-2">
-                  ระเบียบปฏิบัติและแนวทางกำกับดูแลการใช้งาน AI ในองค์กร
-                </h2>
-                <p className="text-xs text-theme-text-muted mt-1">
-                  คู่มือมาตรฐานความปลอดภัย การจัดสรรสิทธิ์ และการปฏิบัติตามกฎหมายคุ้มครองข้อมูลส่วนบุคคล (PDPA)
-                </p>
+                <Link
+                  to="/ai-policy"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-500/30 text-xs font-semibold transition-colors shrink-0"
+                >
+                  <BookOpen size={14} />
+                  <span>เปิดฉบับเต็ม / พิมพ์ PDF</span>
+                </Link>
               </div>
 
               {/* Lifecycle: request → CoE review → use → monthly report */}

@@ -6,6 +6,7 @@ import {
   Check,
   Coins,
   ExternalLink,
+  FileText,
   Layers,
   Printer,
   Search,
@@ -415,9 +416,13 @@ export default function AiProposalLandingPage() {
                   />
 
                   <div className="relative flex items-center justify-between gap-2">
-                    <span className="px-2.5 py-1 rounded-full bg-[#081C4A]/70 backdrop-blur-md border border-white/15 text-[11px] font-semibold text-sky-100">
-                      WI-PI-AI-001
-                    </span>
+                    <Link
+                      to="/ai-policy"
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#081C4A]/80 hover:bg-[#081C4A] backdrop-blur-md border border-white/25 text-[11px] font-semibold text-sky-100 transition-colors"
+                    >
+                      <FileText size={12} />
+                      <span>ร่าง WI-PI-AI-001</span>
+                    </Link>
                     <span className="px-2.5 py-1 rounded-full bg-emerald-500/20 backdrop-blur-md border border-emerald-300/35 text-[11px] font-semibold text-emerald-100">
                       Zero Data Training
                     </span>
@@ -710,7 +715,13 @@ export default function AiProposalLandingPage() {
 
       <footer className="border-t border-slate-200 bg-slate-50 py-6 text-xs text-slate-500">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 flex flex-wrap items-center justify-between gap-3">
-          <span>ผู้เสนอ: ทีม Process Improvement · อ้างอิงระเบียบปฏิบัติ WI-PI-AI-001</span>
+          <span className="inline-flex flex-wrap items-center gap-2">
+            <span>ผู้เสนอ: ทีม Process Improvement</span>
+            <span>·</span>
+            <Link to="/ai-policy" className="text-blue-700 hover:underline font-semibold">
+              เปิดอ่าน (ร่าง) ระเบียบปฏิบัติ WI-PI-AI-001
+            </Link>
+          </span>
           <span>{activePlan.footerPricingNote}</span>
         </div>
       </footer>

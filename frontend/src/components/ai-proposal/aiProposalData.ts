@@ -174,7 +174,7 @@ export const PROPOSAL_PLANS: Record<ProposalPlanId, ProposalPlanConfig> = {
       {
         topic: 'ระยะทดลองและการวัดผล',
         glh: 'ทดลอง 1 เดือน วัดผลผ่าน Google Calendar (Before/After)',
-        ours: 'ทดลอง 90 วัน ดึงวันและชั่วโมงจริงจาก Daily Worklog พร้อมระบบตรวจสิทธิ์ว่าง >30 วัน',
+        ours: 'ทดลอง 30 วัน (ต่อรอบได้ทีละ 30 วัน) ดึงวันและชั่วโมงจริงจาก Daily Worklog พร้อมระบบตรวจสิทธิ์ว่าง >30 วัน',
         advantage: 'ตัดปัญหา Ghost Seat และคำนวณ ROI เป็นบาทได้รายฝ่าย',
       },
       {
@@ -189,7 +189,7 @@ export const PROPOSAL_PLANS: Record<ProposalPlanId, ProposalPlanConfig> = {
     approvalItems: [
       {
         no: 1,
-        title: 'อนุมัติกรอบแนวทางและระเบียบ WI-PI-AI-001',
+        title: 'อนุมัติกรอบแนวทางและ (ร่าง) ระเบียบ WI-PI-AI-001',
         detail: 'รับรองขั้นตอนขอใช้ การให้คะแนน CoE (ผ่าน ≥ 70) และกติกาหมุนเวียนสิทธิ์เมื่อไม่ใช้งานเกิน 30 วัน',
       },
       {
@@ -215,7 +215,7 @@ export const PROPOSAL_PLANS: Record<ProposalPlanId, ProposalPlanConfig> = {
     emailApprovalReplyText: `เรียน ทีม Process Improvement และคณะทำงาน AI Enterprise Hub
 
 รับทราบและอนุมัติโครงการ AI Enterprise Hub สำหรับปี 2027 (แผน A: Claude Team + OpenRouter) ครอบคลุมทั้ง 11 ฝ่ายงาน Corporate RE&LO ตามที่เสนอทั้ง 4 ข้อ:
-1. อนุมัติกรอบแนวทางการใช้งานและประกาศใช้ระเบียบ WI-PI-AI-001
+1. อนุมัติกรอบแนวทางการใช้งานและ (ร่าง) แนวทางปฏิบัติภายใน WI-PI-AI-001 (แนบมาพร้อมกัน สามารถปรับปรุงได้ตามความเหมาะสม)
 2. อนุมัติเพดานงบประมาณโมเดล 2 ชั้น: Claude Team เพดานสูงสุด 20 ที่นั่ง (Standard 17 / Premium 3 กรอบสูงสุด 268,800 บาท/ปี โดยทยอยเปิดจ่ายตามจริง) + เครดิต AI Chat กลาง $200/เดือน (84,000 บาท/ปี) รวมเพดานสูงสุด 352,800 บาท/ปี (วางบิลรายปี)
 3. เห็นชอบการจัดตั้งคณะกรรมการ AI CoE (ฝ่าย Process Improvement รวมทีม DIT/IT และฝ่าย HR) เพื่อพิจารณาคำขอรอบวันที่ 15
 4. ให้ดำเนินการปรับระบบยืนยันของหัวหน้าสายงานและขั้นตอนตรวจบิลรายเดือนให้พร้อมก่อนเปิดใช้งานใน Q1/2027
@@ -295,14 +295,14 @@ export const PROPOSAL_PLANS: Record<ProposalPlanId, ProposalPlanConfig> = {
       {
         topic: 'ขั้นตอน CoE และการวัดผล ROI',
         glh: 'E-Memo + ทดลอง 1 เดือนผ่าน Google Calendar',
-        ours: 'พอร์ทัล AI Enterprise Hub + เกณฑ์ CoE 100 คะแนน (ผ่าน ≥ 70) + ทดลอง 90 วันดึงผลจาก Daily Worklog',
+        ours: 'พอร์ทัล AI Enterprise Hub + เกณฑ์ CoE 100 คะแนน (ผ่าน ≥ 70) + ทดลอง 30 วันดึงผลจาก Daily Worklog',
         advantage: 'วัดผลได้จริงทั้ง 2 ค่ายและหมุนเวียนสิทธิ์ว่าง >30 วันได้ทันที',
       },
       {
         topic: 'การบริหารจัดการ 2 Admin Console',
         glh: 'ดูแลเฉพาะ Claude Admin',
         ours: 'IT/PI ดูแล Admin Console ของทั้ง Claude และ ChatGPT ผ่านทะเบียนสิทธิ์กลางใน Worklog Newgen',
-        advantage: 'รวมการติดตามอายุสิทธิ์ 90 วันและ Ghost Seat ไว้ในระบบเดียว ไม่ตกหล่น',
+        advantage: 'รวมการติดตามอายุสิทธิ์ 30 วันและ Ghost Seat ไว้ในระบบเดียว ไม่ตกหล่น',
       },
     ],
     departmentBannerNote:
@@ -310,7 +310,7 @@ export const PROPOSAL_PLANS: Record<ProposalPlanId, ProposalPlanConfig> = {
     approvalItems: [
       {
         no: 1,
-        title: 'อนุมัติกรอบแนวทาง 2 ค่ายหลัก และระเบียบ WI-PI-AI-001',
+        title: 'อนุมัติกรอบแนวทาง 2 ค่ายหลัก และ (ร่าง) ระเบียบ WI-PI-AI-001',
         detail: 'อนุญาตให้แต่ละฝ่ายเลือกใช้ Claude Team หรือ ChatGPT Business ได้ตามลักษณะงาน ภายใต้เกณฑ์ CoE (ผ่าน ≥ 70) และกติกาตรวจสิทธิ์ว่าง > 30 วัน',
       },
       {
@@ -336,7 +336,7 @@ export const PROPOSAL_PLANS: Record<ProposalPlanId, ProposalPlanConfig> = {
     emailApprovalReplyText: `เรียน ทีม Process Improvement และคณะทำงาน AI Enterprise Hub
 
 รับทราบและอนุมัติโครงการ AI Enterprise Hub สำหรับปี 2027 (แผน B: Claude Team + ChatGPT Business + OpenRouter งบประหยัด) ครอบคลุมทั้ง 11 ฝ่ายงาน Corporate RE&LO ตามที่เสนอทั้ง 4 ข้อ:
-1. อนุมัติกรอบแนวทางการใช้งานแบบเปิดกว้าง 2 ค่าย (Claude Team / ChatGPT Business) ตามระเบียบ WI-PI-AI-001
+1. อนุมัติกรอบแนวทางการใช้งานแบบเปิดกว้าง 2 ค่าย (Claude Team / ChatGPT Business) และ (ร่าง) ระเบียบปฏิบัติ WI-PI-AI-001
 2. อนุมัติเพดานงบประมาณโมเดล 2 ชั้น: สิทธิ์ระดับทีมไม่เกิน 20 ที่นั่ง (17 Std + 3 Prem = 22,400 บาท/เดือน โดยทยอยเปิดจ่ายตามจริง) + เครดิต AI Chat กลางงบประหยัด $75/เดือน (กรอบ $50–$100/ด. เน้นโมเดลคุ้มค่า Gemini/DeepSeek/GLM/MiniMax ≈ 31,500 บาท/ปี) รวมเพดานตั้งต้น 300,300 บาท/ปี (วางบิลรายปี)
 3. เห็นชอบการจัดตั้งคณะกรรมการ AI CoE (ฝ่าย Process Improvement รวมทีม DIT/IT และฝ่าย HR) เพื่อพิจารณาคำขอรอบวันที่ 15
 4. ให้ดำเนินการปรับระบบเลือกค่ายและตั้งค่าโมเดลประหยัดในหน้า AI Chat ให้พร้อมก่อนเปิดใช้งานใน Q1/2027
@@ -422,7 +422,7 @@ export const PROPOSAL_PLANS: Record<ProposalPlanId, ProposalPlanConfig> = {
       {
         topic: 'ระยะทดลองและการวัดผล',
         glh: 'ทดลอง 1 เดือน วัดผลผ่าน Google Calendar',
-        ours: 'ทดลอง 90 วัน วัดชั่วโมงจริงจาก Daily Worklog และดึงสิทธิ์คืนหากไม่ใช้งาน > 30 วัน',
+        ours: 'ทดลอง 30 วัน (ต่อรอบได้ทีละ 30 วัน) วัดชั่วโมงจริงจาก Daily Worklog และดึงสิทธิ์คืนหากไม่ใช้งาน > 30 วัน',
         advantage: 'มั่นใจได้ว่าทุกบาทที่จ่ายไปเกิดการใช้งานจริง 100%',
       },
     ],
@@ -431,7 +431,7 @@ export const PROPOSAL_PLANS: Record<ProposalPlanId, ProposalPlanConfig> = {
     approvalItems: [
       {
         no: 1,
-        title: 'อนุมัติกรอบแนวทาง 2 ค่ายหลัก และระเบียบ WI-PI-AI-001',
+        title: 'อนุมัติกรอบแนวทาง 2 ค่ายหลัก และ (ร่าง) ระเบียบ WI-PI-AI-001',
         detail: 'เปิดให้ฝ่ายงานเลือกใช้ Claude Team หรือ ChatGPT Business ตามความเหมาะสม ภายใต้เกณฑ์ CoE (ผ่าน ≥ 70) และกติกาตรวจสิทธิ์ว่าง > 30 วัน',
       },
       {
@@ -457,7 +457,7 @@ export const PROPOSAL_PLANS: Record<ProposalPlanId, ProposalPlanConfig> = {
     emailApprovalReplyText: `เรียน ทีม Process Improvement และคณะทำงาน AI Enterprise Hub
 
 รับทราบและอนุมัติโครงการ AI Enterprise Hub สำหรับปี 2027 (แผน C: Claude Team + ChatGPT Business เท่านั้น) ครอบคลุมทั้ง 11 ฝ่ายงาน Corporate RE&LO ตามที่เสนอทั้ง 4 ข้อ:
-1. อนุมัติกรอบแนวทางการใช้งานแบบเปิดกว้าง 2 ค่าย (Claude Team / ChatGPT Business) ตามระเบียบ WI-PI-AI-001
+1. อนุมัติกรอบแนวทางการใช้งานแบบเปิดกว้าง 2 ค่าย (Claude Team / ChatGPT Business) และ (ร่าง) ระเบียบปฏิบัติ WI-PI-AI-001
 2. อนุมัติเพดานงบประมาณเฉพาะสิทธิ์ระดับทีมไม่เกิน 20 ที่นั่ง (17 Std + 3 Prem = 22,400 บาท/เดือน หรือ 268,800 บาท/ปี โดยทยอยเปิดจ่ายตามจริง) และงดตั้งงบ Web UI OpenRouter กลาง
 3. เห็นชอบการจัดตั้งคณะกรรมการ AI CoE (ฝ่าย Process Improvement รวมทีม DIT/IT และฝ่าย HR) เพื่อพิจารณาคำขอรอบวันที่ 15
 4. ให้ดำเนินการปรับระบบเลือกค่ายและกติกาตรวจบิลทั้ง 2 ค่ายให้พร้อมก่อนเปิดใช้งานใน Q1/2027
@@ -505,7 +505,7 @@ export const LIFECYCLE_STAGES: LifecycleStage[] = [
       'คณะกรรมการคัดกรองคำขอเดือนละครั้งตามรอบวางบิล เพื่อให้สิทธิ์ที่จำกัดไปอยู่กับงานที่พร้อมและวัดผลได้จริง',
     bullets: [
       'ประเมินจาก 4 ด้าน: ความคุ้มค่า (35), ความชัดเจนของปัญหา (25), ความพร้อมข้อมูล (20), ความปลอดภัย PDPA (20)',
-      'คะแนน 70 ขึ้นไปจึงได้รับอนุมัติเข้าใช้งานช่วงทดลอง 90 วัน',
+      'คะแนน 70 ขึ้นไปจึงได้รับอนุมัติเข้าใช้งานช่วงทดลอง 30 วัน (ต่อรอบได้ทีละ 30 วันเมื่อใช้งานจริง)',
       'หากโควตาเต็ม 20 ที่นั่ง คำขอที่ผ่านเกณฑ์จะถูกจัดเข้าคิวรอ (Waiting List)',
     ],
   },
@@ -514,12 +514,12 @@ export const LIFECYCLE_STAGES: LifecycleStage[] = [
     id: 'execution',
     title: 'ออกบัญชี',
     shortDesc: 'ผู้ดูแลออกบัญชี และเริ่มนับอายุสิทธิ์',
-    badge: 'ทดลอง 90 วัน',
+    badge: 'ทดลอง 30 วัน',
     owner: 'ผู้ดูแลระบบ (IT / Admin) และผู้ได้รับสิทธิ์',
     summary:
       'ผู้ดูแลบันทึกทะเบียนบัญชีในระบบและเชิญเข้า Workspace องค์กร ตั้งแต่วันที่ออกบัญชี ระบบจะสร้างโครงการใน Daily Worklog เพื่อใช้วัดผลจริง',
     bullets: [
-      '1 บัญชีต่อ 1 พนักงาน ใช้ได้ทั้งคอมพิวเตอร์และมือถือ แต่ห้ามแชร์รหัสผ่าน',
+      '1 บัญชีต่อ 1 พนักงาน (ใช้ได้ไม่เกิน 3 อุปกรณ์ของตนเอง) และห้ามแชร์รหัสผ่านให้บุคคลอื่น',
       'บันทึกชั่วโมงที่ประหยัดได้และงานที่ทำร่วมกับ AI ลง Daily Worklog',
       'ผู้ใช้งานต้องตรวจทานความถูกต้องของผลลัพธ์จาก AI ก่อนส่งมอบงานทุกครั้ง',
     ],
@@ -638,7 +638,7 @@ export const ROADMAP_2027 = [
     items: [
       'ประกาศใช้ระเบียบ WI-PI-AI-001 และแต่งตั้งคณะกรรมการ AI CoE',
       'พัฒนาปุ่มให้หัวหน้าสายงานกดยืนยันคำขอในระบบ และตั้งค่างบประมาณปรับได้',
-      'เปิดรับคำขอรอบแรกครบทั้ง 11 ฝ่ายงาน Corporate RE&LO ในรอบทดลอง 90 วัน',
+      'เปิดรับคำขอรอบแรกครบทั้ง 11 ฝ่ายงาน Corporate RE&LO ในรอบทดลอง 30 วัน',
     ],
   },
   {

@@ -306,7 +306,7 @@ export default function AiDepartmentPresetMatcher({
                         <span className="text-2xl font-black text-theme-text tabular-nums leading-none">{selectedPreset.recommendedSeats}</span>
                         <span className="text-xs text-theme-text-muted">ที่นั่ง</span>
                       </dd>
-                      <dd className="text-[11px] text-theme-text-muted mt-1">ทดลอง 1-3 เดือน</dd>
+                      <dd className="text-[11px] text-theme-text-muted mt-1">ทดลอง 30 วัน (ต่อรอบได้)</dd>
                     </div>
                     <div className="p-4">
                       <dt className="text-[11px] font-semibold text-theme-text-muted">ต้นทุนโดยประมาณ</dt>

@@ -13,7 +13,7 @@ export const STATUS_META: Record<AiRequestStatus, { label: string; hint: string;
   },
   approved_sandbox: {
     label: 'อนุมัติแล้ว',
-    hint: 'ใช้งานได้ในรอบ Sandbox 90 วัน อย่าลืมส่งรายงานผลงานรายเดือน',
+    hint: 'ใช้งานได้ในรอบ Sandbox 30 วัน อย่าลืมส่งรายงานผลงานรายเดือน',
     badge: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30',
     Icon: CheckCircle2,
   },
@@ -40,7 +40,7 @@ export const STATUS_META: Record<AiRequestStatus, { label: string; hint: string;
 export const STATUS_ORDER: AiRequestStatus[] = ['pending_review', 'approved_sandbox', 'waiting_list', 'rejected', 'completed'];
 
 export const DECISION_LABEL: Record<AiEvaluation['decision'], string> = {
-  approve_sandbox: 'อนุมัติ (Sandbox 90 วัน)',
+  approve_sandbox: 'อนุมัติ (Sandbox 30 วัน)',
   waiting_list: 'ขึ้นคิวรอ',
   revision_needed: 'ส่งกลับให้แก้ไข',
   reject: 'ไม่อนุมัติ',

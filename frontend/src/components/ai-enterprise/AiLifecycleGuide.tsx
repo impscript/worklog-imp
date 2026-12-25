@@ -23,7 +23,7 @@ const RUBRIC = [
 
 const FACTS: Partial<Record<LifecycleStepId, { label: string; value: string }[]>> = {
   execution: [
-    { label: 'ระยะสัญญา', value: 'Sandbox 1–3 เดือน (รอบมาตรฐาน 90 วัน ในกลุ่ม Seed Pool)' },
+    { label: 'ระยะสัญญา', value: 'Sandbox 30 วัน (ต่อสิทธิ์ได้รอบละ 30 วัน เมื่อใช้งานจริง)' },
     { label: 'ที่ต้องบันทึก', value: 'ชั่วโมงที่ประหยัดได้จริงและภารกิจที่ทำร่วมกับ AI ใน Daily Worklog' },
     { label: 'หลักการ', value: 'ตรวจผลลัพธ์จาก AI ทุกครั้งก่อนส่งมอบงาน (Human-in-the-loop)' },
   ],
