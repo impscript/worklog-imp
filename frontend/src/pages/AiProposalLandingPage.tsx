@@ -25,9 +25,15 @@ import ProposalComparisonTabs from '../components/ai-proposal/ProposalComparison
 import ProposalDecisionSection from '../components/ai-proposal/ProposalDecisionSection';
 import ProposalDepartmentExplorer from '../components/ai-proposal/ProposalDepartmentExplorer';
 import ProposalLifecycleInteractive from '../components/ai-proposal/ProposalLifecycleInteractive';
+import ProposalMonitorWalkthrough from '../components/ai-proposal/ProposalMonitorWalkthrough';
 import {
+  INITIAL_LAUNCH_BREAKDOWN,
   PROPOSAL_PLANS,
   PROPOSAL_PLAN_ORDER,
+  RELO_HEADCOUNT_GROUPS,
+  RELO_TOTAL_FIELD,
+  RELO_TOTAL_HEADCOUNT,
+  RELO_TOTAL_OFFICE,
   ROADMAP_2027,
   TRUST_PILLARS,
   type ProposalPlanId,
@@ -49,7 +55,7 @@ const TRUST_ICONS = {
 
 function parsePlanId(raw: string | null): ProposalPlanId {
   if (raw === 'a' || raw === 'b' || raw === 'c') return raw;
-  return 'a';
+  return 'b';
 }
 
 function SectionHeading({
@@ -257,6 +263,17 @@ export default function AiProposalLandingPage() {
                           >
                             {p.code}
                           </span>
+                          {p.recommended && (
+                            <span
+                              className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                                selected
+                                  ? 'bg-emerald-600 text-white'
+                                  : 'bg-emerald-400/25 text-emerald-100 border border-emerald-300/40'
+                              }`}
+                            >
+                              แนะนำ
+                            </span>
+                          )}
                           {/* Brand Logo Marks */}
                           <span className="inline-flex items-center gap-1">
                             <span
@@ -495,19 +512,125 @@ export default function AiProposalLandingPage() {
           </div>
         </section>
 
-        {/* 4. 11 TARGET DEPARTMENTS EXPLORER */}
-        <section id="departments" className="max-w-6xl mx-auto px-4 sm:px-6 py-16 sm:py-20 scroll-mt-20">
-          <SectionHeading
-            title="กลุ่มงานเป้าหมาย 11 ฝ่ายงาน (Corporate RE&LO · 199 คน)"
-            subtitle="อ้างอิงโครงสร้าง Summary Manpower 2026 รวมรอบทดลองเดิมปี 2026 ที่หมดอายุแล้วเข้ามาในชุด 20 ที่นั่งนี้อย่างครบถ้วน"
-            rightSlot={<PlanSwitcherPills planId={planId} onSelectPlan={selectPlan} />}
-          />
-          <ProposalDepartmentExplorer planId={planId} />
+        {/* 4. RE&LO GROUP HEADCOUNT + INITIAL 3 SEATS + 11 CORE DEPARTMENTS */}
+        <section id="departments" className="max-w-6xl mx-auto px-4 sm:px-6 py-16 sm:py-20 scroll-mt-20 space-y-10">
+          <div>
+            <SectionHeading
+              title={`ภาพรวมกำลังคนกลุ่ม RE&LO (${RELO_TOTAL_HEADCOUNT} คน) & การเปิดใช้ระยะแรก`}
+              subtitle="อ้างอิงตารางกำลังคนล่าสุดจาก HR แยกกลุ่มระดับสำนักงาน (Lv.1–6) กับหน้างาน/ช่าง (Lv.7–9) พร้อมแผนเปิดใช้งานจริง 3 ที่นั่งแรกบนเพดาน 20 License"
+              pill="Pilot Pool ทั้งกลุ่ม"
+              rightSlot={<PlanSwitcherPills planId={planId} onSelectPlan={selectPlan} />}
+            />
+
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+              {/* RE&LO Headcount Table */}
+              <div className="lg:col-span-7 rounded-2xl bg-white border border-slate-200 shadow-xs overflow-hidden flex flex-col">
+                <div className="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="text-sm font-bold text-slate-900">
+                    จำนวนพนักงานแยกกลุ่มธุรกิจ (ตาราง HR ล่าสุด)
+                  </h3>
+                  <span className="text-xs font-bold text-blue-700 tabular-nums">
+                    Office {RELO_TOTAL_OFFICE} · หน้างาน {RELO_TOTAL_FIELD}
+                  </span>
+                </div>
+                <div className="overflow-x-auto flex-1">
+                  <table className="w-full text-left border-collapse text-xs">
+                    <thead>
+                      <tr className="bg-slate-50/70 text-slate-600 border-b border-slate-200">
+                        <th className="py-2 px-4 font-bold">BU / กลุ่มงาน</th>
+                        <th className="py-2 px-3 font-bold text-right">รวม</th>
+                        <th className="py-2 px-3 font-bold text-right text-blue-700">Lv.1–6 (Office)</th>
+                        <th className="py-2 px-3 font-bold text-right text-slate-500">Lv.7–9 (หน้างาน)</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {RELO_HEADCOUNT_GROUPS.map((g) => (
+                        <tr key={g.key} className="hover:bg-blue-50/30">
+                          <td className="py-2.5 px-4 font-medium text-slate-800">{g.label}</td>
+                          <td className="py-2.5 px-3 text-right font-bold text-slate-900 tabular-nums">{g.total}</td>
+                          <td className="py-2.5 px-3 text-right font-semibold text-blue-700 tabular-nums">{g.officeLv1to6}</td>
+                          <td className="py-2.5 px-3 text-right text-slate-500 tabular-nums">{g.fieldLv7to9}</td>
+                        </tr>
+                      ))}
+                      <tr className="bg-blue-50/60 font-bold text-slate-900 border-t border-blue-200">
+                        <td className="py-2.5 px-4">รวมกลุ่ม RE&amp;LO (ตามตาราง HR)</td>
+                        <td className="py-2.5 px-3 text-right tabular-nums">{RELO_TOTAL_HEADCOUNT}</td>
+                        <td className="py-2.5 px-3 text-right text-blue-800 tabular-nums">{RELO_TOTAL_OFFICE}</td>
+                        <td className="py-2.5 px-3 text-right text-slate-600 tabular-nums">{RELO_TOTAL_FIELD}</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+                <p className="px-4 py-2.5 bg-slate-50 border-t border-slate-200 text-[11px] text-slate-500 leading-relaxed">
+                  *หมายเหตุข้อมูล HR: Residential ในตารางรวมได้ 74 คน (อยู่ระหว่างยืนยันกับตัวเลข 77), Others ยังไม่รวม Other_Maiton 22 คน และ Marine Logistics Back Office อีก ~80 คน (รอยืนยันการนับซ้ำกับ Corporate LO&amp;RE)
+                </p>
+              </div>
+
+              {/* Initial Launch 3 Seats Card */}
+              <div className="lg:col-span-5 rounded-2xl bg-gradient-to-br from-[#081C4A] to-[#1542AA] text-white p-5 sm:p-6 shadow-md flex flex-col justify-between space-y-5">
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="px-2.5 py-0.5 rounded-full bg-emerald-400/20 border border-emerald-300/40 text-emerald-200 text-[11px] font-bold">
+                      เริ่มใช้จริงระยะแรก
+                    </span>
+                    <span className="text-xs font-semibold text-sky-200 tabular-nums">
+                      3 / 20 ที่นั่ง (26% ของเพดาน)
+                    </span>
+                  </div>
+                  <h3 className="text-lg font-extrabold tracking-tight">
+                    เปิดจริง 3 ที่นั่งแรก · $275/เดือน
+                  </h3>
+                  <p className="text-xs text-blue-100/90 leading-relaxed">
+                    จ่ายจริงเฉพาะทีมที่พร้อมใช้งานก่อนบนแบบวางบิลรายเดือน (เพิ่ม-ลดได้ทุกเดือน) ที่เหลือทยอยเปิดผ่านเกณฑ์ AI CoE
+                  </p>
+
+                  <div className="divide-y divide-white/12 rounded-xl bg-white/8 border border-white/15 overflow-hidden">
+                    {INITIAL_LAUNCH_BREAKDOWN.map((row) => (
+                      <div key={row.unit} className="px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs">
+                        <div>
+                          <p className="font-bold text-white">{row.unit}</p>
+                          <p className="text-[11px] text-sky-200">
+                            {row.std > 0 ? `Standard × ${row.std}` : `Premium × ${row.prem}`}
+                          </p>
+                        </div>
+                        <div className="text-right tabular-nums">
+                          <p className="font-bold text-white">${row.monthlyUsd}/ด.</p>
+                          <p className="text-[11px] text-blue-100">{row.monthlyThb.toLocaleString('th-TH')} บ./ด.</p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="pt-3 border-t border-white/20 flex items-baseline justify-between text-xs tabular-nums">
+                  <span className="text-sky-200">รวมช่วงเริ่มต้น (วางบิลรายเดือน)</span>
+                  <span className="text-base font-extrabold text-white">9,625 บาท/เดือน</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <SectionHeading
+              title="ตัวอย่างการจัดสรรในกลุ่ม Corporate LO&RE + PO (11 ฝ่ายงาน)"
+              subtitle="รายละเอียดลักษณะงานเดิมและเป้าหมายเวลาที่ลดได้ต่อฝ่าย (ปรับ DIT เป็น 1 ที่นั่ง Premium แล้ว รวม 19 ที่นั่งตัวอย่าง บนกรอบเพดาน 20 License)"
+            />
+            <ProposalDepartmentExplorer planId={planId} />
+          </div>
         </section>
 
         {/* 5. GOVERNANCE: 4-STAGE LIFECYCLE + 3 TRUST PILLARS + 3Ts + TRIAL EXIT RULES */}
         <section id="governance" className="bg-[#F3F8FF] border-y border-blue-100/80 py-16 sm:py-20 scroll-mt-20">
           <div className="max-w-6xl mx-auto px-4 sm:px-6 space-y-16">
+            <div id="monitor" className="scroll-mt-20">
+              <SectionHeading
+                title="แนวทางการบริหารและ Monitor 2 ระบบ"
+                subtitle="แยกการควบคุมชัดเจนระหว่างระบบของเรา (AI Enterprise Hub) และหลังบ้านผู้ให้บริการ (Claude Team / ChatGPT Business Admin Console)"
+                pill="ตัวอย่างการทำงานจริง"
+              />
+              <ProposalMonitorWalkthrough />
+            </div>
+
             <div id="lifecycle" className="scroll-mt-20">
               <SectionHeading
                 title="เส้นทาง 4 ขั้นตอน"
@@ -653,7 +776,7 @@ export default function AiProposalLandingPage() {
               </div>
 
               <div className="grid grid-cols-12 gap-2 mt-3 text-xs text-slate-600">
-                <div className="col-span-3 font-medium">ประกาศ WI-PI-AI-001 &amp; เปิด 20 ที่นั่ง</div>
+                <div className="col-span-3 font-medium">สื่อสาร WI-PI-AI-001 &amp; เปิด 3 ที่นั่งแรก</div>
                 <div className="col-span-6 text-center font-medium">
                   วัดผลรายเดือน · หมุนเวียนสิทธิ์ · ทบทวนขยายเป็น 35 ที่นั่ง
                 </div>

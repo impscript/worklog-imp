@@ -479,8 +479,8 @@ export const DEPARTMENT_AI_PRESETS: DepartmentAiPreset[] = [
     deptNameEn: 'Digital Innovation Technology',
     colorTheme: 'cyan',
     iconName: 'Code2',
-    headcountActual: 5,
-    headcountOc: 5,
+    headcountActual: 4,
+    headcountOc: 4,
     expiredPilotNote: 'เคยได้รับอนุมัติ Pilot: Enterprise AI Portal (OpenRouter) เมื่อ ก.ค. 2026 (หมดอายุแล้ว) จึงรวมเป็นแกนหลักในแผนปี 2027 ชุดนี้',
     workCharacteristics: [
       'พัฒนาเว็บพอร์ทัลและแอปพลิเคชันภายในองค์กร (TypeScript, React, SQL, Backend APIs)',
@@ -493,11 +493,11 @@ export const DEPARTMENT_AI_PRESETS: DepartmentAiPreset[] = [
     secondaryModel: 'Claude Haiku (งานคอมเมนต์โค้ดและคำถามเร็ว)',
     licensingType: 'Subscription (Claude Team Premium)',
     estimatedCostPerSeat: '$100 - $125 / คน / เดือน (โควตาสูงกว่า Standard 5 เท่า)',
-    recommendedSeats: 2,
+    recommendedSeats: 1,
     whyThisFits:
       'งานพัฒนาซอฟต์แวร์และ Claude Code CLI ใช้ Token สูงมากต่อรอบ 5 ชั่วโมง หากใช้ Standard จะติดลิมิตภายในไม่กี่คำสั่ง Premium จึงจำเป็นเพื่อให้พัฒนาได้ต่อเนื่องในบัญชีเดียว',
     deviceAndSharingRule:
-      'จัดสรร 2 ที่นั่ง Premium สำหรับทีมวิศวกรหลัก เพื่อพัฒนาและดูแลระบบ Worklog รวมถึงเครื่องมือ AI กลางให้ทุกฝ่ายในองค์กร',
+      'จัดสรรเริ่มต้น 1 ที่นั่ง Premium สำหรับแกนหลักทีมวิศวกร เพื่อพัฒนาและดูแลระบบ Worklog รวมถึงเครื่องมือ AI กลางให้ทุกฝ่ายในองค์กร (1 บัญชี = 1 พนักงาน ใช้ได้ไม่เกิน 3 อุปกรณ์ของตนเอง)',
     zdrAndPrivacyNote:
       'Zero Data Training ป้องกัน Source Code รั่วไหล และห้ามใส่ API Keys, Passwords หรือ Connection Strings ลงใน Prompt เด็ดขาด',
     proTricks: [
@@ -510,7 +510,7 @@ export const DEPARTMENT_AI_PRESETS: DepartmentAiPreset[] = [
       title: 'วิศวกรซอฟต์แวร์และนวัตกรรมดิจิทัล (DIT Engineering Co-pilot)',
       aiJd: 'ช่วยเขียนโค้ด Full-stack ดีบั๊กระบบที่ซับซ้อน เขียนชุดทดสอบอัตโนมัติ และรีวิวความปลอดภัยสถาปัตยกรรมระบบผ่าน Claude Code',
       asIsProcess:
-        'ทีมพัฒนามีเพียง 5 คนแต่ต้องดูแลและสร้างระบบงานให้ทั้งองค์กร งานเขียนโค้ด ทดสอบ และแก้บั๊กใช้เวลาประมาณ 35 ชม./สัปดาห์',
+        'ทีมพัฒนามี 4 คนแต่ต้องดูแลและสร้างระบบงานให้ทั้งองค์กร งานเขียนโค้ด ทดสอบ และแก้บั๊กใช้เวลาประมาณ 35 ชม./สัปดาห์',
       workFrequency: 'daily',
       asIsHours: 35,
       targetHoursSaved: 16,
@@ -520,7 +520,7 @@ export const DEPARTMENT_AI_PRESETS: DepartmentAiPreset[] = [
         'ตรวจสอบความปลอดภัยโค้ดและจัดทำเอกสารสถาปัตยกรรมระบบ',
       ],
       expectedBenefits: 'เพิ่มความเร็วในการส่งมอบฟีเจอร์และแก้ปัญหาทางเทคนิคให้กับทุกฝ่ายด้วยทีมขนาดเล็กได้อย่างคุ้มค่า',
-      recommendedSeats: 2,
+      recommendedSeats: 1,
     },
   },
   {

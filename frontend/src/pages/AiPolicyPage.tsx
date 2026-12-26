@@ -202,7 +202,7 @@ export default function AiPolicyPage() {
               แนวทางปฏิบัติการใช้งานปัญญาประดิษฐ์ (AI) ภายในองค์กร
             </h1>
             <p className="text-sm sm:text-base text-blue-100 mt-2 print:text-slate-600">
-              Internal AI Usage Guideline (Living Document) · โครงการ AI Enterprise Hub ประจำปี 2027 (Corporate RE&amp;LO 11 ฝ่ายงาน)
+              Internal AI Usage Guideline (Living Document) · โครงการ AI Enterprise Hub ประจำปี 2027 (กลุ่ม RE&amp;LO)
             </p>
 
             {/* Metadata Grid */}
@@ -259,8 +259,8 @@ export default function AiPolicyPage() {
               </h2>
               <p>
                 เอกสารฉบับนี้จัดทำขึ้นเพื่อเป็นกรอบกติกากลางในการใช้งานเครื่องมือ AI ระดับองค์กรภายใต้โครงการ{' '}
-                <strong>AI Enterprise Hub ปี 2027</strong> โดยเสนอขออนุมัติให้มีผลบังคับใช้กับพนักงานทุกตำแหน่งใน{' '}
-                <strong>11 ฝ่ายงาน Corporate RE&amp;LO (รวม 199 คน)</strong> ทั้งผู้ใช้งาน AI Chat กลางและผู้ได้รับจัดสรรสิทธิ์ระดับทีม (Claude Team / ChatGPT Business)
+                <strong>AI Enterprise Hub ปี 2027</strong> เพื่อเป็นแนวทางปฏิบัติกลางสำหรับพนักงานใน{' '}
+                <strong>กลุ่มธุรกิจ RE&amp;LO</strong> (เริ่มจากทีม Pilot 3 ที่นั่งแรกบนเพดาน 20 License และเปิดรับคำขอจากทุก BU ผ่านเกณฑ์ AI CoE) ทั้งผู้ใช้งาน AI Chat กลางและผู้ได้รับสิทธิ์ระดับทีม (Claude Team / ChatGPT Business)
               </p>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
                 <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5">

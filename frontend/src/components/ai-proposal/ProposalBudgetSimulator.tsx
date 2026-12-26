@@ -26,6 +26,15 @@ const OPENROUTER_TIERS = [
 
 const PRESETS = [
   {
+    id: 'launch3',
+    label: 'เริ่มใช้จริงงวดแรก (3 ที่นั่ง · $275/ด.)',
+    claudeStd: 1,
+    claudePrem: 2,
+    gptStd: 0,
+    gptPrem: 0,
+    openRouterUsd: 0,
+  },
+  {
     id: 'glh',
     label: 'เทียบโมเดล GLH (Claude Prem ล้วน 10 ที่นั่ง)',
     claudeStd: 0,
@@ -59,7 +68,7 @@ export default function ProposalBudgetSimulator({
   const [gptStdSeats, setGptStdSeats] = useState<number>(plan.defaults.chatgptStandardSeats);
   const [gptPremSeats, setGptPremSeats] = useState<number>(plan.defaults.chatgptPremiumSeats);
   const [openRouterUsd, setOpenRouterUsd] = useState<number>(plan.defaults.openRouterMonthlyUsd);
-  const [billing, setBilling] = useState<BillingCycle>('annual');
+  const [billing, setBilling] = useState<BillingCycle>('monthly');
 
   const calc = useMemo(() => {
     const claudeSeats = claudeStdSeats + claudePremSeats;
@@ -155,7 +164,7 @@ export default function ProposalBudgetSimulator({
     gptStdSeats !== plan.defaults.chatgptStandardSeats ||
     gptPremSeats !== plan.defaults.chatgptPremiumSeats ||
     openRouterUsd !== plan.defaults.openRouterMonthlyUsd ||
-    billing !== 'annual';
+    billing !== 'monthly';
 
   const chartData = [
     { name: 'งบที่จ่าย/เดือน', value: calc.monthlyThb, fill: '#38BDF8' },
@@ -182,7 +191,7 @@ export default function ProposalBudgetSimulator({
               กรอบงบประมาณปี 2027 และผังที่นั่ง Pilot Pool
             </h2>
             <p className="mt-1 text-xs sm:text-sm text-blue-100/90 max-w-2xl">
-              ทั้ง Claude Team และ ChatGPT Business ใช้โครงสร้างเดียวกัน (Standard $20 / Premium $100 รายปี) ผสมในทีมได้และเริ่มต้นขั้นต่ำ {PROPOSAL_CONSTANTS.teamMinSeats} ที่นั่ง
+              ทั้ง Claude Team และ ChatGPT Business ใช้โครงสร้างเดียวกัน (รายเดือน Std $25 / Prem $125 · รายปี Std $20 / Prem $100) เริ่มต้นขั้นต่ำ {PROPOSAL_CONSTANTS.teamMinSeats} ที่นั่ง และสลับเทียบรายปีได้ทันที
             </p>
           </div>
 
