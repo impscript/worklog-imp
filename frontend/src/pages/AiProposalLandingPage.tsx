@@ -8,6 +8,7 @@ import {
   ExternalLink,
   FileText,
   Layers,
+  PlayCircle,
   Printer,
   Search,
   Shield,
@@ -408,6 +409,13 @@ export default function AiProposalLandingPage() {
                   >
                     <span>เปรียบเทียบและคำนวณงบ</span>
                     <ArrowDown size={16} />
+                  </a>
+                  <a
+                    href="#monitor"
+                    className="inline-flex items-center gap-2 px-4 py-3 rounded-xl bg-sky-400/20 hover:bg-sky-400/30 border border-sky-300/40 text-sky-100 text-sm font-semibold transition-all"
+                  >
+                    <PlayCircle size={16} />
+                    <span>ดู VDO 50 วิ</span>
                   </a>
                   <a
                     href="#approval"

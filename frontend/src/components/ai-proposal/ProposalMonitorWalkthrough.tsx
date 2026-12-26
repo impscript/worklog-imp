@@ -5,7 +5,9 @@ import {
   CheckCircle2,
   ClipboardCheck,
   CreditCard,
+  Download,
   KeyRound,
+  PlayCircle,
   RefreshCw,
   ShieldCheck,
   Users,
@@ -127,7 +129,46 @@ export default function ProposalMonitorWalkthrough() {
   const active = MONITOR_STEPS[stepIdx] ?? MONITOR_STEPS[0];
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
+      {/* Embedded 50s Executive Walkthrough Video */}
+      <div className="rounded-2xl bg-[#071942] border border-blue-900/40 shadow-lg overflow-hidden">
+        <div className="px-5 py-3.5 bg-gradient-to-r from-[#081C4A] to-[#113C9E] border-b border-white/10 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 text-white min-w-0">
+            <span className="w-8 h-8 rounded-lg bg-sky-400/20 border border-sky-300/35 text-sky-200 flex items-center justify-center shrink-0">
+              <PlayCircle size={17} />
+            </span>
+            <div className="min-w-0">
+              <p className="text-xs sm:text-sm font-bold truncate">
+                วิดีโอสรุปการบริหารและ Monitor 2 ระบบ (50 วินาที · Full HD)
+              </p>
+              <p className="text-[11px] text-sky-200/90">
+                ดูจบได้แม้ปิดเสียง · ตั้งแต่คัดกรอง CoE, เปิดจริง 3 ที่นั่ง, ตรวจ Ghost Seat 30 วัน ถึงปิดบิลสิ้นเดือน
+              </p>
+            </div>
+          </div>
+          <a
+            href="/assets/ai-proposal-2027/ai-governance-demo.mp4"
+            download="ai-enterprise-hub-2027-demo.mp4"
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-white/12 hover:bg-white/20 border border-white/20 text-white text-xs font-semibold transition-colors shrink-0 print:hidden"
+          >
+            <Download size={14} />
+            <span>ดาวน์โหลด MP4 (3.5 MB)</span>
+          </a>
+        </div>
+        <div className="bg-black aspect-video w-full">
+          <video
+            controls
+            playsInline
+            preload="metadata"
+            poster="/assets/ai-proposal-2027/ai-governance-demo-poster.jpg"
+            className="w-full h-full object-contain"
+          >
+            <source src="/assets/ai-proposal-2027/ai-governance-demo.mp4" type="video/mp4" />
+            เบราว์เซอร์ของคุณไม่รองรับการเล่นวิดีโอ HTML5 สามารถดาวน์โหลดไฟล์ MP4 ด้านบนเพื่อเปิดดูได้ครับ
+          </video>
+        </div>
+      </div>
+
       {/* Stepper Bar */}
       <div
         role="tablist"
