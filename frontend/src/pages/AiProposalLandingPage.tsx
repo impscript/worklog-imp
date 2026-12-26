@@ -5,6 +5,7 @@ import {
   Calendar,
   Check,
   Coins,
+  Download,
   ExternalLink,
   FileText,
   Layers,
@@ -41,9 +42,10 @@ import {
 } from '../components/ai-proposal/aiProposalData';
 
 const NAV_LINKS = [
+  { href: '#video', label: 'VDO นำเสนอ' },
   { href: '#comparison', label: 'เปรียบเทียบ' },
   { href: '#budget', label: 'งบ & ROI' },
-  { href: '#departments', label: '11 ฝ่ายงาน' },
+  { href: '#departments', label: 'กำลังคน RE&LO' },
   { href: '#governance', label: 'กติกาควบคุม' },
   { href: '#approval', label: 'ขออนุมัติ' },
 ] as const;
@@ -411,11 +413,11 @@ export default function AiProposalLandingPage() {
                     <ArrowDown size={16} />
                   </a>
                   <a
-                    href="#monitor"
+                    href="#video"
                     className="inline-flex items-center gap-2 px-4 py-3 rounded-xl bg-sky-400/20 hover:bg-sky-400/30 border border-sky-300/40 text-sky-100 text-sm font-semibold transition-all"
                   >
                     <PlayCircle size={16} />
-                    <span>ดู VDO 50 วิ</span>
+                    <span>ดู VDO นำเสนอ (2:42 นาที)</span>
                   </a>
                   <a
                     href="#approval"
@@ -498,6 +500,52 @@ export default function AiProposalLandingPage() {
                 {activePlan.roiRange}
               </p>
               <p className="text-xs text-slate-600 mt-1.5">{activePlan.roiDesc}</p>
+            </div>
+          </div>
+        </section>
+
+        {/* 1.5 EXECUTIVE PRESENTATION VIDEO (TOP SECTION FOR QUICK VIEW) */}
+        <section id="video" className="max-w-6xl mx-auto px-4 sm:px-6 pt-12 sm:pt-14 scroll-mt-20">
+          <SectionHeading
+            title="วิดีโอนำเสนอโครงการฉบับเต็ม (2 นาที 42 วิ)"
+            subtitle="มีเสียงบรรยายไทยและซับไตเติล สรุปครบตั้งแต่ภาพรวมกำลังคน RE&LO, เปรียบเทียบ 3 แผน, เริ่ม 3 ที่นั่งแรก, แนวทาง WI-PI-AI-001, การ Monitor 2 ระบบ ถึงปิดรอบบิลสิ้นเดือน"
+            pill="ดูจบใน 3 นาที"
+          />
+          <div className="rounded-2xl bg-[#071942] border border-blue-900/40 shadow-lg overflow-hidden">
+            <div className="px-5 py-3.5 bg-gradient-to-r from-[#081C4A] to-[#113C9E] border-b border-white/10 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5 text-white min-w-0">
+                <span className="w-8 h-8 rounded-lg bg-sky-400/20 border border-sky-300/35 text-sky-200 flex items-center justify-center shrink-0">
+                  <PlayCircle size={17} />
+                </span>
+                <div className="min-w-0">
+                  <p className="text-xs sm:text-sm font-bold truncate">
+                    AI Enterprise Hub 2027 · RE&amp;LO (Full HD 1080p)
+                  </p>
+                  <p className="text-[11px] text-sky-200/90">
+                    เสียงบรรยายไทย (Gemini Leda) · เปิดฟังได้ทั้งบนคอมพิวเตอร์และมือถือ
+                  </p>
+                </div>
+              </div>
+              <a
+                href="/assets/ai-proposal-2027/ai-governance-demo.mp4"
+                download="ai-enterprise-hub-2027-demo.mp4"
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-white/12 hover:bg-white/20 border border-white/20 text-white text-xs font-semibold transition-colors shrink-0 print:hidden"
+              >
+                <Download size={14} />
+                <span>ดาวน์โหลด MP4 (10.4 MB)</span>
+              </a>
+            </div>
+            <div className="bg-black aspect-video w-full">
+              <video
+                controls
+                playsInline
+                preload="metadata"
+                poster="/assets/ai-proposal-2027/ai-governance-demo-poster.jpg"
+                className="w-full h-full object-contain"
+              >
+                <source src="/assets/ai-proposal-2027/ai-governance-demo.mp4" type="video/mp4" />
+                เบราว์เซอร์ของคุณไม่รองรับการเล่นวิดีโอ HTML5 สามารถดาวน์โหลดไฟล์ MP4 ด้านบนเพื่อเปิดดูได้ครับ
+              </video>
             </div>
           </div>
         </section>
