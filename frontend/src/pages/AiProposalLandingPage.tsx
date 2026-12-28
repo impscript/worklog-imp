@@ -508,7 +508,7 @@ export default function AiProposalLandingPage() {
         <section id="video" className="max-w-6xl mx-auto px-4 sm:px-6 pt-12 sm:pt-14 scroll-mt-20">
           <SectionHeading
             title="วิดีโอนำเสนอโครงการฉบับเต็ม (2 นาที 42 วิ)"
-            subtitle="มีเสียงบรรยายไทยและซับไตเติล สรุปครบตั้งแต่ภาพรวมกำลังคน RE&LO, เปรียบเทียบ 3 แผน, เริ่ม 3 ที่นั่งแรก, แนวทาง WI-PI-AI-001, การ Monitor 2 ระบบ ถึงปิดรอบบิลสิ้นเดือน"
+            subtitle="มีเสียงบรรยายไทยและซับไตเติล สรุปภาพรวมโครงการ 3 แผน, แนวทาง WI-PI-AI-001, การ Monitor 2 ระบบ ถึงปิดรอบบิลสิ้นเดือน"
             pill="ดูจบใน 3 นาที"
           />
           <div className="rounded-2xl bg-[#071942] border border-blue-900/40 shadow-lg overflow-hidden">
@@ -547,6 +547,10 @@ export default function AiProposalLandingPage() {
                 เบราว์เซอร์ของคุณไม่รองรับการเล่นวิดีโอ HTML5 สามารถดาวน์โหลดไฟล์ MP4 ด้านบนเพื่อเปิดดูได้ครับ
               </video>
             </div>
+            <div className="px-5 py-2.5 bg-amber-50 border-t border-amber-200 text-xs text-amber-900">
+              <strong>หมายเหตุ:</strong> วิดีโอเน้นนำเสนอภาพรวมระบบและแนวทางกำกับดูแล สำหรับตัวเลขเริ่มต้นล่าสุดปรับเป็น{' '}
+              <strong>4 บัญชี (9,475 บ./ด. · 113,700 บ./ปี = 25.2% ของเพดาน):</strong> ChatGPT Pro 1 (DIT: 3,350 บ./ด.) + Claude Team 3 (IMP Prem 1, Accounting Holding Std 2: 6,125 บ./ด.) ครับ
+            </div>
           </div>
         </section>
 
@@ -573,7 +577,7 @@ export default function AiProposalLandingPage() {
           <div>
             <SectionHeading
               title={`ภาพรวมกำลังคนกลุ่ม RE&LO (${RELO_TOTAL_HEADCOUNT} คน) & การเปิดใช้ระยะแรก`}
-              subtitle="อ้างอิงตารางกำลังคนล่าสุดจาก HR แยกกลุ่มระดับสำนักงาน (Lv.1–6) กับหน้างาน/ช่าง (Lv.7–9) พร้อมแผนเปิดใช้งานจริง 3 ที่นั่งแรกบนเพดาน 20 License"
+              subtitle="อ้างอิงตารางกำลังคนล่าสุดจาก HR แยกกลุ่มระดับสำนักงาน (Lv.1–6) กับหน้างาน/ช่าง (Lv.7–9) พร้อมแผนเปิดใช้งานจริง 4 บัญชีแรกบนเพดาน 20 License"
               pill="Pilot Pool ทั้งกลุ่ม"
               rightSlot={<PlanSwitcherPills planId={planId} onSelectPlan={selectPlan} />}
             />
@@ -622,7 +626,7 @@ export default function AiProposalLandingPage() {
                 </p>
               </div>
 
-              {/* Initial Launch 3 Seats Card */}
+              {/* Initial Launch 4 Seats Card */}
               <div className="lg:col-span-5 rounded-2xl bg-gradient-to-br from-[#081C4A] to-[#1542AA] text-white p-5 sm:p-6 shadow-md flex flex-col justify-between space-y-5">
                 <div className="space-y-3">
                   <div className="flex items-center justify-between gap-2">
@@ -630,37 +634,41 @@ export default function AiProposalLandingPage() {
                       เริ่มใช้จริงระยะแรก
                     </span>
                     <span className="text-xs font-semibold text-sky-200 tabular-nums">
-                      3 / 20 ที่นั่ง (26% ของเพดาน)
+                      4 / 20 ที่นั่ง (25.2% ของเพดาน)
                     </span>
                   </div>
                   <h3 className="text-lg font-extrabold tracking-tight">
-                    เปิดจริง 3 ที่นั่งแรก · $275/เดือน
+                    เปิดจริง 4 License · 9,475 บ./เดือน
                   </h3>
                   <p className="text-xs text-blue-100/90 leading-relaxed">
-                    จ่ายจริงเฉพาะทีมที่พร้อมใช้งานก่อนบนแบบวางบิลรายเดือน (เพิ่ม-ลดได้ทุกเดือน) ที่เหลือทยอยเปิดผ่านเกณฑ์ AI CoE
+                    ChatGPT Pro 1 (ยังไม่เปิด Team) + Claude Team 3 License รวมทั้งปี <strong>113,700 บาท</strong> (ต่ำกว่าเพดานแผน B 74.8%)
                   </p>
 
                   <div className="divide-y divide-white/12 rounded-xl bg-white/8 border border-white/15 overflow-hidden">
                     {INITIAL_LAUNCH_BREAKDOWN.map((row) => (
-                      <div key={row.unit} className="px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs">
+                      <div key={row.vendor} className="px-3.5 py-3 flex items-center justify-between gap-3 text-xs">
                         <div>
-                          <p className="font-bold text-white">{row.unit}</p>
-                          <p className="text-[11px] text-sky-200">
-                            {row.std > 0 ? `Standard × ${row.std}` : `Premium × ${row.prem}`}
-                          </p>
+                          <p className="font-bold text-white">{row.vendor}</p>
+                          <p className="text-[11px] text-sky-200 mt-0.5">{row.unit}</p>
                         </div>
-                        <div className="text-right tabular-nums">
-                          <p className="font-bold text-white">${row.monthlyUsd}/ด.</p>
-                          <p className="text-[11px] text-blue-100">{row.monthlyThb.toLocaleString('th-TH')} บ./ด.</p>
+                        <div className="text-right tabular-nums shrink-0">
+                          <p className="font-bold text-white">{row.monthlyThb.toLocaleString('th-TH')} บ./ด.</p>
+                          <p className="text-[11px] text-blue-100">{row.annualThb.toLocaleString('th-TH')} บ./ปี</p>
                         </div>
                       </div>
                     ))}
                   </div>
                 </div>
 
-                <div className="pt-3 border-t border-white/20 flex items-baseline justify-between text-xs tabular-nums">
-                  <span className="text-sky-200">รวมช่วงเริ่มต้น (วางบิลรายเดือน)</span>
-                  <span className="text-base font-extrabold text-white">9,625 บาท/เดือน</span>
+                <div className="pt-3 border-t border-white/20 space-y-1 text-xs tabular-nums">
+                  <div className="flex items-baseline justify-between">
+                    <span className="text-sky-200">รวม 4 บัญชี (วางบิลรายเดือน)</span>
+                    <span className="text-base font-extrabold text-white">9,475 บ./เดือน</span>
+                  </div>
+                  <div className="flex items-baseline justify-between text-[11px] text-blue-100">
+                    <span>รวมตลอดปี 2027 (12 เดือน)</span>
+                    <span className="font-bold text-emerald-200">113,700 บ./ปี (-337,800 บ. จากเพดาน)</span>
+                  </div>
                 </div>
               </div>
             </div>
@@ -832,7 +840,7 @@ export default function AiProposalLandingPage() {
               </div>
 
               <div className="grid grid-cols-12 gap-2 mt-3 text-xs text-slate-600">
-                <div className="col-span-3 font-medium">สื่อสาร WI-PI-AI-001 &amp; เปิด 3 ที่นั่งแรก</div>
+                <div className="col-span-3 font-medium">สื่อสาร WI-PI-AI-001 &amp; เปิด 4 บัญชีแรก</div>
                 <div className="col-span-6 text-center font-medium">
                   วัดผลรายเดือน · หมุนเวียนสิทธิ์ · ทบทวนขยายเป็น 35 ที่นั่ง
                 </div>

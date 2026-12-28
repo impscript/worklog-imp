@@ -21,9 +21,9 @@ const MONITOR_STEPS = [
     hubStatus: 'ผ่านเกณฑ์ 84/100',
     hubStatusClass: 'bg-emerald-50 text-emerald-700 border-emerald-200',
     hubRows: [
-      { label: 'หน่วยงานผู้ขอ', value: 'Accounting · PI · DIT' },
+      { label: 'หน่วยงานผู้ขอ', value: 'DIT · IMP · Accounting Holding' },
       { label: 'AI JD & เป้าหมาย', value: 'ระบุชัดเจน + หัวหน้าสายงานรับรอง' },
-      { label: 'ผลประเมิน AI CoE', value: 'ผ่านทั้ง 3 คำขอ (เกณฑ์ ≥ 70)' },
+      { label: 'ผลประเมิน AI CoE', value: 'ผ่านเกณฑ์ ≥ 70 (คละ 2 ค่าย)' },
       { label: 'คำขออื่นในคิว', value: 'รอคิวรอบวันที่ 15 (Waiting List)' },
     ],
     hubNote: 'ยังไม่มีการตัดบัตรใดๆ จนกว่าคำขอจะผ่านเกณฑ์ AI CoE',
@@ -42,27 +42,27 @@ const MONITOR_STEPS = [
   {
     id: 'provision',
     step: 2,
-    shortLabel: 'เปิดใช้ 3 ที่นั่งแรก',
+    shortLabel: 'เปิดใช้ 4 บัญชีแรก',
     hubTitle: 'บันทึกทะเบียนสิทธิ์ & นับอายุ 30 วัน',
-    hubSubtitle: 'เปิดใช้จริง 3 ที่นั่ง (26% ของเพดาน)',
-    hubStatus: '3 / 20 ที่นั่ง',
+    hubSubtitle: 'เปิดใช้จริง 4 บัญชี (25.2% ของเพดาน)',
+    hubStatus: '4 / 20 ที่นั่ง',
     hubStatusClass: 'bg-blue-50 text-blue-700 border-blue-200',
     hubRows: [
-      { label: 'Accounting', value: '1 Standard · $25/ด. (875 บ.)' },
-      { label: 'Process Improvement', value: '1 Premium · $125/ด. (4,375 บ.)' },
-      { label: 'IT & นวัตกรรม (DIT)', value: '1 Premium · $125/ด. (4,375 บ.)' },
+      { label: 'ChatGPT Pro (Individual · 1)', value: 'DIT × 1 · 3,350 บ./ด. (ยังไม่เปิด Team)' },
+      { label: 'Claude Team (3 License)', value: 'IMP Prem 1 + Acc. Holding Std 2 · 6,125 บ./ด.' },
+      { label: 'โควตาคงเหลือในเพดาน', value: '13 Standard + 3 Premium (16 ที่นั่ง)' },
       { label: 'รอบทดลองสิทธิ์', value: 'เริ่มนับ 30 วัน + สร้างโปรเจกต์ Worklog' },
     ],
     hubNote: '1 บัญชี = 1 พนักงาน (ใช้ได้ไม่เกิน 3 อุปกรณ์ของตนเอง)',
     adminTitle: 'Invite รายบุคคล (Named User)',
     adminSubtitle: 'Claude Team / ChatGPT Business Admin',
-    adminStatus: 'Active · 3 Seats',
+    adminStatus: 'Active · 4 Seats',
     adminStatusClass: 'bg-emerald-50 text-emerald-700 border-emerald-200',
     adminRows: [
-      { label: 'บัญชีที่เชิญเข้าทีม', value: 'อีเมลบริษัทเท่านั้น (3 คนตรงทะเบียน)' },
-      { label: 'ระดับสิทธิ์ที่ตั้ง', value: 'Standard 1 · Premium 2' },
+      { label: 'บัญชีที่ใช้งานจริง', value: 'ChatGPT Pro 1 + Claude Team 3' },
+      { label: 'ระดับสิทธิ์ที่ตั้ง', value: 'Standard 2 · Premium 2' },
       { label: 'การล็อกอินข้ามอุปกรณ์', value: 'PC / Notebook / Mobile (เจ้าของบัญชี)' },
-      { label: 'ยอดบิลรายเดือนจริง', value: '$275 / เดือน (9,625 บาท)' },
+      { label: 'ยอดบิลรายเดือนจริง', value: '9,475 บาท/เดือน (113,700 บ./ปี)' },
     ],
     adminNote: 'วงเงิน OpenRouter $75/ด. ยังไม่เปิดใช้จริง ($0)',
   },
@@ -123,7 +123,7 @@ const MONITOR_STEPS = [
 ] as const;
 
 export default function ProposalMonitorWalkthrough() {
-  const [stepIdx, setStepIdx] = useState(1); // Start at step 2 ("เปิดใช้ 3 ที่นั่งแรก") so execs immediately see the concrete numbers!
+  const [stepIdx, setStepIdx] = useState(1); // Start at step 2 ("เปิดใช้ 4 บัญชีแรก") so execs immediately see the concrete numbers!
   const active = MONITOR_STEPS[stepIdx] ?? MONITOR_STEPS[0];
 
   return (

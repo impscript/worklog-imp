@@ -12,11 +12,12 @@ export const PROPOSAL_CONSTANTS = {
   pilotTotalSeats: 20,
   pilotStandardSeats: 15,
   pilotPremiumSeats: 5,
-  initialLaunchSeats: 3,
-  initialLaunchStdSeats: 1,
+  initialLaunchSeats: 4,
+  initialLaunchStdSeats: 2,
   initialLaunchPremSeats: 2,
-  initialLaunchMonthlyUsd: 275,
-  initialLaunchMonthlyThb: 9625,
+  initialLaunchMonthlyUsd: 271,
+  initialLaunchMonthlyThb: 9475,
+  initialLaunchAnnualThb: 113700,
   aiChatMonthlyUsd: 200,
   aiChatUrl: 'https://worklog-imp.pages.dev/ai-chat',
   bahtPerUsd: AI_BAHT_PER_USD,
@@ -51,15 +52,28 @@ export const PROPOSAL_CONSTANTS = {
 } as const;
 
 export const INITIAL_LAUNCH_BREAKDOWN = [
-  { unit: 'Accounting', std: 1, prem: 0, monthlyUsd: 25, monthlyThb: 875 },
-  { unit: 'Process Improvement (PI)', std: 0, prem: 1, monthlyUsd: 125, monthlyThb: 4375 },
-  { unit: 'IT & นวัตกรรม (DIT)', std: 0, prem: 1, monthlyUsd: 125, monthlyThb: 4375 },
+  {
+    vendor: 'ChatGPT Pro (Individual · ยังไม่เปิด Team)',
+    unit: 'DIT · 1 License (From THB 3,350/ด.)',
+    seatsLabel: '1 License (Prem)',
+    monthlyUsd: 96,
+    monthlyThb: 3350,
+    annualThb: 40200,
+  },
+  {
+    vendor: 'Claude Team (รายเดือน · 3 License)',
+    unit: 'IMP Prem 1 · Accounting Holding Std 2',
+    seatsLabel: '3 License ($175/ด.)',
+    monthlyUsd: 175,
+    monthlyThb: 6125,
+    annualThb: 73500,
+  },
 ] as const;
 
 /** HR latest manpower table (RE&LO group) split into office (Lv.1-6) vs field/worker (Lv.7-9). */
 export const RELO_HEADCOUNT_GROUPS = [
   { key: 'corp', label: 'Corporate LO&RE', total: 174, officeLv1to6: 145, fieldLv7to9: 29 },
-  { key: 'po', label: 'President Office (รวม Improvement)', total: 18, officeLv1to6: 18, fieldLv7to9: 0 },
+  { key: 'po', label: 'President Office (รวม IMP)', total: 18, officeLv1to6: 18, fieldLv7to9: 0 },
   { key: 'housing', label: 'Real Estate – Housing', total: 177, officeLv1to6: 84, fieldLv7to9: 93 },
   { key: 'commercial', label: 'Real Estate – Commercial', total: 107, officeLv1to6: 27, fieldLv7to9: 80 },
   { key: 'ip', label: 'Real Estate – Industrial Park', total: 89, officeLv1to6: 37, fieldLv7to9: 52 },
@@ -138,11 +152,11 @@ export const PROPOSAL_PLANS: Record<ProposalPlanId, ProposalPlanConfig> = {
     cardTagline: 'มาตรฐานเดียวกับ GLH · 20 ที่นั่ง + Web UI งบเต็ม $200',
     heroSubtitle: 'รวมศูนย์ค่ายเดียว + AI Chat กลางวงเงินเต็มสำหรับกลุ่ม RE&LO',
     heroSummary:
-      'ครอบคลุมกลุ่ม RE&LO ด้วยเพดาน Claude Team 20 ที่นั่ง (15 Standard + 5 Premium) คู่กับ Web UI OpenRouter งบ $200/เดือน โดยเริ่มเปิดใช้งานจริง 3 ที่นั่งแรก ($275/เดือน) และทยอยขยายตามคำขอที่ผ่านเกณฑ์ CoE',
+      'ครอบคลุมกลุ่ม RE&LO ด้วยเพดาน Claude Team 20 ที่นั่ง (15 Standard + 5 Premium) คู่กับ Web UI OpenRouter งบ $200/เดือน โดยเริ่มเปิดใช้งานจริง 4 บัญชีแรก (2 Standard + 2 Premium = $300/เดือน) และทยอยขยายตามคำขอที่ผ่านเกณฑ์ CoE',
     heroBadges: ['แผน A · มาตรฐานเดียวกับ GLH', 'เพดาน 20 ที่นั่ง (15 Std + 5 Prem)', 'OpenRouter $200/ด.'],
     imagePath: '/assets/ai-proposal-2027/plan-a-isometric.jpg',
     imageAlt: 'แผนภาพ Isometric แผน A: Claude Team 20 ที่นั่งเชื่อมต่อกับ OpenRouter Web UI สำหรับกลุ่ม RE&LO',
-    visualCaption: '2-Tier Hub: 15 Std + 5 Prem + OpenRouter $200/ด. (เริ่มเปิดจริง 3 ที่นั่ง)',
+    visualCaption: '2-Tier Hub: 15 Std + 5 Prem + OpenRouter $200/ด. (เริ่มเปิดจริง 4 บัญชี)',
     defaults: {
       claudeStandardSeats: 15,
       claudePremiumSeats: 5,
@@ -154,10 +168,10 @@ export const PROPOSAL_PLANS: Record<ProposalPlanId, ProposalPlanConfig> = {
     monthlyThb: 42000,
     annualThb: 504000,
     savingsVsGlhPct: 25,
-    kpiCoverageValue: 'เริ่ม 3 / เพดาน 20 ที่นั่ง',
-    kpiCoverageDesc: '15 Standard + 5 Premium (วางบิลรายเดือน · ขยายได้ทั่วทั้งกลุ่ม RE&LO)',
+    kpiCoverageValue: 'เริ่ม 4 / เพดาน 20 ที่นั่ง',
+    kpiCoverageDesc: '2 Standard + 2 Premium (15 Std + 5 Prem · วางบิลรายเดือน · ทั่วทั้งกลุ่ม RE&LO)',
     kpiBudgetValue: '≤ 42,000',
-    kpiBudgetDesc: 'เพดานรายเดือน $1,200/ด. · เริ่มจริง 3 ที่นั่ง = $275/ด. (9,625 บ.) · ต่ำกว่า GLH 25%',
+    kpiBudgetDesc: 'เพดานรายเดือน $1,200/ด. · เริ่มจริง 4 บัญชี = $300/ด. (10,500 บ.) · ต่ำกว่า GLH 25%',
     roiRange: '2.4x – 3.4x ROI',
     roiDesc: 'ลดเวลาซ้ำซ้อน ~113 ชม./สัปดาห์ เมื่อใช้งานเต็มเพดาน 20 ที่นั่ง',
     glhSummaryCards: [
@@ -170,7 +184,7 @@ export const PROPOSAL_PLANS: Record<ProposalPlanId, ProposalPlanConfig> = {
       {
         label: 'ต่ำกว่าเพดานงบ GLH',
         value: 'ลดลง 25% ($1,200 vs $1,600)',
-        desc: 'เพดานรายเดือน 42,000 บ./ด. (504,000 บ./ปี) แต่ช่วงแรกเปิดใช้จริงแค่ 3 ที่นั่ง ($275/ด.)',
+        desc: 'เพดานรายเดือน 42,000 บ./ด. (504,000 บ./ปี) แต่ช่วงแรกเปิดใช้จริงแค่ 4 บัญชี ($300/ด.)',
         accent: 'emerald',
       },
       {
@@ -184,7 +198,7 @@ export const PROPOSAL_PLANS: Record<ProposalPlanId, ProposalPlanConfig> = {
       {
         topic: 'แพ็กเกจฝั่ง Team Seats (รายเดือน)',
         glh: 'Claude Premium ล้วน 10 ที่นั่ง ($1,000/เดือน)',
-        ours: '15 Standard ($25) + 5 Premium ($125) เพดาน 20 ที่นั่ง ($1,000/ด.) แต่ทยอยเปิดจ่ายจริงเริ่มที่ 3 ที่นั่ง ($275/ด.)',
+        ours: '15 Standard ($25) + 5 Premium ($125) เพดาน 20 ที่นั่ง ($1,000/ด.) แต่ทยอยเปิดจ่ายจริงเริ่มที่ 4 บัญชี ($300/ด.)',
         advantage: 'ไม่จ่ายเหมา 20 ที่นั่งทันที ได้จำนวนคนรองรับมากกว่า GLH 2 เท่าในงบฝั่ง Team เท่ากัน',
       },
       {
@@ -196,7 +210,7 @@ export const PROPOSAL_PLANS: Record<ProposalPlanId, ProposalPlanConfig> = {
       {
         topic: 'ขั้นตอนขออนุมัติสิทธิ์และคณะทำงาน',
         glh: 'เขียน JD ส่งทาง E-Memo / Email โดยมี HR จัดสรรสิทธิ์ และ IT เป็น Admin',
-        ours: 'ยื่นผ่านพอร์ทัล AI Enterprise Hub + หัวหน้าสายงานรับรอง โดย AI CoE (PI รวม DIT/IT และ HR) ประเมิน ≥ 70/100',
+        ours: 'ยื่นผ่านพอร์ทัล AI Enterprise Hub + หัวหน้าสายงานรับรอง โดย AI CoE (IMP รวม DIT/IT และ HR) ประเมิน ≥ 70/100',
         advantage: 'แนวทาง HR + Tech เหมือน GLH แต่โปร่งใสและตรวจคะแนนย้อนหลังได้บนเว็บ',
       },
       {
@@ -213,7 +227,7 @@ export const PROPOSAL_PLANS: Record<ProposalPlanId, ProposalPlanConfig> = {
       },
     ],
     departmentBannerNote:
-      'แผน A จัดสรรเพดาน 20 ที่นั่งในแพ็กเกจ Claude Team (15 Std + 5 Prem) พร้อม AI Chat กลาง ($200/ด.) · เริ่มเปิดใช้จริง 3 ที่นั่งแรก ($275/ด.)',
+      'แผน A จัดสรรเพดาน 20 ที่นั่งในแพ็กเกจ Claude Team (15 Std + 5 Prem) พร้อม AI Chat กลาง ($200/ด.) · เริ่มเปิดใช้จริง 4 บัญชีแรก ($300/ด.)',
     approvalItems: [
       {
         no: 1,
@@ -224,13 +238,13 @@ export const PROPOSAL_PLANS: Record<ProposalPlanId, ProposalPlanConfig> = {
         no: 2,
         title: 'อนุมัติเพดานงบแผน A (รายเดือน) ไม่เกิน $1,200/ด.',
         detail:
-          '20 ที่นั่ง (15 Std × $25 + 5 Prem × $125 = $1,000/ด.) + OpenRouter $200/ด. = $1,200/ด. (42,000 บ./ด. หรือ 504,000 บ./ปี) · เริ่มเปิดจริง 3 ที่นั่ง $275/ด.',
+          '20 ที่นั่ง (15 Std × $25 + 5 Prem × $125 = $1,000/ด.) + OpenRouter $200/ด. = $1,200/ด. (42,000 บ./ด. หรือ 504,000 บ./ปี) · เริ่มเปิดจริง 4 บัญชี $300/ด.',
       },
       {
         no: 3,
-        title: 'แต่งตั้งคณะทำงาน AI CoE (Process Improvement + HR)',
+        title: 'แต่งตั้งคณะทำงาน AI CoE (IMP + HR)',
         detail:
-          'Process Improvement (รวมทีม DIT/IT) ดูแลระบบและวัด ROI ส่วนฝ่าย HR ร่วมคัดกรอง AI JD และขับเคลื่อน KM Days ตัดรอบทุกวันที่ 15',
+          'Improvement Process (IMP รวมทีม DIT/IT) ดูแลระบบและวัด ROI ส่วนฝ่าย HR ร่วมคัดกรอง AI JD และขับเคลื่อน KM Days ตัดรอบทุกวันที่ 15',
       },
       {
         no: 4,
@@ -239,13 +253,13 @@ export const PROPOSAL_PLANS: Record<ProposalPlanId, ProposalPlanConfig> = {
       },
     ],
     closingSummaryText:
-      'หากเห็นชอบตาม แผน A (เพดานรายเดือน 42,000 บ./ด. · เริ่มใช้จริง 3 ที่นั่งแรก 9,625 บ./ด.) สามารถคัดลอกข้อความตอบอนุมัติส่งกลับทางอีเมลได้ทันที',
-    emailApprovalReplyText: `เรียน ทีม Process Improvement และคณะทำงาน AI Enterprise Hub
+      'หากเห็นชอบตาม แผน A (เพดานรายเดือน 42,000 บ./ด. · เริ่มใช้จริง 4 บัญชีแรก 10,500 บ./ด.) สามารถคัดลอกข้อความตอบอนุมัติส่งกลับทางอีเมลได้ทันที',
+    emailApprovalReplyText: `เรียน ทีม Improvement Process (IMP) และคณะทำงาน AI Enterprise Hub
 
 รับทราบและอนุมัติโครงการ AI Enterprise Hub ปี 2027 (RE&LO) — แผน A แบบวางบิลรายเดือน ตามรายละเอียดดังนี้:
 1. เห็นชอบ (ร่าง) แนวทางปฏิบัติภายใน WI-PI-AI-001 (ไม่ขึ้นทะเบียน DCC, ปรับปรุงได้ตามเหมาะสม)
-2. อนุมัติเพดานงบประมาณไม่เกิน 20 License (15 Standard + 5 Premium = $1,000/ด.) + AI Chat กลาง OpenRouter $200/ด. รวมสูงสุด $1,200/ด. (42,000 บ./ด. หรือ 504,000 บ./ปี) โดยเริ่มเปิดใช้จริง 3 ที่นั่งแรก = $275/ด. (9,625 บ./ด.)
-3. เห็นชอบการจัดตั้งคณะทำงาน AI CoE (Process Improvement รวม DIT/IT และ HR) เพื่อพิจารณาคำขอรอบวันที่ 15
+2. อนุมัติเพดานงบประมาณไม่เกิน 20 License (15 Standard + 5 Premium = $1,000/ด.) + AI Chat กลาง OpenRouter $200/ด. รวมสูงสุด $1,200/ด. (42,000 บ./ด. หรือ 504,000 บ./ปี) โดยเริ่มเปิดใช้จริง 4 บัญชีแรก (2 Standard + 2 Premium) = $300/ด. (10,500 บ./ด.)
+3. เห็นชอบการจัดตั้งคณะทำงาน AI CoE (IMP รวม DIT/IT และ HR) เพื่อพิจารณาคำขอรอบวันที่ 15
 4. ดำเนินการบริหารจัดการผ่าน AI Enterprise Hub ควบคู่กับ Admin Console และทบทวนผลทุก 30 วัน`,
     footerPricingNote: 'แผน A: ราคาแบบวางบิลรายเดือน Anthropic Team + OpenRouter Prepaid (35 บาท/ดอลลาร์ ไม่รวมภาษี)',
   },
@@ -258,11 +272,11 @@ export const PROPOSAL_PLANS: Record<ProposalPlanId, ProposalPlanConfig> = {
     recommended: true,
     heroSubtitle: 'เปิดกว้าง 2 ค่ายหลัก + กันงบ AI Chat กลาง $75/ด. ไว้รองรับเมื่อจำเป็น',
     heroSummary:
-      'ครอบคลุมกลุ่ม RE&LO ด้วยเพดาน 20 License (15 Standard + 5 Premium) เลือกใช้ Claude Team หรือ ChatGPT Business ได้ตามลักษณะงาน พร้อมกันวงเงิน OpenRouter $75/เดือน (ยังไม่เปิดใช้ในช่วงแรก) เริ่มใช้งานจริงเพียง 3 ที่นั่ง ($275/เดือน ≈ 26% ของเพดาน)',
-    heroBadges: ['แผน B · แนะนำโดยทีม', 'เริ่มจริง 3 ที่นั่ง ($275/ด.)', 'เพดาน 20 ที่นั่ง ($1,075/ด.)'],
+      'ครอบคลุมกลุ่ม RE&LO ด้วยเพดาน 20 License (15 Standard + 5 Premium) เลือกใช้ Claude Team หรือ ChatGPT Business ได้ตามลักษณะงาน พร้อมกันวงเงิน OpenRouter $75/เดือน (ยังไม่เปิดใช้ในช่วงแรก) เริ่มใช้งานจริง 4 บัญชีแรก (2 ChatGPT Business + 2 Claude Team = $300/เดือน ≈ 28% ของเพดาน)',
+    heroBadges: ['แผน B · แนะนำโดยทีม', 'เริ่มจริง 4 บัญชี ($300/ด.)', 'เพดาน 20 ที่นั่ง ($1,075/ด.)'],
     imagePath: '/assets/ai-proposal-2027/plan-b-isometric.jpg',
-    imageAlt: 'แผนภาพ Isometric แผน B: Claude Team และ ChatGPT Team คู่ขนาน พร้อม Gateway OpenRouter สำรอง',
-    visualCaption: 'แผน B (เสนอ): 15 Std + 5 Prem + OpenRouter $75/ด. (เริ่มเปิดจริง 3 ที่นั่ง)',
+    imageAlt: 'แผนภาพ Isometric แผน B: Claude Team และ ChatGPT Business คู่ขนาน พร้อม Gateway OpenRouter สำรอง',
+    visualCaption: 'แผน B (เสนอ): 15 Std + 5 Prem + OpenRouter $75/ด. (เริ่มเปิดจริง 4 บัญชี: 2+2)',
     defaults: {
       claudeStandardSeats: 8,
       claudePremiumSeats: 3,
@@ -274,17 +288,17 @@ export const PROPOSAL_PLANS: Record<ProposalPlanId, ProposalPlanConfig> = {
     monthlyThb: 37625,
     annualThb: 451500,
     savingsVsGlhPct: 33,
-    kpiCoverageValue: 'เริ่ม 3 / เพดาน 20 ที่นั่ง',
-    kpiCoverageDesc: 'Accounting (Std 1) · PI (Prem 1) · DIT (Prem 1) — คิดเป็น ~26% ของเพดาน',
+    kpiCoverageValue: 'เริ่ม 4 / เพดาน 20 ที่นั่ง',
+    kpiCoverageDesc: 'ChatGPT Pro 1 (DIT) + Claude Team 3 (IMP Prem 1, Accounting Holding Std 2)',
     kpiBudgetValue: '≤ 37,625',
-    kpiBudgetDesc: 'เพดานรายเดือน $1,075/ด. (451,500 บ./ปี) · เริ่มจริง $275/ด. · ต่ำกว่า GLH 33%',
+    kpiBudgetDesc: 'เพดานรายเดือน $1,075/ด. (451,500 บ./ปี) · เริ่มจริง 9,475 บ./ด. (25.2%) · ต่ำกว่า GLH 33%',
     roiRange: '2.7x – 3.9x ROI',
     roiDesc: 'ลดเวลาซ้ำซ้อน ~113 ชม./สัปดาห์ เมื่อขยายเต็ม 20 ที่นั่ง (OpenRouter ยังไม่เปิดใช้จริง)',
     glhSummaryCards: [
       {
-        label: 'เริ่มใช้จริงแบบคุมงบ',
-        value: '3 ที่นั่งแรก = $275/ด.',
-        desc: 'Accounting Std 1 ($25) + PI Prem 1 ($125) + DIT Prem 1 ($125) = 9,625 บ./ด. (26% ของเพดาน)',
+        label: 'เริ่มใช้จริง 4 บัญชีแรก',
+        value: '9,475 บ./ด. (113,700 บ./ปี)',
+        desc: 'ChatGPT Pro 1 (DIT: 3,350 บ.) + Claude Team 3 (IMP Prem 1, Accounting Holding Std 2: 6,125 บ.)',
         accent: 'blue',
       },
       {
@@ -296,7 +310,7 @@ export const PROPOSAL_PLANS: Record<ProposalPlanId, ProposalPlanConfig> = {
       {
         label: 'ยืดหยุ่นแบบวางบิลรายเดือน',
         value: 'เพิ่ม-ลดได้ทุกเดือน',
-        desc: 'จ่ายเพิ่มจากรายปี $55/ด. (1,925 บ.) สำหรับ 3 ที่นั่งแรก เพื่อไม่ผูกพันทั้งปีช่วงประเมินผล 30 วัน',
+        desc: 'จ่ายเพิ่มจากรายปี $60/ด. (2,100 บ.) สำหรับ 4 บัญชีแรก เพื่อไม่ผูกพันทั้งปีช่วงประเมินผล 30 วัน',
         accent: 'sky',
       },
     ],
@@ -304,8 +318,8 @@ export const PROPOSAL_PLANS: Record<ProposalPlanId, ProposalPlanConfig> = {
       {
         topic: 'ความยืดหยุ่นของแพ็กเกจ Team',
         glh: 'Claude Premium ล้วน 10 ที่นั่ง ($1,000/เดือน) ล็อกค่ายเดียว',
-        ours: 'Claude Team + ChatGPT Business รวมเพดาน 20 ที่นั่ง (15 Std × $25 + 5 Prem × $125 = $1,000/ด.) เริ่มเปิดจริง 3 ที่นั่ง ($275/ด.)',
-        advantage: 'ไม่ล็อกค่าย เลือกตามลักษณะงานจริง และทยอยเปิดจ่ายตามที่จำเป็น',
+        ours: 'Claude Team + ChatGPT Business รวมเพดาน 20 ที่นั่ง (15 Std × $25 + 5 Prem × $125 = $1,000/ด.) เริ่มเปิดจริง 4 บัญชี ($300/ด.)',
+        advantage: 'ครบขั้นต่ำค่ายละ 2 ที่นั่ง เลือกตามลักษณะงานจริง และทยอยเปิดจ่ายตามที่จำเป็น',
       },
       {
         topic: 'AI Chat กลาง (OpenRouter)',
@@ -316,8 +330,8 @@ export const PROPOSAL_PLANS: Record<ProposalPlanId, ProposalPlanConfig> = {
       {
         topic: 'งบเพดานรวมเทียบกับ GLH',
         glh: '$1,600/เดือน (672,000 บ./ปี)',
-        ours: 'เพดาน $1,075/เดือน (451,500 บ./ปี) · เริ่มใช้จริงช่วงแรก $275/เดือน (9,625 บ./ด.)',
-        advantage: 'เพดานต่ำกว่า GLH 33% และช่วงแรกใช้จริงเพียง 17% ของงบ GLH',
+        ours: 'เพดาน $1,075/เดือน (451,500 บ./ปี) · เริ่มใช้จริงช่วงแรก 4 บัญชี $300/เดือน (10,500 บ./ด.)',
+        advantage: 'เพดานต่ำกว่า GLH 33% และช่วงแรกใช้จริงเพียง 19% ของงบ GLH',
       },
       {
         topic: 'รอบทดลองและการจ่ายเงิน',
@@ -333,7 +347,7 @@ export const PROPOSAL_PLANS: Record<ProposalPlanId, ProposalPlanConfig> = {
       },
     ],
     departmentBannerNote:
-      'แผน B (เสนอ): เพดาน 20 License (15 Std + 5 Prem) เลือก Claude / ChatGPT อิสระ · ช่วงแรกเปิดใช้จริง 3 ที่นั่ง (Accounting Std 1, PI Prem 1, DIT Prem 1)',
+      'แผน B (เสนอ): เพดาน 20 License (15 Std + 5 Prem) · เริ่มเปิดจริง 4 บัญชี = ChatGPT Pro 1 (DIT: 3,350 บ./ด.) + Claude Team 3 (IMP Prem 1, Accounting Holding Std 2: 6,125 บ./ด.)',
     approvalItems: [
       {
         no: 1,
@@ -344,28 +358,28 @@ export const PROPOSAL_PLANS: Record<ProposalPlanId, ProposalPlanConfig> = {
         no: 2,
         title: 'อนุมัติเพดานงบแผน B (รายเดือน) ไม่เกิน $1,075/ด.',
         detail:
-          '20 ที่นั่ง (15 Std + 5 Prem = $1,000/ด.) + กันวงเงิน OpenRouter $75/ด. = 37,625 บ./ด. (451,500 บ./ปี) · เริ่มใช้จริง 3 ที่นั่ง = $275/ด. (9,625 บ./ด.)',
+          '20 ที่นั่ง (15 Std + 5 Prem = $1,000/ด.) + กันวงเงิน OpenRouter $75/ด. = 37,625 บ./ด. (451,500 บ./ปี) · เริ่มใช้จริง 4 บัญชี = 9,475 บ./ด. (113,700 บ./ปี · 25.2% ของเพดาน)',
       },
       {
         no: 3,
-        title: 'แต่งตั้งคณะทำงาน AI CoE (Process Improvement + HR)',
+        title: 'แต่งตั้งคณะทำงาน AI CoE (IMP + HR)',
         detail:
-          'Process Improvement (รวมทีม DIT/IT) ดูแลระบบและวัด ROI ส่วนฝ่าย HR ร่วมคัดกรอง AI JD และขับเคลื่อน KM Days ตัดรอบทุกวันที่ 15',
+          'Improvement Process (IMP รวมทีม DIT/IT) ดูแลระบบและวัด ROI ส่วนฝ่าย HR ร่วมคัดกรอง AI JD และขับเคลื่อน KM Days ตัดรอบทุกวันที่ 15',
       },
       {
         no: 4,
         title: 'อนุมัติการชำระรายเดือนและการ Monitor 2 ระบบ',
-        detail: 'จ่ายเพิ่มจากรายปี $55/ด. (สำหรับ 3 ที่นั่งแรก) เพื่อความยืดหยุ่นในการเพิ่ม-ลดที่นั่ง พร้อมตรวจสิทธิ์และบิลผ่าน Hub + Admin Console ทุกเดือน',
+        detail: 'จ่ายเพิ่มจากรายปี $60/ด. (สำหรับ 4 บัญชีแรก) เพื่อความยืดหยุ่นในการเพิ่ม-ลดที่นั่ง พร้อมตรวจสิทธิ์และบิลผ่าน Hub + Admin Console ทุกเดือน',
       },
     ],
     closingSummaryText:
-      'หากเห็นชอบตาม แผน B (แบบวางบิลรายเดือน · เพดาน $1,075/ด. · เริ่มใช้จริง 3 ที่นั่งแรก $275/ด.) สามารถคัดลอกข้อความตอบอนุมัติส่งกลับทางอีเมลได้ทันที',
-    emailApprovalReplyText: `เรียน ทีม Process Improvement และคณะทำงาน AI Enterprise Hub
+      'หากเห็นชอบตาม แผน B (แบบวางบิลรายเดือน · เพดาน $1,075/ด. · เริ่มใช้จริง 4 บัญชีแรก $300/ด.) สามารถคัดลอกข้อความตอบอนุมัติส่งกลับทางอีเมลได้ทันที',
+    emailApprovalReplyText: `เรียน ทีม Improvement Process (IMP) และคณะทำงาน AI Enterprise Hub
 
 รับทราบและอนุมัติโครงการ AI Enterprise Hub ปี 2027 (RE&LO) — แผน B แบบวางบิลรายเดือน ตามที่เสนอดังนี้:
 1. เห็นชอบ (ร่าง) แนวทางปฏิบัติภายใน WI-PI-AI-001 (ไม่ขึ้นทะเบียน DCC, ปรับปรุงได้ตามเหมาะสม)
-2. อนุมัติเพดานงบประมาณรวมไม่เกิน 20 License (15 Standard + 5 Premium = $1,000/ด.) และกันวงเงิน OpenRouter $75/ด. (ยังไม่เปิดใช้ช่วงแรก) รวมเพดานสูงสุด $1,075/ด. (37,625 บ./ด. หรือ 451,500 บ./ปี) โดยเริ่มเปิดใช้จริง 3 ที่นั่งแรก = $275/ด. (9,625 บ./ด. · Accounting Std 1, PI Prem 1, DIT Prem 1)
-3. เห็นชอบการจัดตั้งคณะทำงาน AI CoE (Process Improvement รวม DIT/IT และ HR) เพื่อพิจารณาคำขอรอบวันที่ 15
+2. อนุมัติเพดานงบประมาณรวมไม่เกิน 20 License (15 Standard + 5 Premium = $1,000/ด.) และกันวงเงิน OpenRouter $75/ด. (ยังไม่เปิดใช้ช่วงแรก) รวมเพดานสูงสุด $1,075/ด. (37,625 บ./ด. หรือ 451,500 บ./ปี) โดยเริ่มเปิดใช้จริง 4 บัญชีแรก = 9,475 บ./ด. (113,700 บ./ปี · 25.2% ของเพดาน): ChatGPT Pro 1 (DIT: 3,350 บ./ด.) + Claude Team 3 (IMP Prem 1, Accounting Holding Std 2: 6,125 บ./ด.)
+3. เห็นชอบการจัดตั้งคณะทำงาน AI CoE (IMP รวม DIT/IT และ HR) เพื่อพิจารณาคำขอรอบวันที่ 15
 4. ดำเนินการบริหารจัดการและ Monitor ผ่านระบบ AI Enterprise Hub ควบคู่กับ Admin Console ของผู้ให้บริการ และรายงานผลทุก 30 วัน`,
     footerPricingNote: 'แผน B (เสนอ): ราคาแบบวางบิลรายเดือน Anthropic Team + ChatGPT Business (Std $25 / Prem $125) + OpenRouter สำรอง $75 (35 บ./USD ไม่รวมภาษี)',
   },
@@ -377,7 +391,7 @@ export const PROPOSAL_PLANS: Record<ProposalPlanId, ProposalPlanConfig> = {
     cardTagline: 'Claude Team + ChatGPT Team เท่านั้น · ไม่กันวงเงิน Web UI กลาง',
     heroSubtitle: 'เน้นเฉพาะ Team License 2 ค่ายหลัก · ไม่ตั้งวงเงิน OpenRouter',
     heroSummary:
-      'ตัดวงเงิน Web UI OpenRouter ออกทั้งหมด เพื่อคุมงบประมาณเฉพาะทีมที่ยื่นขอสิทธิ์จริงผ่านเกณฑ์ CoE โดยเลือก Claude Team หรือ ChatGPT Business ได้อย่างอิสระบนเพดาน 20 ที่นั่ง (15 Std + 5 Prem) เริ่มต้น 3 ที่นั่งแรก $275/เดือน',
+      'ตัดวงเงิน Web UI OpenRouter ออกทั้งหมด เพื่อคุมงบประมาณเฉพาะทีมที่ยื่นขอสิทธิ์จริงผ่านเกณฑ์ CoE โดยเลือก Claude Team หรือ ChatGPT Business ได้อย่างอิสระบนเพดาน 20 ที่นั่ง (15 Std + 5 Prem) เริ่มต้น 4 บัญชีแรก (2 Std + 2 Prem) $300/เดือน',
     heroBadges: ['แผน C · เน้น 2 ค่ายหลักล้วน', 'เพดาน 20 ที่นั่ง ($1,000/ด.)', 'ตัด Web UI OpenRouter ออก'],
     imagePath: '/assets/ai-proposal-2027/plan-c-isometric.jpg',
     imageAlt: 'แผนภาพ Isometric แผน C: Claude Team และ ChatGPT Business 2 แพลตฟอร์มหลักเฉพาะผู้ได้รับสิทธิ์',
@@ -393,10 +407,10 @@ export const PROPOSAL_PLANS: Record<ProposalPlanId, ProposalPlanConfig> = {
     monthlyThb: 35000,
     annualThb: 420000,
     savingsVsGlhPct: 38,
-    kpiCoverageValue: 'เริ่ม 3 / เพดาน 20 ที่นั่ง',
-    kpiCoverageDesc: '15 Std + 5 Prem เลือกค่ายอิสระ · คนทั่วไปใช้ Free Tier ตามกฎ PDPA',
+    kpiCoverageValue: 'เริ่ม 4 / เพดาน 20 ที่นั่ง',
+    kpiCoverageDesc: '2 Standard + 2 Premium (15 Std + 5 Prem) เลือกค่ายอิสระ · คนทั่วไปใช้ Free Tier ตามกฎ PDPA',
     kpiBudgetValue: '≤ 35,000',
-    kpiBudgetDesc: 'เพดานรายเดือน $1,000/ด. (420,000 บ./ปี) · เริ่มจริง $275/ด. · ต่ำกว่า GLH 38%',
+    kpiBudgetDesc: 'เพดานรายเดือน $1,000/ด. (420,000 บ./ปี) · เริ่มจริง $300/ด. · ต่ำกว่า GLH 38%',
     roiRange: '2.9x – 4.2x ROI',
     roiDesc: 'งบเพดานต่ำที่สุดใน 3 แผน จ่ายเฉพาะผู้ใช้งานจริงที่มี AI JD ชัดเจน',
     glhSummaryCards: [
@@ -423,8 +437,8 @@ export const PROPOSAL_PLANS: Record<ProposalPlanId, ProposalPlanConfig> = {
       {
         topic: 'แพ็กเกจฝั่ง Team Seats (รายเดือน)',
         glh: 'Claude Premium ล้วน 10 ที่นั่ง ($1,000/เดือน)',
-        ours: '15 Std ($25) + 5 Prem ($125) รวม 20 ที่นั่ง ($1,000/ด.) เริ่มเปิดจริง 3 ที่นั่ง ($275/ด.)',
-        advantage: 'รองรับผู้ใช้ได้มากกว่า GLH 2 เท่าในงบฝั่ง Team เท่ากัน และไม่ล็อกค่ายเดียว',
+        ours: '15 Std ($25) + 5 Prem ($125) รวม 20 ที่นั่ง ($1,000/ด.) เริ่มเปิดจริง 4 บัญชี ($300/ด.)',
+        advantage: 'รองรับผู้ใช้ได้มากกว่า GLH 2 เท่าในงบฝั่ง Team เท่ากัน และครบขั้นต่ำค่ายละ 2 ที่นั่ง',
       },
       {
         topic: 'Web UI สำหรับพนักงานทั่วไป',
@@ -435,7 +449,7 @@ export const PROPOSAL_PLANS: Record<ProposalPlanId, ProposalPlanConfig> = {
       {
         topic: 'งบเพดานรวมทั้งโครงการ',
         glh: '$1,600/เดือน (672,000 บ./ปี)',
-        ours: 'เพดาน $1,000/เดือน (420,000 บ./ปี) · เริ่มจริง 3 ที่นั่ง $275/เดือน',
+        ours: 'เพดาน $1,000/เดือน (420,000 บ./ปี) · เริ่มจริง 4 บัญชี $300/เดือน',
         advantage: 'ต่ำกว่าเพดานงบ GLH ถึง 38%',
       },
       {
@@ -452,7 +466,7 @@ export const PROPOSAL_PLANS: Record<ProposalPlanId, ProposalPlanConfig> = {
       },
     ],
     departmentBannerNote:
-      'แผน C เพดาน 20 ที่นั่ง (15 Std + 5 Prem) เฉพาะผู้ผ่านเกณฑ์ CoE โดยไม่มีวงเงิน Web UI กลาง · เริ่มเปิดจริง 3 ที่นั่งแรก ($275/ด.)',
+      'แผน C เพดาน 20 ที่นั่ง (15 Std + 5 Prem) เฉพาะผู้ผ่านเกณฑ์ CoE โดยไม่มีวงเงิน Web UI กลาง · เริ่มเปิดจริง 4 บัญชีแรก ($300/ด.)',
     approvalItems: [
       {
         no: 1,
@@ -463,13 +477,13 @@ export const PROPOSAL_PLANS: Record<ProposalPlanId, ProposalPlanConfig> = {
         no: 2,
         title: 'อนุมัติเพดานงบแผน C (รายเดือน) ไม่เกิน $1,000/ด.',
         detail:
-          '20 ที่นั่ง (15 Std + 5 Prem = 35,000 บ./ด. หรือ 420,000 บ./ปี) ไม่ตั้งงบ OpenRouter Web UI · เริ่มเปิดจริง 3 ที่นั่ง = $275/ด.',
+          '20 ที่นั่ง (15 Std + 5 Prem = 35,000 บ./ด. หรือ 420,000 บ./ปี) ไม่ตั้งงบ OpenRouter Web UI · เริ่มเปิดจริง 4 บัญชี = $300/ด.',
       },
       {
         no: 3,
-        title: 'แต่งตั้งคณะทำงาน AI CoE (Process Improvement + HR)',
+        title: 'แต่งตั้งคณะทำงาน AI CoE (IMP + HR)',
         detail:
-          'Process Improvement (รวมทีม DIT/IT) ดูแลระบบและวัด ROI ส่วนฝ่าย HR ร่วมคัดกรอง AI JD และขับเคลื่อน KM Days ตัดรอบทุกวันที่ 15',
+          'Improvement Process (IMP รวมทีม DIT/IT) ดูแลระบบและวัด ROI ส่วนฝ่าย HR ร่วมคัดกรอง AI JD และขับเคลื่อน KM Days ตัดรอบทุกวันที่ 15',
       },
       {
         no: 4,
@@ -478,13 +492,13 @@ export const PROPOSAL_PLANS: Record<ProposalPlanId, ProposalPlanConfig> = {
       },
     ],
     closingSummaryText:
-      'หากเห็นชอบตาม แผน C (เพดานรายเดือน 35,000 บ./ด. · เริ่มใช้จริง 3 ที่นั่งแรก 9,625 บ./ด.) สามารถคัดลอกข้อความตอบอนุมัติส่งกลับทางอีเมลได้ทันที',
-    emailApprovalReplyText: `เรียน ทีม Process Improvement และคณะทำงาน AI Enterprise Hub
+      'หากเห็นชอบตาม แผน C (เพดานรายเดือน 35,000 บ./ด. · เริ่มใช้จริง 4 บัญชีแรก 10,500 บ./ด.) สามารถคัดลอกข้อความตอบอนุมัติส่งกลับทางอีเมลได้ทันที',
+    emailApprovalReplyText: `เรียน ทีม Improvement Process (IMP) และคณะทำงาน AI Enterprise Hub
 
 รับทราบและอนุมัติโครงการ AI Enterprise Hub ปี 2027 (RE&LO) — แผน C แบบวางบิลรายเดือน ตามรายละเอียดดังนี้:
 1. เห็นชอบ (ร่าง) แนวทางปฏิบัติภายใน WI-PI-AI-001 (ไม่ขึ้นทะเบียน DCC, ปรับปรุงได้ตามเหมาะสม)
-2. อนุมัติเพดานงบประมาณรวมไม่เกิน 20 License (15 Standard + 5 Premium = $1,000/ด. = 35,000 บ./ด. หรือ 420,000 บ./ปี) และงดตั้งงบ OpenRouter Web UI กลาง โดยเริ่มเปิดใช้จริง 3 ที่นั่งแรก = $275/ด. (9,625 บ./ด.)
-3. เห็นชอบการจัดตั้งคณะทำงาน AI CoE (Process Improvement รวม DIT/IT และ HR) เพื่อพิจารณาคำขอรอบวันที่ 15
+2. อนุมัติเพดานงบประมาณรวมไม่เกิน 20 License (15 Standard + 5 Premium = $1,000/ด. = 35,000 บ./ด. หรือ 420,000 บ./ปี) และงดตั้งงบ OpenRouter Web UI กลาง โดยเริ่มเปิดใช้จริง 4 บัญชีแรก (2 Standard + 2 Premium) = $300/ด. (10,500 บ./ด.)
+3. เห็นชอบการจัดตั้งคณะทำงาน AI CoE (IMP รวม DIT/IT และ HR) เพื่อพิจารณาคำขอรอบวันที่ 15
 4. ดำเนินการบริหารจัดการผ่าน AI Enterprise Hub ควบคู่กับ Admin Console และทบทวนผลทุก 30 วัน`,
     footerPricingNote: 'แผน C: ราคาแบบวางบิลรายเดือน Anthropic Team + ChatGPT Business (Std $25 / Prem $125 · 35 บาท/ดอลลาร์ ไม่รวมภาษี)',
   },
@@ -523,7 +537,7 @@ export const LIFECYCLE_STAGES: LifecycleStage[] = [
     title: 'พิจารณา',
     shortDesc: 'CoE ให้คะแนน 4 ด้าน ผ่านที่ 70 จาก 100',
     badge: 'ตัดรอบวันที่ 15',
-    owner: 'คณะทำงาน AI CoE (Process Improvement และ HR)',
+    owner: 'คณะทำงาน AI CoE (IMP และ HR)',
     summary:
       'คณะทำงานคัดกรองคำขอเดือนละครั้งตามรอบวางบิล เพื่อให้สิทธิ์ที่จำกัดไปอยู่กับงานที่พร้อมและวัดผลได้จริง',
     bullets: [
@@ -584,7 +598,7 @@ export const TRUST_PILLARS = [
     id: 'value',
     title: 'คุ้มค่า',
     points: [
-      'เริ่มเปิดจ่ายจริงเพียง 3 ที่นั่ง ($275/ด. ≈ 26% ของเพดาน) แล้วค่อยขยายตามคำขอที่ผ่านเกณฑ์',
+      'เริ่มเปิดจ่ายจริงเพียง 4 บัญชี (2 Std + 2 Prem = $300/ด. ≈ 28% ของเพดาน) แล้วค่อยขยายตามคำขอที่ผ่านเกณฑ์',
       'เดือนไหนไม่มีการใช้งานเลย ระบบแจ้งเตือนเพื่อระงับสิทธิ์และหมุนเวียนให้คิวรอทันที',
     ],
   },
@@ -649,18 +663,18 @@ export const PREMIUM_VS_FIVE_STANDARD = [
     no: 4,
     title: 'การจัดสรรเฉพาะกลุ่มที่จำเป็นจริง',
     detail:
-      'เราจึงจำกัด Premium เริ่มต้นไว้ที่ 2 ที่นั่ง (PI 1 + DIT 1) ในงวดแรก และตั้งเพดานรวมไม่เกิน 5 ที่นั่ง เพื่อรองรับทีมที่ต้องใช้จริงในกลุ่ม RE&LO โดยไม่เหมาทั้งองค์กร',
+      'เราจึงจำกัด Premium เริ่มต้นไว้ที่ 2 ที่นั่ง (DIT 1 บน ChatGPT Business + IMP 1 บน Claude Team) และตั้งเพดานรวมไม่เกิน 5 ที่นั่ง เพื่อรองรับทีมที่ต้องใช้จริงในกลุ่ม RE&LO โดยไม่เหมาทั้งองค์กร',
   },
 ] as const;
 
 export const ROADMAP_2027 = [
   {
     phase: 'Q1 2027 (ม.ค. – มี.ค.)',
-    title: 'วางกติกา & เริ่มเปิดจริง 3 ที่นั่งแรก',
+    title: 'วางกติกา & เริ่มเปิดจริง 4 บัญชีแรก',
     status: 'เตรียมเปิดใช้งาน',
     items: [
-      'สื่อสารแนวทางปฏิบัติภายใน WI-PI-AI-001 และตั้งคณะทำงาน AI CoE',
-      'เปิดใช้จริง 3 ที่นั่งแรก ($275/ด.): Accounting Std 1, PI Prem 1, DIT Prem 1 (รายเดือน)',
+      'สื่อสารแนวทางปฏิบัติภายใน WI-PI-AI-001 และตั้งคณะทำงาน AI CoE (IMP + HR)',
+      'เปิดใช้จริง 4 บัญชีแรก (9,475 บ./ด. · 113,700 บ./ปี): ChatGPT Pro 1 (DIT) + Claude Team 3 (IMP Prem 1, Accounting Holding Std 2)',
       'เปิดรับคำขอจากทุก BU ในกลุ่ม RE&LO เข้าสู่รอบทดลอง 30 วัน',
     ],
   },

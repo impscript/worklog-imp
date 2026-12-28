@@ -26,12 +26,12 @@ const OPENROUTER_TIERS = [
 
 const PRESETS = [
   {
-    id: 'launch3',
-    label: 'เริ่มใช้จริงงวดแรก (3 ที่นั่ง · $275/ด.)',
+    id: 'launch4',
+    label: 'เริ่มใช้จริงงวดแรก (4 บัญชี: 2 Claude + 2 ChatGPT · $300/ด.)',
     claudeStd: 1,
-    claudePrem: 2,
-    gptStd: 0,
-    gptPrem: 0,
+    claudePrem: 1,
+    gptStd: 1,
+    gptPrem: 1,
     openRouterUsd: 0,
   },
   {

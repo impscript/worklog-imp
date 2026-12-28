@@ -260,7 +260,7 @@ export default function AiPolicyPage() {
               <p>
                 เอกสารฉบับนี้จัดทำขึ้นเพื่อเป็นกรอบกติกากลางในการใช้งานเครื่องมือ AI ระดับองค์กรภายใต้โครงการ{' '}
                 <strong>AI Enterprise Hub ปี 2027</strong> เพื่อเป็นแนวทางปฏิบัติกลางสำหรับพนักงานใน{' '}
-                <strong>กลุ่มธุรกิจ RE&amp;LO</strong> (เริ่มจากทีม Pilot 3 ที่นั่งแรกบนเพดาน 20 License และเปิดรับคำขอจากทุก BU ผ่านเกณฑ์ AI CoE) ทั้งผู้ใช้งาน AI Chat กลางและผู้ได้รับสิทธิ์ระดับทีม (Claude Team / ChatGPT Business)
+                <strong>กลุ่มธุรกิจ RE&amp;LO</strong> (เริ่มจากทีม Pilot 4 บัญชีแรก: 2 Standard + 2 Premium บนเพดาน 20 License และเปิดรับคำขอจากทุก BU ผ่านเกณฑ์ AI CoE) ทั้งผู้ใช้งาน AI Chat กลางและผู้ได้รับสิทธิ์ระดับทีม (Claude Team / ChatGPT Business)
               </p>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
                 <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5">

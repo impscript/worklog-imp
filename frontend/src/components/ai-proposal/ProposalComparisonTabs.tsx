@@ -290,10 +290,10 @@ export default function ProposalComparisonTabs({ planId }: { planId: ProposalPla
           <div className="rounded-2xl bg-amber-50/80 border border-amber-200 p-4 flex items-start gap-3 text-xs sm:text-sm text-amber-900">
             <ShieldAlert size={18} className="text-amber-600 shrink-0 mt-0.5" />
             <span className="leading-relaxed text-pretty">
-              <strong>แนวทางคุมต้นทุนของเรา:</strong> ฝ่ายจัดการจะไม่ซื้อ Premium ให้ทุกคนเหมือนโมเดลเดิมของ GLH แต่จัดสรรเฉพาะสายงานที่ใช้ Claude Code / Codex และออกแบบระบบทั้งวันเพียง 3 ที่นั่ง{' '}
+              <strong>แนวทางคุมต้นทุนของเรา:</strong> ฝ่ายจัดการจะไม่ซื้อ Premium ให้ทุกคนเหมือนโมเดลเดิมของ GLH แต่จำกัดเพดาน Premium ไว้เพียง 5 ที่นั่ง (เริ่มเปิดจริง 2 ที่นั่งสำหรับ DIT และ IMP){' '}
               {isDualVendor
-                ? 'ส่วนอีก 17 ที่นั่งใน 9 ฝ่ายงานเลือกใช้แพ็กเกจ Standard ($20) ของค่ายที่ถนัด (Claude Standard หรือ ChatGPT Business Standard)'
-                : 'ส่วนอีก 17 ที่นั่งใน 9 ฝ่ายงานใช้ Standard ($20) ทั้งหมด'}
+                ? 'ส่วนอีก 15 ที่นั่งเลือกใช้แพ็กเกจ Standard ($25 รายเดือน / $20 รายปี) ของค่ายที่ถนัด (Claude Standard หรือ ChatGPT Business Standard)'
+                : 'ส่วนอีก 15 ที่นั่งใช้ Standard ($25 รายเดือน / $20 รายปี) ทั้งหมด'}
             </span>
           </div>
         </div>
